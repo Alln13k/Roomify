@@ -692,3 +692,11 @@ dialog p {
 .account-row summary {
   cursor: pointer;
 }
+.account-filters :is(input, select) {
+  background: #171717;
+  color: white;
+  border: 1px solid #666;
+  padding: 8px;
+  border-radius: 8px;
+  max-width: 100%;
+}

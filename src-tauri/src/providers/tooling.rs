@@ -59,3 +59,7 @@ pub async fn initialize(
         },
     ))
 }
+
+pub fn trusted_documentation(url: &str) -> bool {
+    matches!(url, "https://developers.openai.com/codex/cli/")
+}

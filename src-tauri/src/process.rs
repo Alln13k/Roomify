@@ -81,6 +81,8 @@ async fn run_inner(
     #[cfg(windows)]
     command.creation_flags(0x08000000);
     let mut child = command.spawn().map_err(|_| ProcessError::Start)?;
+    #[cfg(windows)]
+    let _registration = owned::track(&child).ok_or(ProcessError::Start)?;
     let stdout = child.stdout.take().ok_or(ProcessError::Io)?;
     let stderr = child.stderr.take().ok_or(ProcessError::Io)?;
     let mut stdin = child.stdin.take();
@@ -225,5 +227,53 @@ mod windows_tests {
         assert_eq!(String::from_utf8(first?.stdout)?.trim(), "account-a");
         assert_eq!(String::from_utf8(second?.stdout)?.trim(), "account-b");
         Ok(())
+    }
+}
+
+#[cfg(windows)]
+pub mod owned {
+    use std::{
+        os::windows::io::{AsRawHandle, BorrowedHandle, OwnedHandle, RawHandle},
+        sync::Mutex,
+    };
+    // Un handle dupliqué reste attaché à son processus, même si Windows réutilise le PID.
+    static CHILDREN: Mutex<Option<Vec<OwnedHandle>>> = Mutex::new(Some(Vec::new()));
+    pub struct Registration(usize);
+    impl Drop for Registration {
+        fn drop(&mut self) {
+            if let Ok(mut guard) = CHILDREN.lock() {
+                if let Some(list) = guard.as_mut() {
+                    list.retain(|h| h.as_raw_handle() as usize != self.0);
+                }
+            }
+        }
+    }
+    pub fn track(child: &tokio::process::Child) -> Option<Registration> {
+        let mut guard = CHILDREN.lock().ok()?;
+        let list = guard.as_mut()?;
+        let raw = child.raw_handle()?;
+        // SAFETY: le processus reste emprunté jusqu'à la duplication du handle.
+        let handle = unsafe { BorrowedHandle::borrow_raw(raw) }
+            .try_clone_to_owned()
+            .ok()?;
+        let registration = Registration(handle.as_raw_handle() as usize);
+        list.push(handle);
+        Some(registration)
+    }
+    pub fn shutdown() {
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn TerminateProcess(process: RawHandle, code: u32) -> i32;
+            fn WaitForSingleObject(handle: RawHandle, timeout: u32) -> u32;
+        }
+        if let Ok(mut guard) = CHILDREN.lock() {
+            for handle in guard.take().unwrap_or_default() {
+                // SAFETY: seuls les handles de nos enfants directs sont conservés.
+                unsafe {
+                    TerminateProcess(handle.as_raw_handle(), 1);
+                    WaitForSingleObject(handle.as_raw_handle(), 500);
+                }
+            }
+        }
     }
 }

@@ -471,3 +471,42 @@ pub async fn remove_account(
     let db = state.db.lock().map_err(|_| cleanup())?;
     accounts::remove_metadata(&db, &account_id).map_err(|_| cleanup())
 }
+
+#[tauri::command]
+pub fn installation_help(
+    provider_id: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<(), String> {
+    let url = state
+        .providers
+        .read()
+        .map_err(|_| "Registre inaccessible")?
+        .get(&provider_id)
+        .map_err(|_| "Fournisseur inconnu")?
+        .descriptor()
+        .installation_url
+        .ok_or("Documentation indisponible")?;
+    // Seules les adresses intégrées sont autorisées. Aucun argument de la WebView.
+    if !tooling::trusted_documentation(&url) {
+        return Err("Adresse non autorisée".into());
+    }
+    #[link(name = "shell32")]
+    extern "system" {
+        fn ShellExecuteW(
+            hwnd: isize,
+            operation: *const u16,
+            file: *const u16,
+            params: *const u16,
+            directory: *const u16,
+            show: i32,
+        ) -> isize;
+    }
+    let wide: Vec<_> = url.encode_utf16().chain([0]).collect();
+    let null = std::ptr::null();
+    // SAFETY: chaîne UTF-16 terminée par zéro, valide pendant l’appel synchrone.
+    if unsafe { ShellExecuteW(0, null, wide.as_ptr(), null, null, 1) } <= 32 {
+        Err("Ouverture impossible".into())
+    } else {
+        Ok(())
+    }
+}

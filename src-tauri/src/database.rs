@@ -49,6 +49,7 @@ pub fn open_data(root: &std::path::Path, old: &std::path::Path) -> Result<Connec
     use rusqlite::{OpenFlags, MAIN_DB};
     use std::{fs, io::ErrorKind};
     fs::create_dir_all(root)?;
+    crate::environment::validate_component(root)?;
     let target = root.join("roomify.sqlite3");
     if !target.exists() && old.is_file() {
         let temporary = root.join(format!(".migration-{}.sqlite3", uuid::Uuid::new_v4()));

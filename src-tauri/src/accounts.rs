@@ -175,6 +175,7 @@ mod tests {
                     account_login: true,
                     ..Capabilities::default()
                 },
+                install_command: None,
                 installation_url: None,
             }
         }

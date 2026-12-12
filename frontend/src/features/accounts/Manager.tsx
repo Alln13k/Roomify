@@ -25,6 +25,27 @@ export function Manager({
   const { t } = useTranslation();
   const { accounts, providers, refresh, statuses } = useAccounts();
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
+  const [state, setState] = useState("");
+  function badge(a: Account) {
+    return a.lifecycle === "cleanup_required"
+      ? a.lifecycle
+      : !a.enabled
+        ? "disabled"
+        : !providers.some((p) => p.id === a.providerId && p.available)
+          ? "toolMissing"
+          : (statuses[a.id] ?? a.lifecycle);
+  }
+  function match(a: Account) {
+    return (
+      (!filter || filter === a.providerId) &&
+      (!state || badge(a) === state) &&
+      a.displayName
+        .toLocaleLowerCase()
+        .includes(query.trim().toLocaleLowerCase())
+    );
+  }
   const [busy, setBusy] = useState("");
   const [failure, setFailure] = useState("");
   const [erase, setErase] = useState(false);
@@ -92,11 +113,11 @@ export function Manager({
       clear();
       setDialog({ action: "login", account: a, provider: current.provider });
       setBusy(a.id);
-      const secret = key.current?.value || null;
+      const login = api.authenticate(a.id, key.current?.value || null);
       if (key.current) key.current.value = "";
       setVisible(false);
       status(a.id, "unknown");
-      status(a.id, await api.authenticate(a.id, secret));
+      status(a.id, await login);
     } else if (account) {
       if (action === "rename") await api.rename(account.id, name);
       if (action === "remove") await api.remove(account.id, erase);
@@ -110,7 +131,46 @@ export function Manager({
   return (
     <>
       {!current && alert}
+      {accounts.length > 0 && (
+        <div className="account-actions account-filters">
+          <input
+            type="search"
+            aria-label={label("search")}
+            placeholder={label("search")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <select
+            aria-label={label("providers")}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="">{label("providers")}</option>
+            {providers.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label={label("states")}
+            value={state}
+            onChange={(e) => setState(e.target.value)}
+          >
+            <option value="">{label("states")}</option>
+            {Array.from(new Set([...accounts.map(badge), state]))
+              .filter(Boolean)
+              .map((v) => (
+                <option key={v} value={v}>
+                  {label(v)}
+                </option>
+              ))}
+          </select>
+          {!accounts.some(match) && <p>{label("noMatch")}</p>}
+        </div>
+      )}
       {accounts.map((a, i) => {
+        if (!match(a)) return null;
         const provider = providers.find((p) => p.id === a.providerId);
         const usable =
           provider?.available && a.lifecycle !== "cleanup_required";
@@ -133,17 +193,7 @@ export function Manager({
               {label(
                 a.authMethod === "account" ? "accountMethod" : "apiMethod",
               )}
-              <p role="status">
-                {label(
-                  a.lifecycle === "cleanup_required"
-                    ? a.lifecycle
-                    : !a.enabled
-                      ? "disabled"
-                      : !provider?.available
-                        ? "toolMissing"
-                        : (statuses[a.id] ?? a.lifecycle),
-                )}
-              </p>
+              <p role="status">{label(badge(a))}</p>
               <details>
                 <summary>{label("details")}</summary>
                 <p>
@@ -184,11 +234,14 @@ export function Manager({
                     <Button onClick={() => open("login")}>
                       {label("reconnect")}
                     </Button>
-                    {provider.capabilities.logout && (
-                      <Button onClick={() => open("disconnect")}>
-                        {label("disconnect")}
-                      </Button>
-                    )}
+                    {provider.capabilities.logout &&
+                      !["disconnected", "authenticationRequired"].includes(
+                        badge(a),
+                      ) && (
+                        <Button onClick={() => open("disconnect")}>
+                          {label("disconnect")}
+                        </Button>
+                      )}
                   </>
                 )}
                 <Button onClick={() => open("rename")}>

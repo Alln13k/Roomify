@@ -86,6 +86,9 @@ pub async fn account_status(
     #[cfg(windows)]
     cmd.creation_flags(0x08000000);
     let mut child = cmd.spawn().map_err(|_| ProviderError::OperationFailed)?;
+    #[cfg(windows)]
+    let _registration =
+        crate::process::owned::track(&child).ok_or(ProviderError::OperationFailed)?;
     let mut stdin = child.stdin.take().ok_or(ProviderError::OperationFailed)?;
     let stdout = child.stdout.take().ok_or(ProviderError::OperationFailed)?;
     let operation = async {

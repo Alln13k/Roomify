@@ -1,3 +1,4 @@
+import { verifyInstaller } from "./verify-signature.mjs";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -5,8 +6,10 @@ const run = (bin, ...args) =>
   execFileSync(bin, args, { encoding: "utf8" }).trim();
 const git = (...args) => run("git", ...args);
 const gh = (...args) => run("gh", "release", ...args);
-const { GITHUB_REF_NAME: tag, GITHUB_REPOSITORY: repo } = process.env;
+const preview = process.argv.includes("--preview");
+const repo = process.env.GITHUB_REPOSITORY;
 const cfg = JSON.parse(readFileSync("src-tauri/tauri.conf.json"));
+const tag = preview ? "v" + cfg.version : process.env.GITHUB_REF_NAME;
 if (!repo || tag !== "v" + cfg.version) throw Error("Tag ou dépôt invalide");
 const dir = "src-tauri/target/release/bundle/nsis";
 const installers = readdirSync(dir).filter((name) => name.endsWith(".exe"));
@@ -15,15 +18,7 @@ if (installers.length !== 1)
 const [name] = installers;
 const exe = join(dir, name);
 const signature = readFileSync(exe + ".sig", "utf8").trim();
-// Minisign embeds an 8-byte key ID after the algorithm identifier.
-function keyId(value) {
-  const line = Buffer.from(value, "base64").toString().split(/\r?\n/)[1];
-  if (!line) throw Error("Format minisign invalide");
-  return Buffer.from(line, "base64").subarray(2, 10).toString("hex");
-}
-const id = keyId(signature);
-if (id.length !== 16 || id !== keyId(cfg.plugins.updater.pubkey))
-  throw Error("Clé de signature incohérente");
+verifyInstaller(exe, signature, cfg.plugins.updater.pubkey);
 const previous = git(
   "tag",
   "--merged",
@@ -53,6 +48,7 @@ const manifest = {
   platforms: { "windows-x86_64": { signature, url } },
 };
 writeFileSync("latest.json", JSON.stringify(manifest, null, 2));
+if (preview) process.exit(0);
 writeFileSync("notes.md", notes);
 gh(
   "create",

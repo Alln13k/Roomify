@@ -8,6 +8,7 @@ export interface ProviderDescriptor {
   integrationVersion: string;
   available: boolean;
   availability: string;
+  installCommand?: string | null;
   installationUrl: string | null;
   capabilities: {
     toolDetection: boolean;
@@ -60,6 +61,8 @@ export const accountService = {
   reorder: (ids: string[]) => invoke<void>("reorder_accounts", { ids }),
   enable: (accountId: string, enabled: boolean) =>
     invoke<void>("set_account_enabled", { accountId, enabled }),
+  help: (providerId: string) =>
+    invoke<void>("installation_help", { providerId }),
   discover: (providerId: string) =>
     invoke<{ id: string; path: string }[]>("discover_provider_tools", {
       providerId,

@@ -52,6 +52,7 @@ pub struct Descriptor {
     pub available: bool,
     pub availability: String,
     pub capabilities: Capabilities,
+    pub install_command: Option<String>,
     pub installation_url: Option<String>,
 }
 
@@ -220,6 +221,8 @@ pub fn builtins() -> Result<Registry, RegistryError> {
                 tool_detection: id == "openai.codex",
                 ..Capabilities::default()
             },
+            install_command: (id == "openai.codex")
+                .then(|| "npm install -g @openai/codex@0.177.3".into()),
             installation_url: installation_url.map(str::to_owned),
         })))?;
     }
@@ -241,6 +244,7 @@ mod tests {
                 available: false,
                 availability: "planned".into(),
                 capabilities: Capabilities::default(),
+                install_command: None,
                 installation_url: None,
             }
         }

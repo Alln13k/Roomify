@@ -15,7 +15,7 @@ pub enum EnvironmentError {
     #[error("Impossible d’accéder au dossier de configuration")]
     Io(#[from] std::io::Error),
 }
-fn validate_component(path: &Path) -> Result<(), EnvironmentError> {
+pub(crate) fn validate_component(path: &Path) -> Result<(), EnvironmentError> {
     let meta = fs::symlink_metadata(path)?;
     if meta.file_type().is_symlink() || !meta.is_dir() {
         return Err(EnvironmentError::UnsafePath);

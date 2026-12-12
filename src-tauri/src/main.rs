@@ -28,6 +28,7 @@ fn main() -> anyhow::Result<()> {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             update_diagnostics::diagnose_update_server,
+            commands::installation_help,
             commands::list_providers,
             commands::list_accounts,
             commands::discover_provider_tools,
@@ -54,7 +55,12 @@ fn main() -> anyhow::Result<()> {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())?;
+        .build(tauri::generate_context!())?
+        .run(|_, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                process::owned::shutdown()
+            }
+        });
     Ok(())
 }
 

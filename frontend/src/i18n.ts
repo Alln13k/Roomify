@@ -10,6 +10,11 @@ void i18n.use(initReactI18next).init({
       translation: {
         accounts: {
           title: "Comptes",
+          search: "Rechercher un compte",
+          states: "Tous les états",
+          noMatch: "Aucun résultat",
+          copyInstall: "Copier la commande",
+          docs: "Documentation officielle",
           toolMissing: "Outil à vérifier",
           checking: "Vérification en cours…",
           keyring: "Clé absente ou trousseau Windows inaccessible.",

@@ -12,11 +12,24 @@ vi.mock("./service", () => ({
     listAccounts: vi.fn(),
     discover: vi.fn(),
     approve: vi.fn(),
+    create: vi.fn(),
+    authenticate: vi.fn(),
+    cancel: vi.fn(),
+    rename: vi.fn(),
+    remove: vi.fn(),
   },
 }));
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
   useAccounts.setState({
     accounts: [],
+    statuses: {},
+    catalog: false,
     providers: [],
     loading: false,
     error: false,
@@ -119,4 +132,109 @@ it("ne vérifie l’exécutable qu’après sélection et confirmation", async (
       "candidate-1",
     ),
   );
+});
+const fixture = {
+  id: "test",
+  providerId: "example.test",
+  displayName: "Équipe",
+  authMethod: "account",
+  position: 0,
+  enabled: true,
+  createdAt: "2026",
+  updatedAt: "2026",
+  lifecycle: "active" as const,
+  lastCheckedAt: null,
+  lastUsedAt: null,
+};
+function supported() {
+  vi.mocked(accountService.listProviders).mockResolvedValue([
+    {
+      id: fixture.providerId,
+      name: "Exemple",
+      description: "Assistant",
+      icon: "terminal",
+      integrationVersion: "1",
+      available: true,
+      availability: "available",
+      installationUrl: null,
+      capabilities: {
+        toolDetection: false,
+        accountLogin: true,
+        apiKey: true,
+        status: true,
+        logout: true,
+        isolatedConfig: true,
+        quota: false,
+        streaming: false,
+      },
+    },
+  ]);
+}
+it("privilégie le compte et permet d’annuler une connexion en cours", async () => {
+  supported();
+  vi.mocked(accountService.create).mockResolvedValue(fixture);
+  let finish!: () => void;
+  vi.mocked(accountService.authenticate).mockImplementation(
+    () =>
+      new Promise((_, reject) => {
+        finish = () => reject({ code: "cancelled" });
+      }),
+  );
+  vi.mocked(accountService.cancel).mockImplementation(async () => finish());
+  render(<AccountsPage />);
+  await screen.findByText("Aucun compte configuré");
+  fireEvent.click(screen.getAllByText("Ajouter un compte")[0]);
+  fireEvent.click(screen.getByText("Choisir"));
+  fireEvent.change(screen.getByLabelText("Nom du compte"), {
+    target: { value: "Équipe" },
+  });
+  fireEvent.click(screen.getByText("Se connecter"));
+  fireEvent.click(await screen.findByText("Annuler la connexion"));
+  expect(await screen.findByText("Connexion annulée.")).toBeTruthy();
+  expect(accountService.create).toHaveBeenCalledWith(
+    fixture.providerId,
+    "Équipe",
+    "account",
+  );
+  expect(accountService.authenticate).toHaveBeenCalledWith(fixture.id, null);
+});
+it("filtre, valide le nom et actualise après renommage", async () => {
+  supported();
+  vi.mocked(accountService.listAccounts).mockResolvedValue([
+    fixture,
+    { ...fixture, id: "two", enabled: false, displayName: "Perso" },
+  ]);
+  render(<AccountsPage />);
+  await screen.findByText("Perso");
+  fireEvent.change(screen.getByLabelText("Tous les états"), {
+    target: { value: "active" },
+  });
+  expect(screen.queryByText("Perso")).toBeNull();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
+  expect(screen.getByText("Aucun résultat")).toBeTruthy();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "éq" } });
+  fireEvent.click(screen.getByText("Renommer"));
+  const input = screen.getByLabelText("Nom du compte");
+  fireEvent.change(input, { target: { value: " " } });
+  expect((screen.getByText("Enregistrer") as HTMLButtonElement).disabled).toBe(
+    true,
+  );
+  fireEvent.change(input, { target: { value: "Équipe 2" } });
+  vi.mocked(accountService.listAccounts).mockResolvedValue([
+    { ...fixture, displayName: "Équipe 2" },
+  ]);
+  fireEvent.click(screen.getByText("Enregistrer"));
+  expect(await screen.findByText("Équipe 2")).toBeTruthy();
+  expect(accountService.rename).toHaveBeenCalledWith("test", "Équipe 2");
+});
+it("exige une confirmation et conserve les fichiers par défaut", async () => {
+  supported();
+  vi.mocked(accountService.listAccounts).mockResolvedValue([fixture]);
+  render(<AccountsPage />);
+  fireEvent.click(await screen.findByText("Supprimer"));
+  expect(accountService.remove).not.toHaveBeenCalled();
+  vi.mocked(accountService.listAccounts).mockResolvedValue([]);
+  fireEvent.click(screen.getAllByText("Supprimer")[1]);
+  expect(await screen.findByText("Aucun compte configuré")).toBeTruthy();
+  expect(accountService.remove).toHaveBeenCalledWith("test", false);
 });

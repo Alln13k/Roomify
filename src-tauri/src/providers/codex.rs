@@ -300,6 +300,7 @@ impl Provider for CodexProvider {
                 isolated_config: true,
                 ..Capabilities::default()
             },
+            install_command: Some("npm install -g @openai/codex@0.177.3".into()),
             installation_url: Some("https://developers.openai.com/codex/cli/".into()),
         }
     }

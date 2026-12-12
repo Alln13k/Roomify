@@ -125,7 +125,35 @@ export function AccountsPage() {
             <p>{t("accounts.noTool")}</p>
           )}
           {detectProvider.installationUrl && (
-            <p className="account-url">{detectProvider.installationUrl}</p>
+            <div className="account-url">
+              <p>{detectProvider.installationUrl}</p>
+              <Button
+                onClick={() =>
+                  void accountService
+                    .help(detectProvider.id)
+                    .catch(() => setToolError(true))
+                }
+              >
+                {t("accounts.docs")}
+              </Button>
+              {detectProvider.installCommand && (
+                <Button
+                  onClick={() =>
+                    void navigator.clipboard
+                      .writeText(detectProvider.installCommand!)
+                      .catch(() => setToolError(true))
+                  }
+                >
+                  {t("accounts.copyInstall")}
+                </Button>
+              )}
+              <Button
+                disabled={detecting}
+                onClick={() => void detect(detectProvider)}
+              >
+                {t("accounts.retry")}
+              </Button>
+            </div>
           )}
           {toolError && <p role="alert">{t("accounts.toolError")}</p>}
           <Button disabled={detecting} onClick={() => setDetectProvider(null)}>
