@@ -46,7 +46,7 @@ pub fn control(
     tx.try_send(ticket.map_or(Control::Stop, |v| Control::Reply(v, accept)))
         .map_err(|_| DB.into())
 }
-fn contain(child: &tokio::process::Child) -> Result<OwnedHandle, String> {
+pub(crate) fn contain(child: &tokio::process::Child) -> Result<OwnedHandle, String> {
     use windows_sys::Win32::System::JobObjects::*;
     // SAFETY: handle neuf détenu par OwnedHandle, structure initialisée et enfant vivant pendant l'affectation.
     unsafe {

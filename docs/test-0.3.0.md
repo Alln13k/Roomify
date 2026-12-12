@@ -1,6 +1,10 @@
 # Test Windows 0.3.0
 
-1. Fermer la stable 0.2.0, sauvegarder les données locales de Roomify et noter les préférences et comptes. Installer manuellement la rc.1 sous le même utilisateur. Vérifier la migration. Ne pas rétrograder la base.
+Les deux installateurs ont le même nom et affichent 0.3.0. Les télécharger dans des dossiers distincts depuis [rc.1](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0-rc.1) et [rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0-rc.2). Pour tester uniquement la dernière pré-release, passer directement de 0.2.0 à la rc.2 après les contrôles ci-dessous. L’envoi sera alors disponible dès que le compte et le projet seront prêts.
+
+## Phase A — rc.1
+
+1. Dans la stable 0.2.0, vérifier dans Paramètres que la recherche de mises à jour ne propose aucune rc. Noter les préférences, les noms et l’ordre des comptes. Quitter entièrement Roomify. Sauvegarder localement la base `%LOCALAPPDATA%\Roomify\roomify.sqlite3` avec ses éventuels fichiers `-wal` et `-shm` dans un emplacement privé. Ne pas manipuler les fichiers d’authentification. Installer manuellement la rc.1 sous le même utilisateur sans désinstaller. Vérifier la migration. Ne pas rétrograder la base.
 2. Vérifier le compte dans Comptes. Ctrl+O ouvre un dossier de test local. Modifier le projet, son nom, ses instructions et le compte par défaut.
 3. Ctrl+N crée deux conversations successives. Renommer, épingler, trier et rechercher avec Ctrl+F. Ctrl+K affiche la palette, Ctrl+P change de projet et Ctrl+, ouvre les paramètres.
 4. Joindre un fichier texte puis un sous-dossier. Vérifier la liste et les refus hors projet, jonctions et fichiers de plus de 64 Kio. Relancer et contrôler la persistance. L’envoi est désactivé dans la rc.1.
@@ -8,7 +12,7 @@
 
 ## Phase B — rc.2
 
-1. Installer manuellement la rc.2 depuis GitHub, après la rc.1 ou sur une installation stable 0.2.0 distincte. Préférer un dossier jetable sans secrets. Vérifier les préférences et la persistance des comptes et des projets.
+1. Installer manuellement la rc.2 depuis GitHub, après la rc.1 ou sur une installation stable 0.2.0 distincte. Préférer un dossier jetable sans secrets. Si l’installateur propose de réinstaller la même version, conserver les données. Vérifier les préférences et la persistance des comptes et des projets.
 2. Approuver Codex 0.173.0 ou ultérieur, vérifier en ligne un compte ChatGPT. Modifier le projet, choisir ce compte et ajouter une instruction de réponse en français. Créer deux conversations. Joindre un fichier texte avec un mot témoin.
 3. En lecture seule, demander de citer le mot et de fournir un exemple de code Markdown. Vérifier le modèle, le flux, le rendu et la copie. Envoyer un deuxième message faisant référence au premier pour vérifier la reprise.
 4. Demander une réponse longue et cliquer sur Arrêter. Répéter en quittant le fil. Vérifier dans le gestionnaire des tâches que les processus de Roomify disparaissent et qu’une CLI indépendante reste ouverte.

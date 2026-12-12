@@ -355,6 +355,7 @@ mod tests {
             .stderr(Stdio::null())
             .kill_on_drop(true)
             .spawn()?;
+        let job = crate::conversation::contain(&child).map_err(anyhow::Error::msg)?;
         let (tx, rx) = mpsc::channel(1);
         let req = Request {
             cwd: path.to_str().unwrap().into(),
@@ -372,9 +373,20 @@ mod tests {
         )
         .await;
         drop(tx);
-        let _ = child.kill().await;
-        let _ = child.wait().await;
-        std::fs::remove_dir_all(path)?;
+        drop(job);
+        tokio::time::timeout(Duration::from_secs(10), child.wait()).await??;
+        drop(child);
+        // Windows closes descendant handles asynchronously after Job termination.
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+        while let Err(e) = std::fs::remove_dir_all(&path) {
+            if !matches!(e.raw_os_error(), Some(5 | 32 | 145))
+                || tokio::time::Instant::now() >= deadline
+            {
+                return Err(anyhow::anyhow!("Cleanup failed ({e}), handshake {res:?}"));
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        assert!(!path.try_exists()?);
         assert_eq!(res, Err("verified"));
         Ok(())
     }
