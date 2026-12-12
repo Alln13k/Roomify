@@ -19,7 +19,7 @@ La grille « Ajouter un compte » montre logo, nom, modes et disponibilité. Apr
 5. Normaliser les événements de texte, usage, diff, limite, fin et erreur. Une erreur réseau ne vaut pas une limite. Ne jamais déduire un quota d’un code ambigu. Le cœur conserve les instructions, le résumé, les messages utiles et les fichiers choisis. Pour changer de fournisseur, indiquer la destination et le contexte transmis, respecter la fenêtre du modèle et ouvrir une nouvelle session. Ne jamais réexécuter automatiquement un changement potentiellement déjà appliqué. Le basculement automatique est désactivé par défaut et conditionné aux règles des services et aux destinations autorisées.
 6. Tester deux comptes simultanés, le redémarrage, la déconnexion indépendante, les versions inconnues, la sortie partielle, l’annulation, la limite et la reprise croisée. Utiliser des sorties synthétiques en CI. Valider ensuite avec les outils officiels sur Windows.
 
-## Déclarer un outil sans recompilation
+## Déclarer un outil sans recompilation au jalon 6
 
 Format proposé pour un fichier JSON dans le répertoire utilisateur de Roomify, sous `providers/`. Exemple fictif à adapter à la documentation de l’outil.
 
@@ -49,6 +49,6 @@ Un fichier qui désigne un exécutable autorise du code local. Afficher le chemi
 
 ## Ordre de validation
 
-- Jalon 3 — Codex avec compte ChatGPT, registre, catalogue et configuration personnalisée.
+- Jalon 3 — Codex avec compte ChatGPT, registre, catalogue et connexion par compte prioritaire.
 - Jalon 5 — Claude Code avec compte Claude et reprise entre fournisseurs.
-- Jalon 6 — Gemini avec compte Google et Cursor avec compte Cursor, sous réserve de mécanismes officiels compatibles et d’isolation vérifiée sur Windows. Documenter toute limite constatée.
+- Jalon 6 — Fournisseur personnalisé, Gemini avec compte Google et Cursor avec compte Cursor, sous réserve de mécanismes officiels compatibles et d’isolation vérifiée sur Windows. Documenter toute limite constatée.

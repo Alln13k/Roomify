@@ -41,14 +41,15 @@ cargo test --locked
 
 ## Jalons
 
-| Version | Livrable                                                                                                              |
-| ------- | --------------------------------------------------------------------------------------------------------------------- |
-| 0.1.0   | Fondations Windows, Liquid Glass, CI, NSIS et vérification manuelle                                                   |
-| 0.1.1   | Mises à jour complètes, progression et test depuis 0.1.0                                                              |
-| 0.2.0   | Registre générique, catalogue, capacités, comptes isolés, trousseau, configuration personnalisée et Codex via ChatGPT |
-| 0.3.0   | Projets, historique, streaming, diff, terminal et commandes                                                           |
-| 0.4.0   | Limites, reprise entre fournisseurs et Claude Code                                                                    |
-| 0.5.0   | Gemini et Cursor après vérification de leurs mécanismes officiels                                                     |
-| 0.6.0   | 3D, optimisations, accessibilité, paramètres et documentation                                                         |
+| Jalon | Version | Livrable                                                                                                |
+| ----- | ------- | ------------------------------------------------------------------------------------------------------- |
+| 1     | 0.1.0   | Fondations Windows, CI, NSIS et vérification manuelle                                                   |
+| 2     | 0.1.1   | Lancement sans console, espace de travail sobre, paramètres et mise à jour intégrée testée depuis 0.1.0 |
+| 3     | 0.2.0   | Registre générique, catalogue, capacités, comptes isolés, trousseau et Codex via ChatGPT                |
+| 4     | 0.3.0   | Projets, conversations, historique, streaming, diff, terminal et commandes                              |
+| 5     | 0.4.0   | Limites, basculement entre comptes et fournisseurs, Claude Code                                         |
+| 6     | 0.5.0   | Gemini, Cursor et fournisseur personnalisé                                                              |
+| 7     | 0.6.0   | Refonte complète de l’interface à partir de zéro                                                        |
+| 8     | 0.7.0   | 3D, performances, accessibilité, thèmes, langues et optimisation                                        |
 
-[Licence MIT](LICENSE) · [Changements](CHANGELOG.md)
+[Critères de validation](docs/jalons.md) · [Licence MIT](LICENSE) · [Changements](CHANGELOG.md)

@@ -4,10 +4,13 @@ Le dépôt public Alln13k/Roomify héberge les artefacts. Avant une éventuelle 
 
 ## Initialisation unique sur une machine de confiance
 
-Après `npm ci`, dans PowerShell, vérifier qu’aucune clé existante ne sera remplacée.
+Le premier installateur de test 0.1.0 a été compilé en mode développement depuis Linux, avec une clé publique vide. Il ne peut pas vérifier les mises à jour signées. Installer manuellement la 0.1.0 publiée par le workflow Windows avant le test de passage à 0.1.1.
+
+Depuis la racine du dépôt sous PowerShell, exécuter `npm ci`. Si une paire existe déjà, la conserver et passer directement à la configuration des secrets.
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\.tauri"
+if (Test-Path "$HOME\.tauri\roomify.key*") { throw "Paire existante à vérifier" }
 npx tauri signer generate -w "$HOME\.tauri\roomify.key"
 ```
 
@@ -18,7 +21,7 @@ Dans [Settings → Secrets and variables → Actions](https://github.com/Alln13k
 - `TAURI_SIGNING_PRIVATE_KEY` contient le texte complet de roomify.key.
 - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` contient le mot de passe.
 
-Le workflow fournit ces secrets seulement à la compilation signée. Pour un build local signé, injecter les mêmes variables depuis un gestionnaire de secrets puis exécuter `npm run tauri -- build --bundles nsis`. Pour Authenticode, ajouter plus tard une étape de provisionnement du certificat sur le runner et renseigner `bundle.windows.certificateThumbprint`, `digestAlgorithm` et `timestampUrl` ou un `signCommand` compatible avec le prestataire choisi.
+Le workflow fournit ces secrets seulement à la compilation signée. Les installateurs publiés sont produits par le workflow Release sur un runner Windows. La CI seule ne publie aucun fichier. Pour Authenticode, ajouter plus tard une étape de provisionnement du certificat sur le runner et renseigner `bundle.windows.certificateThumbprint`, `digestAlgorithm` et `timestampUrl` ou un `signCommand` compatible avec le prestataire choisi.
 
 ## Chaque version
 
