@@ -135,10 +135,13 @@ pub fn limits(db: &Connection) -> Result<Limits> {
             |r| r.get(0),
         )
         .optional()?;
-    let value = v
+    let mut value = v
         .map(|v| serde_json::from_str::<Limits>(&v))
         .transpose()?
         .unwrap_or_default();
+    // Retire les anciennes préférences de volume, garde les garde-fous Rust.
+    value.files = 512;
+    value.bytes = 2097152;
     value.validate()?;
     Ok(value)
 }
@@ -715,4 +718,20 @@ mod regression {
         f.push(("z".into(), String::new()));
         assert!(authorize(&f, &l, summary(&f, &l)["digest"].as_str()).is_err());
     }
+}
+
+#[test]
+fn retired_volume_preferences() -> Result<()> {
+    let mut db = Connection::open_in_memory()?;
+    crate::database::migrate(&mut db)?;
+    db.execute(
+        "INSERT INTO settings(name,value) VALUES('context_limits',?)",
+        [r#"{"files":1,"bytes":1024,"confirmTokens":50}"#],
+    )?;
+    let l = limits(&db)?;
+    assert_eq!((l.files, l.bytes, l.confirm_tokens), (512, 2097152, 50));
+    let files = vec![("test".into(), "a".repeat(1025)); 2];
+    assert!(authorize(&files, &l, None).is_err());
+    authorize(&files, &l, summary(&files, &l)["digest"].as_str())?;
+    Ok(())
 }

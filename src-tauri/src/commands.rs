@@ -443,7 +443,7 @@ pub async fn cancel_authentication(
 pub async fn check_account_status(
     account_id: String,
     state: tauri::State<'_, AppState>,
-) -> Result<providers::ConnectionState, CommandError> {
+) -> Result<providers::Verification, CommandError> {
     let _guard = begin_authentication(&state, &account_id)?;
     state.restore_tools().await;
     let (account, provider) = provider_for_account(&state, &account_id)?;

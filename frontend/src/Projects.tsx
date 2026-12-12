@@ -393,9 +393,9 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
                   Contexte à envoyer · {chat.context.length} fichiers
                 </summary>
                 <p>
-                  {project.instructions || "Aucune instruction"} · 32 fichiers
-                  texte, 64 Kio au total. Le contenu courant des fichiers listés
-                  sera joint.
+                  {project.instructions || "Aucune instruction"} · Fichiers
+                  texte uniquement. Le contenu courant des fichiers listés sera
+                  joint.
                 </p>
                 {[false, true].map((folder) => (
                   <Button
@@ -415,11 +415,12 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
                 ))}
               </details>
               <Conversation
-                key={cid}
+                key={cid + ":" + owner?.id}
                 id={cid}
                 model={chat.model}
                 contextKey={JSON.stringify(chat.context)}
                 account={owner?.displayName}
+                accountId={owner?.id}
                 ready={ready}
                 refresh={() =>
                   void workspace<Data>("list")

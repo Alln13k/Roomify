@@ -1,0 +1,38 @@
+import { create } from "zustand";
+export type Metadata = {
+  models: string[];
+  windows: {
+    primary: boolean;
+    remaining: number;
+    minutes: number | null;
+    reset: number | null;
+  }[];
+};
+export const useMetadata = create<Record<string, Metadata>>(() => ({}));
+export function remaining(info?: Metadata) {
+  return (
+    info?.windows
+      .map((w) => {
+        const duration = w.minutes
+          ? w.minutes % 1440 === 0
+            ? w.minutes / 1440 + " j"
+            : w.minutes % 60 === 0
+              ? w.minutes / 60 + " h"
+              : w.minutes + " min"
+          : w.primary
+            ? "principale"
+            : "secondaire";
+        return (
+          w.remaining +
+          " % restants (" +
+          duration +
+          ")" +
+          (w.reset
+            ? " · réinitialisation " +
+              new Date(w.reset * 1000).toLocaleString("fr-FR")
+            : "")
+        );
+      })
+      .join(" · ") || "Non disponible"
+  );
+}

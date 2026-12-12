@@ -86,3 +86,13 @@ Roomify répond actuellement accept ou decline, sans acceptForSession ni modific
 Les vérifications des comptes activés utilisent les mêmes lectures officielles que Vérifier. Le contexte passe par défaut à 128 fichiers et 512 Kio pour permettre plusieurs petits modules. Les plafonds Rust de 512 fichiers et 2 Mio bornent les lectures et la mémoire. L’estimation approximative des fichiers seuls divise les octets par quatre et arrondit au supérieur. Elle ne prédit pas la facturation. Confirmation initiale au-delà de 16 384 jetons estimés. Rust recalcule une empreinte sur les noms et contenus avant envoi et refuse un accord absent ou périmé au-dessus du seuil.
 
 La fenêtre montre la politique et le mode transmis. Elle avertit du risque de sortie de la lecture seule. La cause du listage et le backend effectif restent non prouvés. [Test manuel d’Allan](test-0.3.0.md).
+
+## Correctif 0.3.1-rc.1
+
+Le [guide officiel app-server](https://developers.openai.com/codex/app-server/) décrit model/list pour alimenter un sélecteur. Voir les types versionnés [0.173.0](https://github.com/openai/codex/tree/rust-v0.173.0/codex-rs/app-server-protocol/src/protocol/v2) et [0.177.4](https://github.com/openai/codex/tree/rust-v0.177.4/codex-rs/app-server-protocol/src/protocol/v2). Le 13 décembre 2026, les schémas générés par les deux binaires Linux officiels exposent model sur thread/start, thread/resume et turn/start. Sans compte, les deux serveurs ont renvoyé dix modèles et nextCursor pour une page de dix, puis confirmé le modèle demandé dans thread/start. Aucun tour authentifié effectué.
+
+Roomify pagine lors de la vérification ChatGPT, sans modèles masqués. La sélection locale est indexée par compte et conversation. Sans choix explicite, Codex décide. Rust revérifie le catalogue et refuse un choix absent ou une réponse de fil avec un autre modèle avant turn/start. Un catalogue indisponible ne doit pas faire inventer de modèles. Le catalogue ne garantit pas les droits de génération. Vérifier actualise les informations.
+
+account/rateLimits/read fournit rateLimits. Roomify affiche les fenêtres primary et secondary avec un usedPercent entier valide, sous forme de 100 moins usedPercent. Durée et date de réinitialisation sont facultatives. Aucun nombre de messages déduit. Les valeurs sont un instantané en mémoire. Sans données utilisables, Non disponible.
+
+Les anciens réglages de fichiers et octets sont ignorés. Les plafonds de protection du backend restent à 512 fichiers et 2 Mio. La confirmation en Rust au-delà du seuil de jetons estimés et les vérifications de chemins et de contenu restent actives. Politique et sandbox inchangées.

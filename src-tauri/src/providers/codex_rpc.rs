@@ -1,5 +1,5 @@
 //! Protocole stdio officiel de Codex app-server. Ne jamais journaliser les messages.
-use super::{ConnectionState, ProviderError};
+use super::{ConnectionState, ProviderError, QuotaWindow, Verification};
 use serde_json::{json, Value};
 use std::{path::Path, process::Stdio, time::Duration};
 use tokio::{
@@ -64,13 +64,66 @@ fn online_verified(value: &Value) -> bool {
             .pointer("/result/rateLimits")
             .is_some_and(Value::is_object)
 }
+fn windows(snapshot: &Value) -> Vec<QuotaWindow> {
+    ["primary", "secondary"]
+        .into_iter()
+        .filter_map(|key| {
+            let w = &snapshot[key];
+            let remaining = 100u64.checked_sub(w["usedPercent"].as_u64()?)?;
+            Some(QuotaWindow {
+                primary: key == "primary",
+                remaining,
+                minutes: w["windowDurationMins"].as_u64(),
+                reset: w["resetsAt"].as_u64(),
+            })
+        })
+        .collect()
+}
+fn page(result: &Value, models: &mut Vec<String>) -> Result<Option<String>, ProviderError> {
+    for entry in result["data"]
+        .as_array()
+        .ok_or(ProviderError::OperationFailed)?
+    {
+        if entry["hidden"] == true {
+            continue;
+        }
+        if let Some(name) = entry["model"]
+            .as_str()
+            .filter(|n| !n.trim().is_empty() && n.len() <= 256 && crate::workspace::clean(n))
+        {
+            if !models.iter().any(|m| m == name) {
+                models.push(name.to_owned())
+            }
+        }
+    }
+    Ok(result["nextCursor"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned))
+}
+async fn catalog(
+    stdin: &mut tokio::process::ChildStdin,
+    stdout: &mut BufReader<tokio::process::ChildStdout>,
+) -> Result<Vec<String>, ProviderError> {
+    let mut models = Vec::new();
+    let mut cursor = None;
+    for id in 4..68u64 {
+        send(stdin,&json!({"id":id,"method":"model/list","params":{"limit":10,"cursor":cursor,"includeHidden":false}})).await?;
+        let reply = response(stdout, id).await?;
+        cursor = page(&reply["result"], &mut models)?;
+        if cursor.is_none() {
+            return Ok(models);
+        }
+    }
+    Err(ProviderError::OperationFailed)
+}
 /// Vérifie l'état local et, si demandé, un accès réseau officiel. Les erreurs
 /// réseau ne doivent jamais transformer des identifiants présents en déconnexion.
 pub async fn account_status(
     executable: &Path,
     env: &[(&str, &std::ffi::OsStr)],
     online: bool,
-) -> Result<ConnectionState, ProviderError> {
+) -> Result<Verification, ProviderError> {
     let mut cmd = Command::new(executable);
     cmd.args([
         "-c",
@@ -118,11 +171,28 @@ pub async fn account_status(
             .await?;
             if let Ok(result) = response(&mut stdout, 3).await {
                 if online_verified(&result) {
-                    return Ok(ConnectionState::Connected);
+                    let windows = windows(&result["result"]["rateLimits"]);
+                    let models = tokio::time::timeout(
+                        Duration::from_secs(5),
+                        catalog(&mut stdin, &mut stdout),
+                    )
+                    .await
+                    .ok()
+                    .and_then(Result::ok)
+                    .unwrap_or_default();
+                    return Ok(Verification {
+                        state: ConnectionState::Connected,
+                        models,
+                        windows,
+                    });
                 }
             }
         }
-        Ok(local)
+        Ok(Verification {
+            state: local,
+            models: vec![],
+            windows: vec![],
+        })
     };
     let result = tokio::time::timeout(Duration::from_secs(20), operation)
         .await
@@ -175,10 +245,39 @@ exec /bin/sleep 30
         fs::set_permissions(&executable, fs::Permissions::from_mode(0o700))?;
         let env = [("CODEX_HOME", root.as_os_str())];
         assert_eq!(
-            account_status(&executable, &env, true).await?,
+            account_status(&executable, &env, true).await?.state,
             ConnectionState::CredentialsStored
         );
         fs::remove_dir_all(root)?;
         Ok(())
     }
+}
+
+#[test]
+fn official_windows_only() {
+    let q = windows(
+        &json!({"primary":{"usedPercent":27,"windowDurationMins":300},"secondary":{"usedPercent":100}}),
+    );
+    assert_eq!(
+        (q[0].remaining, q[0].minutes, q[1].remaining),
+        (73, Some(300), 0)
+    );
+    assert!(windows(&json!({"primary":{"usedPercent":101},"secondary":null})).is_empty());
+}
+#[test]
+fn picker_pages() {
+    let mut m = vec![];
+    assert_eq!(
+        page(
+            &json!({"data":[{"model":"a"},{"model":"b","hidden":true}],"nextCursor":"p"}),
+            &mut m
+        )
+        .unwrap()
+        .as_deref(),
+        Some("p")
+    );
+    assert!(page(&json!({"data":[{"model":"a"},{"model":"c"}]}), &mut m)
+        .unwrap()
+        .is_none());
+    assert_eq!(m, ["a", "c"]);
 }

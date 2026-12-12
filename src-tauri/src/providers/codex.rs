@@ -457,7 +457,7 @@ impl Provider for CodexProvider {
             self.local_status(account).await
         })
     }
-    fn verify<'a>(&'a self, account: &'a str) -> ProviderFuture<'a, ConnectionState> {
+    fn verify<'a>(&'a self, account: &'a str) -> ProviderFuture<'a, super::Verification> {
         Box::pin(async move {
             let (_lease, _cancel) = self.acquire(account, false)?;
             self.require_supported().await?;

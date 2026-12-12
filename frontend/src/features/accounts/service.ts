@@ -1,3 +1,4 @@
+import { useMetadata, type Metadata } from "./metadata";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 
 export interface ProviderDescriptor {
@@ -50,8 +51,14 @@ export const accountService = {
     invoke<AccountStatus>("authenticate_account", { accountId, apiKey }),
   cancel: (accountId: string) =>
     invoke<void>("cancel_authentication", { accountId }),
-  check: (accountId: string) =>
-    invoke<AccountStatus>("check_account_status", { accountId }),
+  check: async (accountId: string) => {
+    useMetadata.setState({ [accountId]: { models: [], windows: [] } });
+    const { state, models, windows } = await invoke<
+      Metadata & { state: AccountStatus }
+    >("check_account_status", { accountId });
+    useMetadata.setState({ [accountId]: { models, windows } });
+    return state;
+  },
   remove: (accountId: string, eraseHome: boolean) =>
     invoke<void>("remove_account", { accountId, eraseHome }),
   disconnect: (accountId: string) =>

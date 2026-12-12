@@ -1,3 +1,4 @@
+import { useMetadata, remaining } from "./metadata";
 import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Modal, Panel } from "../../ui";
@@ -27,6 +28,7 @@ export function Manager({
   clear: () => void;
 }) {
   const { t } = useTranslation();
+  const metadata = useMetadata();
   const { accounts, providers, refresh, statuses, checking } = useAccounts();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [query, setQuery] = useState("");
@@ -245,14 +247,19 @@ export function Manager({
                         {a.lastUsedAt ?? label("never")}
                       </p>
                       <p>
-                        {a.id} · {label("quota")} {label("unavailable")}
+                        {a.id} · {label("quota")} à la dernière vérification ·{" "}
+                        {remaining(
+                          badge(a) === "connected" ? metadata[a.id] : undefined,
+                        )}
                       </p>
                       {provider &&
-                        Object.entries(provider.capabilities).map(([k, v]) => (
-                          <span key={k}>
-                            {label(k)} {v ? "✓" : label("unavailable")} ·{" "}
-                          </span>
-                        ))}
+                        Object.entries(provider.capabilities)
+                          .filter(([k]) => k !== "quota")
+                          .map(([k, v]) => (
+                            <span key={k}>
+                              {label(k)} {v ? "✓" : label("unavailable")} ·{" "}
+                            </span>
+                          ))}
                     </details>
                     <fieldset
                       disabled={!!busy || checking[a.id]}

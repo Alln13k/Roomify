@@ -70,6 +70,12 @@ pub(crate) fn contain(child: &tokio::process::Child) -> Result<OwnedHandle, Stri
         Ok(job)
     }
 }
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Options {
+    model: Option<String>,
+    consent: Option<String>,
+}
 #[tauri::command]
 pub async fn ask(
     state: State<'_, AppState>,
@@ -77,7 +83,7 @@ pub async fn ask(
     id: String,
     message: String,
     write: bool,
-    consent: Option<String>,
+    options: Options,
     events: Channel<Value>,
 ) -> Result<(), String> {
     if uuid::Uuid::parse_str(&id).is_err()
@@ -99,11 +105,18 @@ pub async fn ask(
     let (folder,instructions,owner,thread,refs):(String,String,String,Option<String>,String)=state.db.lock().map_err(|_|DB)?.query_row("SELECT folder,instructions,coalesce(owner,account),thread,context FROM conversations c JOIN projects p ON p.id=c.project WHERE c.id=?",[&id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).map_err(|_|DB)?;
     let _account = begin_authentication(&state, &owner).map_err(|_| "Compte occupé.")?;
     let (account, provider) = provider_for_account(&state, &owner).map_err(|_| DB)?;
-    if !account.enabled
-        || account.lifecycle != "active"
-        || provider.verify(&owner).await.ok() != Some(ConnectionState::Connected)
-    {
+    let Options { model, consent } = options;
+    if !account.enabled || account.lifecycle != "active" {
         return Err("Connexion non vérifiée. Vérifiez le compte et le réseau.".into());
+    }
+    let report = provider.verify(&owner).await.map_err(|_| DB)?;
+    if report.state != ConnectionState::Connected {
+        return Err("Connexion non vérifiée. Vérifiez le compte et le réseau.".into());
+    }
+    if model.as_ref().is_some_and(|m| !report.models.contains(m)) {
+        return Err(
+            "Modèle indisponible. Vérifiez le compte ou choisissez un autre modèle.".into(),
+        );
     }
     let (mut cmd, _guard) = provider.session_command(&owner).await.map_err(|_| {
         "Vérifiez le binaire approuvé et sa version (Codex 0.173.0 minimum pour les conversations)."
@@ -136,6 +149,7 @@ pub async fn ask(
         instructions,
         input,
         thread,
+        model,
         write,
     };
     let mut child = cmd

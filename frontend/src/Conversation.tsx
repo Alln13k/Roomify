@@ -1,3 +1,4 @@
+import { useMetadata } from "./features/accounts/metadata";
 import { displayPath, failure } from "./display";
 import { useTranslation } from "react-i18next";
 import { Channel, invoke } from "@tauri-apps/api/core";
@@ -178,9 +179,8 @@ export function ContextSettings() {
     <section>
       <h2>Contexte joint</h2>
       <p>
-        Plafonds absolus de 512 fichiers et 2 Mio. Valeurs initiales de 128
-        fichiers et 512 Kio pour de petits projets. L’estimation utilise un
-        jeton pour quatre octets.
+        Le seuil s’applique au contexte joint. Estimation approximative de
+        quatre octets par jeton.
       </p>
       {limits && (
         <form
@@ -191,32 +191,20 @@ export function ContextSettings() {
               .catch((e) => fail(failure(e).message));
           }}
         >
-          {(
-            [
-              ["files", "Nombre maximal de fichiers", 512],
-              ["bytes", "Taille maximale en octets", 2097152],
-              [
-                "confirmTokens",
-                "Confirmer au-delà de cette estimation de jetons",
-                524288,
-              ],
-            ] as const
-          ).map(([k, label, max]) => (
-            <label key={k}>
-              {label}
-              <input
-                type="number"
-                min={k === "bytes" ? 1024 : 1}
-                max={max}
-                required
-                value={limits[k]}
-                onChange={(e) =>
-                  set({ ...limits, [k]: Number(e.target.value) })
-                }
-              />
-            </label>
-          ))}
-          <Button type="submit">Enregistrer les limites</Button>
+          <label>
+            Confirmer au-delà de cette estimation de jetons
+            <input
+              type="number"
+              min={1}
+              max={524288}
+              required
+              value={limits.confirmTokens}
+              onChange={(e) =>
+                set({ ...limits, confirmTokens: Number(e.target.value) })
+              }
+            />
+          </label>
+          <Button type="submit">Enregistrer le seuil</Button>
         </form>
       )}
       {error && <p role="status">{error}</p>}
@@ -256,6 +244,7 @@ export function Protection() {
 export function Conversation({
   id,
   account,
+  accountId,
   model,
   contextKey,
   ready,
@@ -263,12 +252,21 @@ export function Conversation({
 }: {
   id: string;
   account?: string;
+  accountId?: string;
   model?: string;
   ready: boolean;
   contextKey?: string;
   refresh: () => void;
 }) {
   const { t } = useTranslation();
+  const models = useMetadata((s) =>
+    accountId ? s[accountId]?.models : undefined,
+  );
+  const preference = "roomify.model." + accountId + "." + id;
+  const [choice, choose] = useState(
+    () => localStorage.getItem(preference) ?? "",
+  );
+  const unavailable = !!choice && !models?.includes(choice);
   const [history, set] = useState<Message[]>([]);
   const [text, edit] = useState("");
   const [pending, start] = useState("");
@@ -330,7 +328,7 @@ export function Conversation({
     };
   }, [id, t]);
   async function send() {
-    if (!ready || live.current || !text.trim()) return;
+    if (unavailable || !ready || live.current || !text.trim()) return;
     if (!preview) {
       fail("Vérifiez le contexte avant l’envoi.");
       return;
@@ -359,7 +357,10 @@ export function Conversation({
         message: sent,
         events,
         write,
-        consent: confirmed ? preview.digest : null,
+        options: {
+          model: choice || null,
+          consent: confirmed ? preview.digest : null,
+        },
       });
       edit("");
     } catch (e) {
@@ -431,6 +432,37 @@ export function Conversation({
         {write ? "Écriture dans le projet" : "Lecture seule"}{" "}
         {frame.model || model || "modèle inconnu avant le prochain échange"}
       </p>
+      {ready &&
+        (models?.length || choice ? (
+          <label>
+            Modèle de cette conversation
+            <select
+              disabled={!!pending}
+              value={choice}
+              onChange={(e) => {
+                choose(e.target.value);
+                localStorage.setItem(preference, e.target.value);
+              }}
+            >
+              <option value="">Laisser Codex choisir</option>
+              {unavailable && (
+                <option disabled value={choice}>
+                  Modèle indisponible
+                </option>
+              )}
+              {models?.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p>
+            Liste des modèles indisponible. Utilisez Vérifier dans Comptes pour
+            actualiser.
+          </p>
+        ))}
       {!ready && account && (
         <p>
           Vérifiez la connexion dans Comptes. Les conversations nécessitent
@@ -464,7 +496,10 @@ export function Conversation({
       {pending ? (
         <Button onClick={() => void control()}>{t("conversation.stop")}</Button>
       ) : (
-        <Button disabled={!ready || !text.trim()} onClick={() => void send()}>
+        <Button
+          disabled={!ready || unavailable || !text.trim()}
+          onClick={() => void send()}
+        >
           {error ? t("conversation.retry") : t("conversation.send")}
         </Button>
       )}

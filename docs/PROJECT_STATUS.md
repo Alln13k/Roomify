@@ -1,3 +1,7 @@
+# Correctif 0.3.1-rc.1 en préparation
+
+Hors jalon 5. Sélection par conversation via model/list, affichage des fenêtres de quota à la dernière vérification, retrait des réglages de volume. 51 tests Rust Linux et 25 frontend réussis. CLI officielles Linux 0.173.0 et 0.177.4 sondées sans compte. Voir [protocole](providers.md) et [validation Windows restante](test-0.3.1.md). Stable 0.3.0 conservée.
+
 # Jalon 4 validé — v0.3.0 stable publiée
 
 Allan a confirmé le 12 décembre 2026 le succès du test réel de la rc.3 sous Windows et autorisé la publication stable. La validation est globale. Les exemples de scénarios ne constituent pas une liste de résultats individuels. Le passage par l’updater de 0.2.0 à 0.3.0 reste à tester sur son PC. Attendre une nouvelle consigne pour le jalon 5.

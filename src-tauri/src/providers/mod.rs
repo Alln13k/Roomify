@@ -99,6 +99,19 @@ pub enum ProviderError {
     Cancelled,
 }
 
+#[derive(Debug, Serialize)]
+pub struct Verification {
+    pub state: ConnectionState,
+    pub models: Vec<String>,
+    pub windows: Vec<QuotaWindow>,
+}
+#[derive(Debug, Serialize)]
+pub struct QuotaWindow {
+    pub primary: bool,
+    pub remaining: u64,
+    pub minutes: Option<u64>,
+    pub reset: Option<u64>,
+}
 pub type ProviderFuture<'a, T> =
     std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, ProviderError>> + Send + 'a>>;
 
@@ -126,7 +139,7 @@ pub trait Provider: Send + Sync {
     fn status<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, ConnectionState> {
         Box::pin(async { Err(ProviderError::Unsupported) })
     }
-    fn verify<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, ConnectionState> {
+    fn verify<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, Verification> {
         Box::pin(async { Err(ProviderError::Unsupported) })
     }
     fn logout<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, ()> {

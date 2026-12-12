@@ -1,5 +1,10 @@
 # Journal des changements
 
+## 0.3.1-rc.1 — pré-release
+
+- Choix par conversation parmi les modèles renvoyés par Codex. Pourcentage restant par fenêtre officielle à la dernière vérification.
+- Retrait des limites réglables de nombre et de taille. Confirmation par seuil de jetons estimés et protections Rust conservées.
+
 ## 0.3.0 — stable publiée le 12 décembre 2026
 
 - Jalon 4 validé par Allan sur Windows avec la rc.3. Projets, historique SQLite, contexte et conversations Codex avec streaming, Markdown, approbations et arrêt. Code applicatif identique à la rc.3.

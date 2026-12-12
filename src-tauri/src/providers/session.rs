@@ -15,6 +15,7 @@ pub struct Request {
     pub input: String,
     pub thread: Option<String>,
     pub write: bool,
+    pub model: Option<String>,
 }
 pub enum Control {
     Stop,
@@ -106,6 +107,9 @@ pub async fn exchange(
                 1 => {
                     send(&mut w, json!({"method":"initialized","params":{}})).await?;
                     let mut params = json!({"cwd":req.cwd,"developerInstructions":req.instructions,"approvalPolicy":"untrusted","approvalsReviewer":"user","sandbox":if req.write{"workspace-write"}else{"read-only"}});
+                    if let Some(model) = &req.model {
+                        params["model"] = json!(model);
+                    }
                     let name = if let Some(id) = &req.thread {
                         params["threadId"] = json!(id);
                         "thread/resume"
@@ -136,6 +140,13 @@ pub async fn exchange(
                         || req.thread.as_ref().is_some_and(|id| *id != thread)
                     {
                         return Err(INVALID);
+                    }
+                    if req
+                        .model
+                        .as_ref()
+                        .is_some_and(|m| result["model"].as_str() != Some(m.as_str()))
+                    {
+                        return Err("Codex n’a pas confirmé le modèle sélectionné. Envoi annulé.");
                     }
                     emit(json!({"model":result["model"].as_str().ok_or(INVALID)?}))?;
                     send(&mut w,json!({"id":3,"method":"turn/start","params":{"threadId":thread,"input":[{"type":"text","text":req.input}],"approvalPolicy":"untrusted","approvalsReviewer":"user"}})).await?;
@@ -250,6 +261,7 @@ mod tests {
             input: "Salut".into(),
             thread: None,
             write: false,
+            model: None,
         }
     }
     async fn handshake(io: tokio::io::DuplexStream) -> BufReader<tokio::io::DuplexStream> {
@@ -338,6 +350,44 @@ mod tests {
         });
         let (res, _) = tokio::join!(run, peer);
         assert!(res.is_err());
+    }
+    #[tokio::test]
+    async fn selected_model_checked_before_turn() {
+        for resume in [false, true] {
+            let mut req = request();
+            let thread = uuid::Uuid::new_v4().to_string();
+            req.model = Some("chosen".into());
+            if resume {
+                req.thread = Some(thread.clone())
+            }
+            let (io, server) = tokio::io::duplex(8192);
+            let (r, w) = tokio::io::split(io);
+            let (_tx, rx) = mpsc::channel(1);
+            let peer = async {
+                let mut s = BufReader::new(server);
+                packet(&mut s).await.unwrap();
+                send(s.get_mut(), json!({"id":1,"result":{}}))
+                    .await
+                    .unwrap();
+                packet(&mut s).await.unwrap();
+                let v = packet(&mut s).await.unwrap();
+                assert_eq!(
+                    v["method"],
+                    if resume {
+                        "thread/resume"
+                    } else {
+                        "thread/start"
+                    }
+                );
+                assert_eq!(v["params"]["model"], "chosen");
+                assert_eq!(v["params"]["approvalPolicy"], "untrusted");
+                assert_eq!(v["params"]["sandbox"], "read-only");
+                send(s.get_mut(),json!({"id":2,"result":{"model":"different","thread":{"id":thread},"cwd":"project","sandbox":{"type":"readOnly","networkAccess":false},"approvalPolicy":"untrusted","approvalsReviewer":"user"}})).await.unwrap();
+                assert!(packet(&mut s).await.is_err());
+            };
+            let (res, _) = tokio::join!(exchange(r, w, req, rx, |_| Ok(())), peer);
+            assert!(res.unwrap_err().contains("modèle"));
+        }
     }
     #[tokio::test]
     async fn cancel_turn() {
