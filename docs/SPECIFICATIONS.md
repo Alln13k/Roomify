@@ -1,6 +1,6 @@
 # Spécifications du projet
 
-Ce document synthétise le cahier des charges initial et ses modifications. Le texte intégral de la demande détaillée du jalon 3 est conservé dans [specifications/jalon-3.md](specifications/jalon-3.md). Le texte intégral initial et un cahier des charges détaillé du mode multi-agents ne sont pas présents dans le dépôt ; cette synthèse ne prétend pas les reproduire mot pour mot.
+Ce document synthétise le cahier des charges initial et ses modifications. Le texte intégral de la demande détaillée du jalon 3 est conservé dans [specifications/jalon-3.md](specifications/jalon-3.md). Le texte intégral initial n’est pas présent dans le dépôt. Cette synthèse ne prétend pas le reproduire mot pour mot. Une idée non définie reste hors feuille de route.
 
 ## Produit et sécurité
 

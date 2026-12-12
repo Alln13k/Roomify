@@ -2,6 +2,8 @@
 
 ## 0.3.0 — en test
 
+- Reprise rc.3, audit documentaire et étude officielle Codex. Publication en attente de preuve Windows sur les approbations. Aucun correctif produit livré dans cette reprise.
+
 - rc.2 — client Codex app-server, flux, reprise, arrêt, approbations, Markdown et code, diff et sorties. Test utilisateur requis.
 - rc.1 — projets et historique SQLite, instructions, références de contexte et palette Ctrl+K. Envoi désactivé.
 

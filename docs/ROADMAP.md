@@ -11,4 +11,4 @@
 | 7     | 0.6.0         | Refonte de tous les écrans depuis zéro avec validation des captures et références utilisateur.                                                                                                 |
 | 8     | 0.7.0         | Finitions, 3D, performance, accessibilité, thèmes et langues.                                                                                                                                  |
 
-Le mode multi-agents est une idée non définie, hors feuille de route. Critères détaillés dans [jalons.md](jalons.md) et [spécifications du jalon 3](specifications/jalon-3.md). Ne pas démarrer un jalon ultérieur sans instruction utilisateur.
+Cette idée reste non définie, hors feuille de route. Critères détaillés dans [jalons.md](jalons.md) et [spécifications du jalon 3](specifications/jalon-3.md). Ne pas démarrer un jalon ultérieur sans instruction utilisateur.

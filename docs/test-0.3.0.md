@@ -1,3 +1,20 @@
+# Validation réelle rc.2 et préparation rc.3
+
+Allan confirme la conversation, le streaming, Markdown, la copie du code et l’apparition d’une autorisation. Les vérifications restantes ne sont pas réputées validées.
+
+1. Dans un dossier jetable sans secrets, joindre un fichier contenant un mot témoin et demander de le citer.
+2. Envoyer un deuxième message faisant référence au premier et vérifier la reprise du fil.
+3. Demander une réponse longue, cliquer sur Arrêter, puis vérifier qu’un nouveau message peut être envoyé.
+4. Garder une CLI Codex indépendante ouverte. Quitter complètement Roomify pendant un échange et contrôler que ses processus disparaissent tandis que la CLI indépendante reste ouverte.
+5. En lecture seule, demander de renommer un fichier jetable. Refuser toute demande, vérifier que le fichier reste inchangé. Consigner version et type de demande sans secret.
+6. Pour l’essai d’accord demandé, rester dans ce dossier jetable. Un accord peut autoriser une escalade hors sandbox. Consigner uniquement la demande et le résultat. Cet essai ne prouve pas à lui seul quel backend Windows est actif.
+7. Activer explicitement l’écriture, demander un fichier témoin et une commande de vérification. Examiner les approbations, le diff et la sortie. Revenir en lecture seule.
+8. Fermer puis rouvrir Roomify et contrôler comptes, préférences, projets, historique et reprise.
+9. Tester le retrait d’un projet et la suppression d’une conversation jetables. Vérifier la préservation des fichiers physiques.
+10. Conserver une installation de test stable pour vérifier le canal de mise à jour. La future rc.3 devra rester exclue du canal stable. Ne pas rétrograder une base migrée.
+
+## Procédure antérieure
+
 # Test Windows 0.3.0
 
 Les deux installateurs ont le même nom et affichent 0.3.0. Les télécharger dans des dossiers distincts depuis [rc.1](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0-rc.1) et [rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0-rc.2). Pour tester uniquement la dernière pré-release, passer directement de 0.2.0 à la rc.2 après les contrôles ci-dessous. L’envoi sera alors disponible dès que le compte et le projet seront prêts.

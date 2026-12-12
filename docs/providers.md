@@ -70,3 +70,13 @@ Après vérification en ligne du compte ChatGPT, Roomify démarre la CLI approuv
 Le modèle et les protections sont contrôlés avant envoi. Lecture seule par défaut, écriture sur choix explicite. La politique untrusted autorise certaines commandes de confiance sans dialogue. Le réviseur est user. Les demandes item/commandExecution/requestApproval et item/fileChange/requestApproval reçoivent accept ou decline uniquement pour l’action, item/permissions/requestApproval une réponse limitée au tour. Refuser toute extension non souhaitée. Les requêtes non prises en charge arrêtent le traitement. Aucun shell libre.
 
 item/agentMessage/delta alimente le flux, turn/diff/updated le diff en lecture seule (256 Kio max), item/commandExecution/outputDelta la sortie temporaire (64 Kio, au plus une actualisation toutes les 150 ms et une à la fin). turn/interrupt demande l’arrêt. À la fin du tour, Roomify ferme le processus et son Job Object Windows. Une conversation active par compte et trois au total. Trames limitées à 2 Mio et réponse à 512 Kio. Les diagnostics n’exposent pas les trames brutes. Les messages suspects sont refusés avant stockage. La détection de secrets par motifs reste partielle, garder les données confidentielles hors des échanges et du contexte.
+
+## Investigation rc.3 — approbations Windows
+
+La politique du fil et le backend Windows sont deux contrôles distincts. La réponse thread/start ne certifie pas le backend natif. Les [sources 0.173.0 de configuration](https://github.com/openai/codex/blob/rust-v0.173.0/codex-rs/core/src/config/windows_sandbox_config.rs) autorisent notamment une sélection SandboxType::None. Cela ne démontre pas la configuration du PC d’Allan.
+
+La politique untrusted utilisée par Roomify peut demander un accord même pour une commande de lecture. Un motif absent ne prouve aucune désactivation du sandbox. La cause exacte de la demande de listage observée n’a pas été reproduite.
+
+Dans [sandbox_override_for_first_attempt](https://github.com/openai/codex/blob/rust-v0.173.0/codex-rs/core/src/tools/sandboxing.rs), une escalade peut choisir BypassSandboxFirstAttempt si la politique permet l’exécution sans sandbox. Des restrictions de lecture peuvent imposer EscalatedSandboxWithRestrictions. Accepter n’implique donc pas systématiquement une exécution sous les restrictions initiales. L’effet exact reste à tester sur Windows. La rc.2 ne rend pas suffisamment cette distinction visible.
+
+Roomify répond actuellement accept ou decline, sans acceptForSession ni modification persistante de règles. Une autorisation de permissions a une portée turn. Aucun nouveau comportement n’est livré par cette investigation. Voir [étude](ETUDE_CODEX_0.173.0.md) et [passation](HANDOVER.md).
