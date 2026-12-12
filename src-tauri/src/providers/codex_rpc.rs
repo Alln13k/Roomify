@@ -1,0 +1,181 @@
+//! Protocole stdio officiel de Codex app-server. Ne jamais journaliser les messages.
+use super::{ConnectionState, ProviderError};
+use serde_json::{json, Value};
+use std::{path::Path, process::Stdio, time::Duration};
+use tokio::{
+    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+    process::Command,
+};
+const LIMIT: u64 = 64 * 1024;
+
+async fn send(stdin: &mut tokio::process::ChildStdin, value: &Value) -> Result<(), ProviderError> {
+    let mut bytes = serde_json::to_vec(value).map_err(|_| ProviderError::OperationFailed)?;
+    bytes.push(b'\n');
+    stdin
+        .write_all(&bytes)
+        .await
+        .map_err(|_| ProviderError::OperationFailed)?;
+    stdin
+        .flush()
+        .await
+        .map_err(|_| ProviderError::OperationFailed)
+}
+async fn response(
+    stdout: &mut BufReader<tokio::process::ChildStdout>,
+    id: u64,
+) -> Result<Value, ProviderError> {
+    for _ in 0..128 {
+        let mut line = Vec::new();
+        let mut limited = tokio::io::AsyncReadExt::take(&mut *stdout, LIMIT + 1);
+        let size = limited
+            .read_until(b'\n', &mut line)
+            .await
+            .map_err(|_| ProviderError::OperationFailed)?;
+        if size == 0 || size as u64 > LIMIT || !line.ends_with(b"\n") {
+            return Err(ProviderError::OperationFailed);
+        }
+        let value: Value =
+            serde_json::from_slice(&line).map_err(|_| ProviderError::OperationFailed)?;
+        if value.get("id").and_then(Value::as_u64) == Some(id) {
+            return Ok(value);
+        }
+    }
+    Err(ProviderError::OperationFailed)
+}
+fn local_account(value: &Value) -> Result<ConnectionState, ProviderError> {
+    if value.get("error").is_some() {
+        return Err(ProviderError::OperationFailed);
+    }
+    let account = value
+        .get("result")
+        .and_then(|v| v.get("account"))
+        .ok_or(ProviderError::OperationFailed)?;
+    if account.is_null() {
+        return Ok(ConnectionState::AuthenticationRequired);
+    }
+    match account.get("type").and_then(Value::as_str) {
+        Some("chatgpt") | Some("apiKey") => Ok(ConnectionState::CredentialsStored),
+        _ => Ok(ConnectionState::Unknown),
+    }
+}
+fn online_verified(value: &Value) -> bool {
+    value.get("error").is_none()
+        && value
+            .pointer("/result/rateLimits")
+            .is_some_and(Value::is_object)
+}
+/// Vérifie l'état local et, si demandé, un accès réseau officiel. Les erreurs
+/// réseau ne doivent jamais transformer des identifiants présents en déconnexion.
+pub async fn account_status(
+    executable: &Path,
+    env: &[(&str, &std::ffi::OsStr)],
+    online: bool,
+) -> Result<ConnectionState, ProviderError> {
+    let mut cmd = Command::new(executable);
+    cmd.args([
+        "-c",
+        r#"cli_auth_credentials_store="keyring""#,
+        "app-server",
+    ])
+    .env_clear()
+    .envs(env.iter().copied())
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::null())
+    .kill_on_drop(true);
+    #[cfg(windows)]
+    cmd.creation_flags(0x08000000);
+    let mut child = cmd.spawn().map_err(|_| ProviderError::OperationFailed)?;
+    let mut stdin = child.stdin.take().ok_or(ProviderError::OperationFailed)?;
+    let stdout = child.stdout.take().ok_or(ProviderError::OperationFailed)?;
+    let operation = async {
+        let mut stdout = BufReader::new(stdout);
+        send(&mut stdin,&json!({"method":"initialize","id":1,"params":{"clientInfo":{"name":"roomify","version":"0.2.0"}}})).await?;
+        let initialized = response(&mut stdout, 1).await?;
+        if initialized.get("result").is_none() {
+            return Err(ProviderError::OperationFailed);
+        }
+        send(&mut stdin, &json!({"method":"initialized","params":{}})).await?;
+        send(
+            &mut stdin,
+            &json!({"method":"account/read","id":2,"params":{"refreshToken":false}}),
+        )
+        .await?;
+        let account = response(&mut stdout, 2).await?;
+        let local = local_account(&account)?;
+        let chatgpt = account
+            .pointer("/result/account/type")
+            .and_then(Value::as_str)
+            == Some("chatgpt");
+        if online && chatgpt {
+            send(
+                &mut stdin,
+                &json!({"method":"account/rateLimits/read","id":3}),
+            )
+            .await?;
+            if let Ok(result) = response(&mut stdout, 3).await {
+                if online_verified(&result) {
+                    return Ok(ConnectionState::Connected);
+                }
+            }
+        }
+        Ok(local)
+    };
+    let result = tokio::time::timeout(Duration::from_secs(20), operation)
+        .await
+        .map_err(|_| ProviderError::OperationFailed)
+        .and_then(|v| v);
+    let _ = child.kill().await;
+    let _ = child.wait().await;
+    result
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn account_data_does_not_leak_and_errors_are_not_disconnections() {
+        assert_eq!(
+            local_account(&json!({"result":{"account":null}})).unwrap(),
+            ConnectionState::AuthenticationRequired
+        );
+        assert_eq!(
+            local_account(
+                &json!({"result":{"account":{"type":"chatgpt","email":"private@example.test"}}})
+            )
+            .unwrap(),
+            ConnectionState::CredentialsStored
+        );
+        assert!(local_account(&json!({"error":{"message":"network"}})).is_err());
+        assert!(!online_verified(&json!({"result":{}})));
+        assert!(online_verified(
+            &json!({"result":{"rateLimits":{"limitId":"codex"}}})
+        ));
+        assert_eq!(
+            local_account(&json!({"result":{"account":{"type":"other"}}})).unwrap(),
+            ConnectionState::Unknown
+        );
+    }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn network_failure_never_becomes_a_verified_connection() -> anyhow::Result<()> {
+        use std::{fs, os::unix::fs::PermissionsExt};
+        let root = std::env::temp_dir().join(format!("roomify-rpc-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&root)?;
+        let executable = root.join("test-server");
+        fs::write(
+            &executable,
+            r##"#!/bin/sh
+printf '%s\n' '{"id":1,"result":{}}' '{"id":2,"result":{"account":{"type":"chatgpt","email":"private@example.test"}}}' '{"id":3,"error":{"message":"network"}}'
+exec /bin/sleep 30
+"##,
+        )?;
+        fs::set_permissions(&executable, fs::Permissions::from_mode(0o700))?;
+        let env = [("CODEX_HOME", root.as_os_str())];
+        assert_eq!(
+            account_status(&executable, &env, true).await?,
+            ConnectionState::CredentialsStored
+        );
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+}

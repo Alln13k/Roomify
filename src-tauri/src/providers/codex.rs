@@ -300,6 +300,25 @@ impl Provider for CodexProvider {
             self.local_status(account).await
         })
     }
+    fn verify<'a>(&'a self, account: &'a str) -> ProviderFuture<'a, ConnectionState> {
+        Box::pin(async move {
+            let (_lease, _cancel) = self.acquire(account, false)?;
+            self.require_supported().await?;
+            let home = environment::account_home(&self.data_root, "openai.codex", account)
+                .map_err(|_| ProviderError::OperationFailed)?;
+            let _permit = self
+                .process_limit
+                .acquire()
+                .await
+                .map_err(|_| ProviderError::OperationFailed)?;
+            let values = self.execution_environment(&home);
+            let env: Vec<_> = values
+                .iter()
+                .map(|(key, value)| (*key, value.as_os_str()))
+                .collect();
+            super::codex_rpc::account_status(&self.executable, &env, true).await
+        })
+    }
     fn logout<'a>(&'a self, account: &'a str) -> ProviderFuture<'a, ()> {
         Box::pin(async move {
             let (_lease, _cancel) = self.acquire(account, false)?;

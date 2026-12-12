@@ -1,4 +1,5 @@
 pub mod codex;
+pub mod codex_rpc;
 pub mod custom;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -109,6 +110,9 @@ pub trait Provider: Send + Sync {
         Box::pin(async { Err(ProviderError::Unsupported) })
     }
     fn status<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, ConnectionState> {
+        Box::pin(async { Err(ProviderError::Unsupported) })
+    }
+    fn verify<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, ConnectionState> {
         Box::pin(async { Err(ProviderError::Unsupported) })
     }
     fn logout<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, ()> {
