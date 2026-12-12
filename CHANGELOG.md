@@ -1,6 +1,10 @@
 # Journal des changements
 
-## 0.2.0 — pré-release en test, stable non publiée
+## 0.2.0 — stable
+
+### Validé sur Windows
+
+- Deux comptes Codex, persistance, renommage, réorganisation, déconnexion, reconnexion et suppression ciblée confirmés par l’utilisateur sur la rc.2.
 
 ### rc.2
 
