@@ -42,3 +42,72 @@ mod tests {
         Ok(())
     }
 }
+
+/// Installe une copie cohérente de l'ancienne base, sans remplacer une base existante.
+pub fn open_data(root: &std::path::Path, old: &std::path::Path) -> Result<Connection> {
+    use rusqlite::{OpenFlags, MAIN_DB};
+    use std::{fs, io::ErrorKind};
+    fs::create_dir_all(root)?;
+    let target = root.join("roomify.sqlite3");
+    if !target.exists() && old.is_file() {
+        let temporary = root.join(format!(".migration-{}.sqlite3", uuid::Uuid::new_v4()));
+        let copy_result = (|| -> Result<()> {
+            let source = Connection::open_with_flags(old, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            source.backup(MAIN_DB, &temporary, None)?;
+            let mut backup = Connection::open(&temporary)?;
+            migrate(&mut backup)?;
+            drop(backup);
+            match fs::hard_link(&temporary, &target) {
+                Ok(()) => {}
+                Err(error) if error.kind() == ErrorKind::AlreadyExists => {}
+                Err(error) => return Err(error.into()),
+            }
+            Ok(())
+        })();
+        if temporary.exists() {
+            fs::remove_file(&temporary)?;
+        }
+        copy_result?;
+    }
+    let mut db = Connection::open(target)?;
+    db.pragma_update(None, "foreign_keys", true)?;
+    migrate(&mut db)?;
+    Ok(db)
+}
+
+#[cfg(test)]
+mod migration_tests {
+    use super::*;
+    #[test]
+    fn copies_existing_database_without_overwriting() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("roomify-migrate-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&root)?;
+        let old = root.join("old.sqlite3");
+        let db = Connection::open(&old)?;
+        db.execute_batch(include_str!("../migrations/001_settings.sql"))?;
+        db.pragma_update(None, "user_version", 1)?;
+        db.execute("INSERT INTO settings VALUES ('language','fr')", [])?;
+        drop(db);
+        let destination = root.join("new");
+        let db = open_data(&destination, &old)?;
+        let language: String = db.query_row(
+            "SELECT value FROM settings WHERE name='language'",
+            [],
+            |r| r.get(0),
+        )?;
+        assert_eq!(language, "fr");
+        db.execute("UPDATE settings SET value='en' WHERE name='language'", [])?;
+        drop(db);
+        let db = open_data(&destination, &old)?;
+        let language: String = db.query_row(
+            "SELECT value FROM settings WHERE name='language'",
+            [],
+            |r| r.get(0),
+        )?;
+        assert_eq!(language, "en");
+        assert!(old.exists());
+        drop(db);
+        std::fs::remove_dir_all(root)?;
+        Ok(())
+    }
+}

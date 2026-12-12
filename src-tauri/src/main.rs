@@ -26,10 +26,9 @@ fn main() -> anyhow::Result<()> {
             update_diagnostics::diagnose_update_server
         ])
         .setup(|app| {
-            let dir = app.path().app_local_data_dir()?;
-            std::fs::create_dir_all(&dir)?;
-            let mut db = rusqlite::Connection::open(dir.join("roomify.sqlite3"))?;
-            database::migrate(&mut db)?;
+            let previous = app.path().app_local_data_dir()?.join("roomify.sqlite3");
+            let root = app.path().local_data_dir()?.join("Roomify");
+            let _db = database::open_data(&root, &previous)?;
             if let Some(window) = app.get_webview_window("main") {
                 if window_vibrancy::apply_mica(&window, Some(true)).is_err() {
                     tracing::debug!("Mica indisponible");
