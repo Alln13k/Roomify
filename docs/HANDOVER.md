@@ -6,6 +6,8 @@ Départ sur main 41209d9. GitHub désigne v0.3.0 comme stable et v0.3.1-rc.1 com
 
 Interface graphite, comptes, conversation, panneau redimensionnable, palette, préférences, son et scène différée sur feat/jalon-5-refonte. Schéma SQLite 5 inchangé. Premiers contrôles Linux réussis avec 52 tests Rust et 30 frontend. Refaire les contrôles sur le commit final, vérifier CI Windows, puis intégrer par avance rapide seulement si tout est vert. Aucune publication de ce jalon à ce stade. [Guide visuel](design-system.md) et [essais Windows](test-0.4.0.md).
 
+Contrôle sur d0b6546, format CSS non stabilisé et retour à la ligne entre une cible et son index refusé par ESLint. Format stabilisé et commande de fenêtre explicitée. Horodatage en mémoire à la réception de la vérification réussie, pause des squelettes hors focus. Nouveau contrôle CI requis.
+
 ## Archives
 
 # Correctif 0.3.1-rc.1 publié en pré-release le 13 décembre 2026

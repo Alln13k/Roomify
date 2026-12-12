@@ -309,7 +309,9 @@ export function Manager({
                       )}
                       {label(checking[a.id] ? "checking" : badge(a))}
                     </div>
-                    <small>{date(a.lastCheckedAt)}</small>
+                    <small title="Dernière vérification">
+                      {date(a.lastCheckedAt)}
+                    </small>
                   </div>
                   <Clip
                     text={remaining(

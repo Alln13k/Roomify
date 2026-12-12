@@ -232,6 +232,23 @@ export function App() {
       window.removeEventListener("keydown", unlock);
     };
   }, [refresh]);
+  useEffect(() => {
+    const change = () =>
+      document.documentElement.toggleAttribute(
+        "data-idle",
+        document.hidden || !document.hasFocus(),
+      );
+    change();
+    window.addEventListener("blur", change);
+    window.addEventListener("focus", change);
+    document.addEventListener("visibilitychange", change);
+    return () => {
+      window.removeEventListener("blur", change);
+      window.removeEventListener("focus", change);
+      document.removeEventListener("visibilitychange", change);
+      document.documentElement.removeAttribute("data-idle");
+    };
+  }, []);
   const settings = page === "settings",
     about = page === "about";
   const version = "v" + __VERSION__ + " · " + channel(__VERSION__);
@@ -299,11 +316,10 @@ export function App() {
               key={k}
               title={label}
               aria-label={label}
-              onClick={() =>
-                void getCurrentWindow()
-                  [k]()
-                  .catch(() => fail(true))
-              }
+              onClick={() => {
+                const handle = getCurrentWindow();
+                void handle[k]().catch(() => fail(true));
+              }}
             >
               <Icon />
             </Button>

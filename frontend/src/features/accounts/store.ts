@@ -63,6 +63,11 @@ export const useAccounts = create<AccountsState>((set) => ({
               set((s) => ({
                 checking: { ...s.checking, [a.id]: false },
                 statuses: { ...s.statuses, [a.id]: status },
+                accounts: s.accounts.map((row) =>
+                  row.id === a.id
+                    ? { ...row, lastCheckedAt: new Date().toISOString() }
+                    : row,
+                ),
               })),
             )
             .catch(() =>

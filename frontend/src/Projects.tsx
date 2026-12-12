@@ -213,12 +213,18 @@ export function useProjects(
     [
       "j",
       "Joindre un fichier",
-      () => void run("attach", { id: cid, folder: false }),
+      () => {
+        navigate("chat");
+        void run("attach", { id: cid, folder: false });
+      },
     ],
     [
       "d",
       "Joindre un dossier",
-      () => void run("attach", { id: cid, folder: true }),
+      () => {
+        navigate("chat");
+        void run("attach", { id: cid, folder: true });
+      },
     ],
     [
       "Backspace",

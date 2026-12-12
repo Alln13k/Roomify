@@ -203,10 +203,9 @@ summary.btn:hover {
 }
 .app {
   display: grid;
-  grid-template: "title title" 40px "rail main" minmax(
-      0,
-      1fr
-    ) "foot foot" 36px / 244px minmax(0, 1fr);
+  grid-template:
+    "title title" 40px "rail main" minmax(0, 1fr)
+    "foot foot" 36px / 244px minmax(0, 1fr);
   height: 100dvh;
   background: var(--base);
 }
@@ -744,5 +743,22 @@ code {
   }
   .chat:has(+ .inspect) .composer .model {
     max-width: none;
+  }
+}
+
+[data-idle] .skeleton {
+  animation-play-state: paused;
+}
+@supports (transition-behavior: allow-discrete) {
+  [data-still="false"] dialog {
+    transition:
+      opacity 160ms var(--ease),
+      transform 160ms var(--ease),
+      display 160ms allow-discrete,
+      overlay 160ms allow-discrete;
+  }
+  [data-still="false"] dialog:not([open]) {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }
