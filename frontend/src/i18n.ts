@@ -8,6 +8,11 @@ void i18n.use(initReactI18next).init({
   resources: {
     fr: {
       translation: {
+        projects: {
+          open: "Ouvrir un dossier",
+          empty: "Aucun projet ouvert",
+          failure: "Impossible de charger le projet. Réessayez.",
+        },
         accounts: {
           title: "Comptes",
           search: "Rechercher un compte",

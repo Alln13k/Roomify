@@ -1,3 +1,4 @@
+import { useProjects } from "./Projects";
 import { useAccounts } from "./features/accounts/store";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
@@ -8,9 +9,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   Settings,
   MessageSquare,
-  Folder,
   Users,
-  ArrowUp,
   Minus,
   Square,
   X,
@@ -111,7 +110,7 @@ export function App() {
   }, [refresh]);
   const settings = page === "settings";
   const { t } = useTranslation();
-  const [draft, setDraft] = useState("");
+  const projects = useProjects(setPage);
   const { level, reduce } = usePreferences();
   const system = useReducedMotion();
   const [hidden, setHidden] = useState(document.hidden);
@@ -128,10 +127,7 @@ export function App() {
         <div className="layout">
           <aside className="glass">
             <div>
-              <h3>
-                <Folder /> Projets
-              </h3>
-              <small>Aucun projet</small>
+              {projects.sidebar}
               <Button
                 className="side-accounts"
                 onClick={() => setPage("accounts")}
@@ -213,26 +209,7 @@ export function App() {
                 </p>
               </>
             ) : (
-              <>
-                <div className="empty">
-                  <MessageSquare />
-                  <h2>Nouvelle conversation</h2>
-                  <p>
-                    L’envoi sera disponible avec les comptes et les projets.
-                  </p>
-                </div>
-                <Panel className="composer">
-                  <textarea
-                    aria-label="Message"
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    placeholder="Écrire un brouillon…"
-                  />
-                  <Button disabled aria-label="Envoyer">
-                    <ArrowUp />
-                  </Button>
-                </Panel>
-              </>
+              projects.body
             )}
             <Updates settings={settings} />
             {settings && (

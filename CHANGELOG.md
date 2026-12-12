@@ -1,5 +1,9 @@
 # Journal des changements
 
+## 0.3.0 — en test
+
+- rc.1 — projets et historique SQLite, instructions, références de contexte et palette Ctrl+K. Envoi désactivé.
+
 ## 0.2.0 — stable
 
 ### Validé sur Windows

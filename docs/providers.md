@@ -56,3 +56,5 @@ Un fichier qui désigne un exécutable autorise du code local. Afficher le chemi
 - Jalon 3 — Codex avec compte ChatGPT, registre, catalogue et connexion par compte prioritaire.
 - Jalon 5 — Claude Code avec compte Claude et reprise entre fournisseurs.
 - Jalon 6 — Fournisseur personnalisé, Gemini avec compte Google et Cursor avec compte Cursor, sous réserve de mécanismes officiels compatibles et d’isolation vérifiée sur Windows. Documenter toute limite constatée.
+
+Phase A de 0.3.0 — projects contient le chemin canonique, les dates, le compte par défaut et les instructions. conversations conserve des références relatives, messages le texte local. Le retrait cascade uniquement dans SQLite. Le sélecteur Windows est appelé côté Rust. Les liens, jonctions, racines protégées et traversées sont refusés. Contexte limité à 32 fichiers UTF-8 et 64 Kio. Les filtres de secrets usuels ne peuvent reconnaître toute chaîne confidentielle. Ne joindre que des données destinées au fournisseur.
