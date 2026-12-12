@@ -5,6 +5,8 @@ pub mod accounts;
 #[cfg(any(windows, test))]
 mod database;
 #[cfg(any(windows, test))]
+pub mod environment;
+#[cfg(any(windows, test))]
 pub mod process;
 #[cfg(any(windows, test))]
 pub mod providers;

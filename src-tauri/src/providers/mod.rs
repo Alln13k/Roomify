@@ -49,8 +49,61 @@ pub struct Descriptor {
     pub installation_url: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ConnectionState {
+    NotConfigured,
+    Checking,
+    AuthenticationRequired,
+    Authenticating,
+    Connected,
+    Disconnected,
+    Cancelled,
+    ToolMissing,
+    ToolIncompatible,
+    Unavailable,
+    Error,
+    Unknown,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Detection {
+    pub available: bool,
+    pub version: Option<String>,
+    pub message: String,
+}
+
+#[derive(Debug, Error)]
+pub enum ProviderError {
+    #[error("Fonctionnalité non disponible")]
+    Unsupported,
+    #[error("L’outil est introuvable")]
+    ToolMissing,
+    #[error("L’opération a échoué")]
+    OperationFailed,
+}
+
+pub type ProviderFuture<'a, T> =
+    std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, ProviderError>> + Send + 'a>>;
+
 pub trait Provider: Send + Sync {
     fn descriptor(&self) -> Descriptor;
+    fn detect(&self) -> ProviderFuture<'_, Detection> {
+        Box::pin(async { Err(ProviderError::Unsupported) })
+    }
+    fn login<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, ConnectionState> {
+        Box::pin(async { Err(ProviderError::Unsupported) })
+    }
+    fn status<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, ConnectionState> {
+        Box::pin(async { Err(ProviderError::Unsupported) })
+    }
+    fn logout<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, ()> {
+        Box::pin(async { Err(ProviderError::Unsupported) })
+    }
+    fn cancel<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, ()> {
+        Box::pin(async { Err(ProviderError::Unsupported) })
+    }
 }
 
 #[derive(Default)]

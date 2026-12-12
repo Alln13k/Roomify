@@ -80,9 +80,20 @@ pub async fn run(
             stderr: errors,
         })
     };
-    tokio::time::timeout(timeout, operation)
-        .await
-        .map_err(|_| ProcessError::Timeout)?
+    let result = tokio::time::timeout(timeout, operation).await;
+    match result {
+        Ok(Ok(output)) => Ok(output),
+        Ok(Err(error)) => {
+            let _ = child.kill().await;
+            let _ = child.wait().await;
+            Err(error)
+        }
+        Err(_) => {
+            let _ = child.kill().await;
+            let _ = child.wait().await;
+            Err(ProcessError::Timeout)
+        }
+    }
 }
 #[cfg(all(test, unix))]
 mod tests {
