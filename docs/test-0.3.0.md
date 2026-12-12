@@ -1,3 +1,7 @@
+# Rc.3 non publiée
+
+Ne pas utiliser les changements locaux comme version validée. Les tests automatiques bloquent actuellement la publication, voir HANDOVER.md. Le test manuel de l’écriture en lecture seule reste non prouvé et ne bloque pas à lui seul les autres corrections. Après une future compilation Windows réussie, vérifier aussi les erreurs détaillées, les réglages de contexte et leur confirmation, le modèle après réouverture, les dates locales, les chemins, la version exacte et les états des comptes au lancement.
+
 # Validation réelle rc.2 et préparation rc.3
 
 Allan confirme la conversation, le streaming, Markdown, la copie du code et l’apparition d’une autorisation. Les vérifications restantes ne sont pas réputées validées.

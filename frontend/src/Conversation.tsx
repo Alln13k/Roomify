@@ -1,3 +1,4 @@
+import { displayPath, failure } from "./display";
 import { useTranslation } from "react-i18next";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
@@ -8,6 +9,10 @@ import { Button, Modal } from "./ui";
 type Message = { role: string; body: string };
 type Frame = {
   model?: string;
+  action?: string;
+  info?: Record<string, unknown>;
+  policy?: string;
+  sandbox?: string;
   delta?: string;
   output?: string;
   diff?: string;
@@ -98,6 +103,115 @@ export function Answer({ body }: { body: string }) {
     </Markdown>
   );
 }
+export function ApprovalDetail({ frame }: { frame: Frame }) {
+  const info = frame.info ?? {};
+  const labels: Record<string, string> = {
+    commande: "Commande",
+    dossier: "Dossier",
+    motif: "Motif donné par Codex",
+    réseau: "Accès réseau demandé",
+    changements: "Modifications de fichiers",
+    permissions: "Permissions demandées",
+  };
+  return (
+    <>
+      <p>
+        {frame.action?.includes("commandExecution")
+          ? "Codex demande d’exécuter une commande."
+          : frame.action?.includes("fileChange")
+            ? "Codex demande de modifier des fichiers."
+            : "Codex demande des permissions pour ce tour."}
+      </p>
+      {Object.entries(info)
+        .filter(([, v]) => v !== null && v !== undefined)
+        .map(([k, v]) => (
+          <div key={k}>
+            <strong>{labels[k] ?? k}</strong>
+            <pre>
+              {typeof v === "string"
+                ? displayPath(v)
+                : JSON.stringify(v, null, 2)}
+            </pre>
+          </div>
+        ))}
+      <p>
+        Politique transmise {frame.policy} · Mode transmis {frame.sandbox}. Ces
+        valeurs ne prouvent pas le backend Windows actif.
+      </p>
+      <p role="note">
+        Roomify ne peut pas garantir que cette commande reste dans le bac à
+        sable de lecture seule.
+      </p>
+      <p>
+        Autoriser concerne cette demande uniquement, sans accord pour toute la
+        session. Refuser rejette cette demande. Les permissions éventuellement
+        accordées sont limitées au tour.
+      </p>
+      <details>
+        <summary>Détails techniques</summary>
+        <pre>{frame.detail}</pre>
+      </details>
+    </>
+  );
+}
+type ContextLimits = { files: number; bytes: number; confirmTokens: number };
+export function ContextSettings() {
+  const [limits, set] = useState<ContextLimits>();
+  const [error, fail] = useState("");
+  useEffect(() => {
+    void invoke<ContextLimits>("workspace", { action: { kind: "limits" } })
+      .then(set)
+      .catch(() => fail("Paramètres de contexte indisponibles."));
+  }, []);
+  return (
+    <section>
+      <h2>Contexte joint</h2>
+      <p>
+        Plafonds absolus de 512 fichiers et 2 Mio. Valeurs initiales de 128
+        fichiers et 512 Kio pour de petits projets. L’estimation utilise un
+        jeton pour quatre octets.
+      </p>
+      {limits && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void invoke("workspace", { action: { kind: "saveLimits", limits } })
+              .then(() => fail("Paramètres enregistrés."))
+              .catch((e) => fail(failure(e).message));
+          }}
+        >
+          {(
+            [
+              ["files", "Nombre maximal de fichiers", 512],
+              ["bytes", "Taille maximale en octets", 2097152],
+              [
+                "confirmTokens",
+                "Confirmer au-delà de cette estimation de jetons",
+                524288,
+              ],
+            ] as const
+          ).map(([k, label, max]) => (
+            <label key={k}>
+              {label}
+              <input
+                type="number"
+                min={k === "bytes" ? 1024 : 1}
+                max={max}
+                required
+                value={limits[k]}
+                onChange={(e) =>
+                  set({ ...limits, [k]: Number(e.target.value) })
+                }
+              />
+            </label>
+          ))}
+          <Button type="submit">Enregistrer les limites</Button>
+        </form>
+      )}
+      {error && <p role="status">{error}</p>}
+    </section>
+  );
+}
 export function Protection() {
   const [write, set] = useState(
     localStorage.getItem("roomify.write") === "yes",
@@ -131,11 +245,13 @@ export function Protection() {
 export function Conversation({
   id,
   account,
+  model,
   ready,
   refresh,
 }: {
   id: string;
   account?: string;
+  model?: string;
   ready: boolean;
   refresh: () => void;
 }) {
@@ -147,7 +263,25 @@ export function Conversation({
   const [error, fail] = useState("");
   const [frame, update] = useState<Frame>({});
   const [approval, ask] = useState<Frame>();
+  const [preview, setPreview] = useState<{
+    files: number;
+    bytes: number;
+    tokens: number;
+    threshold: number;
+  }>();
+  const [confirmed, confirm] = useState(false);
   const live = useRef(false);
+  useEffect(() => {
+    if(!ready)return;
+    void invoke<{
+      files: number;
+      bytes: number;
+      tokens: number;
+      threshold: number;
+    }>("workspace", { action: { kind: "preview", id } })
+      .then(setPreview)
+      .catch(() => setPreview(undefined));
+  }, [id, ready, refresh]);
   const write = localStorage.getItem("roomify.write") === "yes";
   function control(ticket?: string, accept = false) {
     return invoke("control", { id, ticket: ticket ?? null, accept }).catch(() =>
@@ -171,8 +305,19 @@ export function Conversation({
   }, [id, t]);
   async function send() {
     if (!ready || live.current || !text.trim()) return;
+    if (!preview) {
+      fail("Vérifiez le contexte avant l’envoi.");
+      return;
+    }
+    if (preview.tokens > preview.threshold && !confirmed) {
+      fail("Confirmez l’envoi du contexte volumineux.");
+      return;
+    }
+    const sent = text;
+    edit("");
+    confirm(false);
     live.current = true;
-    start(text);
+    start(sent);
     fail("");
     append("");
     update({});
@@ -183,9 +328,10 @@ export function Conversation({
       else update((prev) => ({ ...prev, ...f }));
     };
     try {
-      await invoke("ask", { id, message: text, events, write });
+      await invoke("ask", { id, message: sent, events, write });
       edit("");
     } catch (e) {
+      edit(sent);
       fail(typeof e === "string" ? e : t("conversation.offline"));
     } finally {
       live.current = false;
@@ -249,7 +395,8 @@ export function Conversation({
       )}
       <p>
         {account || "Choisissez un compte dans Modifier le projet"} ·{" "}
-        {write ? "Écriture dans le projet" : "Lecture seule"} {frame.model}
+        {write ? "Écriture dans le projet" : "Lecture seule"}{" "}
+        {frame.model || model || "modèle inconnu avant le prochain échange"}
       </p>
       {!ready && account && (
         <p>
@@ -258,6 +405,22 @@ export function Conversation({
         </p>
       )}
       {error && <p role="alert">{error}</p>}
+      {preview && (
+        <p>
+          {preview.files} fichiers · {preview.bytes} octets · {preview.tokens}{" "}
+          jetons (estimation approximative)
+        </p>
+      )}
+      {preview && preview.tokens > preview.threshold && (
+        <label>
+          <input
+            type="checkbox"
+            checked={confirmed}
+            onChange={(e) => confirm(e.target.checked)}
+          />
+          Confirmer l’envoi de ce contexte volumineux
+        </label>
+      )}
       <textarea
         disabled={!ready || !!pending}
         aria-label="Message"
@@ -280,7 +443,7 @@ export function Conversation({
             ask(undefined);
           }}
         >
-          <pre>{approval.detail}</pre>
+          <ApprovalDetail frame={approval} />
           {[false, true].map((ok) => (
             <Button
               key={String(ok)}
@@ -289,7 +452,7 @@ export function Conversation({
                 ask(undefined);
               }}
             >
-              {ok ? t("conversation.approve") : t("conversation.decline")}
+              {ok ? "Autoriser cette demande" : "Refuser cette demande"}
             </Button>
           ))}
         </Modal>

@@ -18,6 +18,7 @@ interface AccountsState {
   refresh: () => Promise<void>;
 }
 let request = 0;
+const started = new Set<string>();
 export const useAccounts = create<AccountsState>((set) => ({
   accounts: [],
   statuses: {},
@@ -47,8 +48,23 @@ export const useAccounts = create<AccountsState>((set) => ({
         accountService.listAccounts(),
         accountService.listProviders(),
       ]);
-      if (current === request)
+      if (current === request) {
         set({ accounts, providers, loading: false, loaded: true });
+        for (const a of accounts.filter(
+          (a) => a.enabled && a.lifecycle === "active" && !started.has(a.id),
+        )) {
+          started.add(a.id);
+          set((s) => ({ statuses: { ...s.statuses, [a.id]: "checking" } }));
+          void Promise.resolve()
+            .then(()=>accountService.check(a.id))
+            .then((status) =>
+              set((s) => ({ statuses: { ...s.statuses, [a.id]: status } })),
+            )
+            .catch(() =>
+              set((s) => ({ statuses: { ...s.statuses, [a.id]: "unknown" } })),
+            );
+        }
+      }
     } catch {
       if (current === request)
         set({ loading: false, error: true, loaded: true });

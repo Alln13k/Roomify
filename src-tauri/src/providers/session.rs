@@ -173,7 +173,9 @@ pub async fn exchange(
             if detail.len() > 65536 || !clean(&detail) {
                 return Err("Demande sensible ou trop longue. Opération arrêtée.");
             }
-            emit(json!({"approval":ticket,"detail":detail}))?;
+            emit(
+                json!({"approval":ticket,"detail":detail,"action":method,"info":info,"policy":"untrusted","sandbox":if req.write{"workspace-write"}else{"read-only"}}),
+            )?;
             let ok = match controls.recv().await {
                 Some(Control::Reply(id, ok)) if id == ticket => ok,
                 _ => return Err(STOP),

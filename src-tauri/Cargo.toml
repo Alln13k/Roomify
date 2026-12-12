@@ -1,6 +1,6 @@
 [package]
 name = "roomify"
-version = "0.3.0"
+version = "0.3.0-rc.3"
 edition = "2021"
 license = "MIT"
 authors = ["Alln13k"]

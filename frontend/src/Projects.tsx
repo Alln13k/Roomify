@@ -1,3 +1,4 @@
+import { displayPath, localDate, failure } from "./display";
 import { Conversation } from "./Conversation";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState, useRef } from "react";
@@ -21,6 +22,7 @@ type Chat = {
   pinned: number;
   context: string[];
   owner: string | null;
+  model?: string;
 };
 type Data = { projects: Project[]; chats: Chat[]; selected?: string };
 export const workspace = <T,>(kind: string, args: object = {}) =>
@@ -33,6 +35,8 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
   const [cid, setCid] = useState("");
   const [modal, show] = useState("");
   const [error, fail] = useState("");
+  const [detail, details] = useState("");
+  const [actionError, actionFail] = useState("");
   const [busy, wait] = useState(false);
   const [query, search] = useState("");
   const [matches, setMatches] = useState<string[] | null>(null);
@@ -61,6 +65,7 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
   async function run(kind: string, args: object = {}) {
     wait(true);
     fail("");
+    actionFail("");
     try {
       const next = await workspace<Data | null>(kind, args);
       if (!next) return;
@@ -78,7 +83,10 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
       }
       show("");
     } catch (e) {
-      fail(typeof e === "string" ? e : t("projects.failure"));
+      const f = failure(e);
+      details(f.code);
+      if (modal) fail(f.message);
+      else actionFail(f.message);
     } finally {
       wait(false);
     }
@@ -165,7 +173,7 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
         .map((p) => (
           <Button
             key={p.id}
-            title={p.folder}
+            title={displayPath(p.folder)}
             onClick={() => void run("open", { id: p.id })}
           >
             {p.name}
@@ -173,7 +181,18 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
         ))}
     </>
   );
-  const alert = error && <p role="alert">{error}</p>;
+  const technical = (
+    <details>
+      <summary>Détails techniques</summary>
+      <p>Code {detail}</p>
+    </details>
+  );
+  const alert = error && (
+    <div role="alert">
+      {error}
+      {technical}
+    </div>
+  );
   const forget = modal === "Retirer le projet",
     remove = modal === "Supprimer la conversation",
     edit = modal === "Modifier le projet",
@@ -186,7 +205,7 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
       </Button>
       {projects}
       {busy && <small role="status">Chargement…</small>}
-      {!modal && alert}
+
       {modal && (
         <Modal
           title={modal}
@@ -300,6 +319,12 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
   );
   const body = (
     <div className="projects work">
+      {actionError && (
+        <div role="alert">
+          {actionError}
+          {technical}
+        </div>
+      )}
       {!project ? (
         <>
           <h2>{t("projects.empty")}</h2>
@@ -311,8 +336,8 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
         <>
           <h2>{project.name}</h2>
           <small>
-            {project.folder} · Créé le {project.created} · Ouvert le{" "}
-            {project.opened} UTC
+            {displayPath(project.folder)} · Créé le {localDate(project.created)}{" "}
+            · Ouvert le {localDate(project.opened)}
           </small>
           <div>
             <Button onClick={() => show("Modifier le projet")}>
@@ -392,6 +417,7 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
               <Conversation
                 key={cid}
                 id={cid}
+                model={chat.model}
                 account={owner?.displayName}
                 ready={ready}
                 refresh={() =>

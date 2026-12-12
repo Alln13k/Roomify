@@ -44,7 +44,7 @@ export function Manager({
   function match(a: Account) {
     return (
       (!filter || filter === a.providerId) &&
-      (!state || badge(a) === state) &&
+      (!state || (state==="active" ? a.enabled && a.lifecycle==="active" : badge(a) === state)) &&
       a.displayName
         .toLocaleLowerCase()
         .includes(query.trim().toLocaleLowerCase())

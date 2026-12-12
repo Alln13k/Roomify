@@ -4,7 +4,7 @@ use crate::{
         session::{exchange, Control, Request},
         ConnectionState,
     },
-    workspace::{checked, clean, context},
+    workspace::{checked, clean, context_with, limits},
 };
 use rusqlite::params;
 use serde_json::{json, Value};
@@ -112,9 +112,11 @@ pub async fn ask(
     }
     let root =
         checked(Path::new(&folder), &state.root).map_err(|_| "Dossier inaccessible ou protégé.")?;
-    let files = context(
+    let context_limits = limits(&state.db.lock().map_err(|_| DB)?).map_err(|_| DB)?;
+    let files = context_with(
         &root,
         &serde_json::from_str::<Vec<String>>(&refs).map_err(|_| DB)?,
+        &context_limits,
     )
     .map_err(|_| "Contexte modifié, illisible, trop volumineux ou sensible.")?;
     let cwd = dunce::simplified(&root);
@@ -147,6 +149,20 @@ pub async fn ask(
     let out = child.stdout.take().ok_or(CLI)?;
     let stdin = child.stdin.take().ok_or(CLI)?;
     let record = |event: Value| {
+        if let Some(model) = event["model"].as_str() {
+            if model.len() > 256 || !clean(model) {
+                return Err(DB);
+            }
+            state
+                .db
+                .lock()
+                .map_err(|_| DB)?
+                .execute(
+                    "UPDATE conversations SET model=? WHERE id=?",
+                    params![model, id],
+                )
+                .map_err(|_| DB)?;
+        }
         if let Some(thread) = event["thread"].as_str() {
             let mut db = state.db.lock().map_err(|_| DB)?;
             let tx = db.transaction().map_err(|_| DB)?;

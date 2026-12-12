@@ -1,5 +1,10 @@
 # Journal des changements
 
+## 0.3.0-rc.3 — travail local interrompu, non publié
+
+- Corrections en cours des erreurs, limites, autorisations, affichages, version et vérification initiale des comptes.
+- Arrêt après trois échecs du test de filtrage des comptes. Aucun correctif rc.3 distribué. Voir docs/HANDOVER.md.
+
 ## 0.3.0 — en test
 
 - Reprise rc.3, audit documentaire et étude officielle Codex. Publication en attente de preuve Windows sur les approbations. Aucun correctif produit livré dans cette reprise.

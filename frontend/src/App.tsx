@@ -1,4 +1,5 @@
-import { Protection } from "./Conversation";
+import { channel } from "./display";
+import { ContextSettings, Protection } from "./Conversation";
 import { useProjects } from "./Projects";
 import { useAccounts } from "./features/accounts/store";
 import { useEffect, useState } from "react";
@@ -195,7 +196,9 @@ export function App() {
               {page !== "accounts" && (
                 <h1>{settings ? "Paramètres" : "Conversation"}</h1>
               )}
-              <Badge>v{__VERSION__}</Badge>
+              <Badge>
+                v{__VERSION__} · {channel(__VERSION__)}
+              </Badge>
             </header>
             {page === "accounts" ? (
               <AccountsPage />
@@ -204,6 +207,7 @@ export function App() {
                 <h2 className="section">Apparence</h2>
                 <Appearance />
                 <Protection />
+                <ContextSettings />
                 <h2 className="section">Mises à jour</h2>
                 <p>
                   Roomify recherche les nouvelles versions au lancement et
@@ -217,7 +221,10 @@ export function App() {
             {settings && (
               <>
                 <h2 className="section">À propos de Roomify</h2>
-                <p>Version {__VERSION__} · Alln13k · Licence MIT</p>
+                <p>
+                  Version {__VERSION__} · {channel(__VERSION__)} · Alln13k ·
+                  Licence MIT
+                </p>
                 <p>
                   Cette version ajoute le catalogue de fournisseurs et la
                   gestion des comptes isolés.

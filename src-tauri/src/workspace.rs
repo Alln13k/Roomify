@@ -1,3 +1,4 @@
+use crate::workspace_error::Kind;
 use anyhow::{ensure, Result};
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
@@ -10,7 +11,7 @@ use uuid::Uuid;
 pub fn checked(path: &Path, app: &Path) -> Result<PathBuf> {
     ensure!(
         path.is_absolute() && path.parent().is_some() && path.is_dir(),
-        "Dossier invalide"
+        Kind::Protected
     );
     #[cfg(windows)]
     ensure!(
@@ -18,7 +19,7 @@ pub fn checked(path: &Path, app: &Path) -> Result<PathBuf> {
         "Disque local requis"
     );
     for part in path.ancestors() {
-        crate::environment::validate_component(part)?;
+        crate::environment::validate_component(part).map_err(|_| Kind::Link)?;
     }
     let root = path.canonicalize()?;
     let mut forbidden = vec![app.canonicalize()?];
@@ -51,7 +52,7 @@ pub fn checked(path: &Path, app: &Path) -> Result<PathBuf> {
         let lower = |s: &Path| PathBuf::from(s.to_string_lossy().to_lowercase());
         ensure!(
             !lower(&root).starts_with(lower(&p)) && !lower(&p).starts_with(lower(&root)),
-            "Dossier protégé"
+            Kind::Protected
         );
     }
     Ok(root)
@@ -97,17 +98,78 @@ pub fn clean(text: &str) -> bool {
             })
         })
 }
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Limits {
+    pub files: usize,
+    pub bytes: u64,
+    pub confirm_tokens: u64,
+}
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            files: 128,
+            bytes: 524288,
+            confirm_tokens: 16384,
+        }
+    }
+}
+impl Limits {
+    pub fn validate(&self) -> Result<()> {
+        ensure!(
+            (1..=512).contains(&self.files)
+                && (1024..=2097152).contains(&self.bytes)
+                && self.confirm_tokens > 0
+                && self.confirm_tokens <= 524288,
+            Kind::Size
+        );
+        Ok(())
+    }
+}
+pub fn limits(db: &Connection) -> Result<Limits> {
+    use rusqlite::OptionalExtension;
+    let v: Option<String> = db
+        .query_row(
+            "SELECT value FROM settings WHERE name='context_limits'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let value = v
+        .map(|v| serde_json::from_str::<Limits>(&v))
+        .transpose()?
+        .unwrap_or_default();
+    value.validate()?;
+    Ok(value)
+}
 pub fn context(root: &Path, paths: &[String]) -> Result<Vec<(String, String)>> {
+    context_with(
+        root,
+        paths,
+        &Limits {
+            files: 32,
+            bytes: 65536,
+            confirm_tokens: 16384,
+        },
+    )
+}
+pub fn context_with(
+    root: &Path,
+    paths: &[String],
+    limits: &Limits,
+) -> Result<Vec<(String, String)>> {
     use std::io::Read;
     let mut result = vec![];
-    let mut left = 65536;
-    ensure!(paths.len() <= 32);
+    let mut left = limits.bytes;
+    limits.validate()?;
+    ensure!(paths.len() <= limits.files, Kind::Count);
     for name in paths {
-        ensure!(name.len() <= 1024 && clean(name) && !name.contains(':'));
+        ensure!(name.len() <= 1024 && !name.contains(':'), Kind::Outside);
+        ensure!(clean(name), Kind::Sensitive);
         let mut path = root.to_owned();
         for part in Path::new(name).components() {
             let std::path::Component::Normal(part) = part else {
-                anyhow::bail!("Chemin hors projet")
+                anyhow::bail!(Kind::Outside)
             };
             let n = part.to_string_lossy().to_lowercase();
             ensure!(
@@ -116,30 +178,43 @@ pub fn context(root: &Path, paths: &[String]) -> Result<Vec<(String, String)>> {
                     && !n.ends_with(".key")
                     && !n.contains("credentials")
                     && !n.contains("secret")
-                    && n != "id_rsa"
+                    && n != "id_rsa",
+                Kind::Sensitive
             );
             path.push(part);
             let m = fs::symlink_metadata(&path)?;
-            ensure!(!m.is_symlink());
+            ensure!(!m.is_symlink(), Kind::Link);
             #[cfg(windows)]
             {
                 use std::os::windows::fs::MetadataExt;
-                ensure!(m.file_attributes() & 0x400 == 0);
+                ensure!(m.file_attributes() & 0x400 == 0, Kind::Link);
             }
         }
-        ensure!(path.canonicalize()?.starts_with(root) && path.is_file());
+        ensure!(
+            path.canonicalize()?.starts_with(root) && path.is_file(),
+            Kind::Outside
+        );
         let mut body = String::new();
         fs::File::open(path)?
             .take(left + 1)
-            .read_to_string(&mut body)?;
-        ensure!(body.len() as u64 <= left && clean(&body));
+            .read_to_string(&mut body)
+            .map_err(|_| Kind::Binary)?;
+        ensure!(!body.contains('\0'), Kind::Binary);
+        ensure!(body.len() as u64 <= left, Kind::Size);
+        ensure!(clean(&body), Kind::Sensitive);
         left -= body.len() as u64;
         result.push((name.clone(), body));
     }
     Ok(result)
 }
-fn expand(root: &Path, path: &Path, items: &mut Vec<String>, depth: usize) -> Result<()> {
-    ensure!(depth <= 8 && items.len() < 32);
+fn expand(
+    root: &Path,
+    path: &Path,
+    items: &mut Vec<String>,
+    depth: usize,
+    max: usize,
+) -> Result<()> {
+    ensure!(depth <= 8 && items.len() < max, Kind::Count);
     let relative = path
         .strip_prefix(root)?
         .to_str()
@@ -150,8 +225,8 @@ fn expand(root: &Path, path: &Path, items: &mut Vec<String>, depth: usize) -> Re
     }
     if path.is_dir() {
         crate::environment::validate_component(path)?;
-        for child in fs::read_dir(path)?.take(33) {
-            expand(root, &child?.path(), items, depth + 1)?
+        for child in fs::read_dir(path)?.take(max + 1) {
+            expand(root, &child?.path(), items, depth + 1, max)?
         }
     } else {
         items.push(relative.into())
@@ -162,6 +237,13 @@ fn expand(root: &Path, path: &Path, items: &mut Vec<String>, depth: usize) -> Re
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Action {
     List,
+    Limits,
+    SaveLimits {
+        limits: Limits,
+    },
+    Preview {
+        id: String,
+    },
     Create,
     Open {
         id: String,
@@ -224,13 +306,29 @@ pub fn apply(
     let mut selected = None;
     match action {
         List => {}
+        Limits => return Ok(serde_json::to_value(limits(db)?)?),
+        SaveLimits { limits: v } => {
+            v.validate()?;
+            db.execute("INSERT INTO settings(name,value) VALUES('context_limits',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",[serde_json::to_string(&v)?])?;
+            return Ok(serde_json::to_value(v)?);
+        }
+        Preview { id } => {
+            let (folder,refs):(String,String)=db.query_row("SELECT folder,context FROM conversations JOIN projects ON project=projects.id WHERE conversations.id=?",[id],|r|Ok((r.get(0)?,r.get(1)?)))?;
+            let root = checked(Path::new(&folder), app)?;
+            let l = limits(db)?;
+            let files = context_with(&root, &serde_json::from_str::<Vec<String>>(&refs)?, &l)?;
+            let bytes: usize = files.iter().map(|(_, b)| b.len()).sum();
+            return Ok(
+                json!({"files":files.len(),"bytes":bytes,"tokens":bytes.div_ceil(4),"threshold":l.confirm_tokens}),
+            );
+        }
         Create => {
             let Some(dir) = selection else {
                 return Ok(Value::Null);
             };
             let path = checked(&dir, app)?;
             let name = path.file_name().and_then(|v| v.to_str()).unwrap_or("");
-            ensure!(label(name));
+            ensure!(label(name), Kind::Name);
             let path = path
                 .to_str()
                 .ok_or_else(|| anyhow::anyhow!("Chemin invalide"))?;
@@ -255,8 +353,10 @@ pub fn apply(
             instructions,
             account,
         } => {
+            ensure!(id_ok(&id) && label(&name), Kind::Name);
             ensure!(
-                id_ok(&id) && label(&name) && instructions.len() <= 8192 && clean(&instructions)
+                instructions.len() <= 8192 && clean(&instructions),
+                Kind::Sensitive
             );
             if let Some(a) = &account {
                 ensure!(
@@ -265,7 +365,8 @@ pub fn apply(
                             "SELECT enabled AND lifecycle='active' FROM accounts WHERE id=?",
                             [a],
                             |r| r.get::<_, bool>(0)
-                        )?
+                        )?,
+                    Kind::Account
                 );
             }
             ensure!(
@@ -280,7 +381,7 @@ pub fn apply(
             db.execute("DELETE FROM projects WHERE id=?", [id])?;
         }
         New { id, title } => {
-            ensure!(id_ok(&id) && label(&title));
+            ensure!(id_ok(&id) && label(&title), Kind::Name);
             db.execute(
                 "INSERT INTO conversations(id,project,title) VALUES(?,?,?)",
                 params![uid, id, title.trim()],
@@ -288,7 +389,7 @@ pub fn apply(
             selected = Some(uid);
         }
         Rename { id, title } => {
-            ensure!(id_ok(&id) && label(&title));
+            ensure!(id_ok(&id) && label(&title), Kind::Name);
             db.execute(
                 "UPDATE conversations SET title=? WHERE id=?",
                 params![title.trim(), id],
@@ -323,11 +424,18 @@ pub fn apply(
                 let root = checked(Path::new(&folder), app)?;
                 let relative = path
                     .strip_prefix(dunce::simplified(&root))
-                    .or_else(|_| path.strip_prefix(&root))?;
-                expand(&root, &root.join(relative), &mut names, 0)?;
+                    .or_else(|_| path.strip_prefix(&root))
+                    .map_err(|_| Kind::Outside)?;
+                expand(
+                    &root,
+                    &root.join(relative),
+                    &mut names,
+                    0,
+                    limits(db)?.files,
+                )?;
                 names.sort();
                 names.dedup();
-                context(&root, &names)?;
+                context_with(&root, &names, &limits(db)?)?;
             }
             db.execute(
                 "UPDATE conversations SET context=? WHERE id=?",
@@ -336,7 +444,7 @@ pub fn apply(
         }
     }
     let projects=rows(db,"SELECT json_object('id',id,'name',name,'folder',folder,'instructions',instructions,'account',account,'opened',opened,'created',created) FROM projects WHERE ? IS NOT NULL ORDER BY opened DESC,rowid DESC","")?;
-    let chats=rows(db,"SELECT json_object('id',id,'project',project,'title',title,'pinned',pinned,'context',json(context),'owner',owner) FROM conversations WHERE ? IS NOT NULL ORDER BY pinned DESC,updated DESC,rowid DESC","")?;
+    let chats=rows(db,"SELECT json_object('id',id,'project',project,'title',title,'pinned',pinned,'context',json(context),'owner',owner,'model',model) FROM conversations WHERE ? IS NOT NULL ORDER BY pinned DESC,updated DESC,rowid DESC","")?;
     Ok(json!({"projects":projects,"chats":chats,"selected":selected}))
 }
 #[cfg(windows)]
@@ -344,7 +452,7 @@ pub fn apply(
 pub async fn workspace(
     state: tauri::State<'_, crate::commands::AppState>,
     action: Action,
-) -> Result<Value, String> {
+) -> Result<Value, crate::workspace_error::Failure> {
     let selection = match action {
         Action::Create | Action::Attach { folder: true, .. } => rfd::AsyncFileDialog::new()
             .pick_folder()
@@ -356,8 +464,11 @@ pub async fn workspace(
             .map(|p| p.path().to_owned()),
         _ => None,
     };
-    let db = state.db.lock().map_err(|_| "Stockage indisponible")?;
-    apply(&db,&state.root,action,selection).map_err(|_|"Opération refusée. Vérifiez le dossier local, le compte, le nom et le contexte (32 fichiers texte, 64 Kio, sans données sensibles).".into())
+    let db = state
+        .db
+        .lock()
+        .map_err(|_| crate::workspace_error::Failure::from(anyhow::Error::new(Kind::Database)))?;
+    apply(&db, &state.root, action, selection).map_err(Into::into)
 }
 #[cfg(test)]
 mod tests {

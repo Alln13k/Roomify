@@ -1,3 +1,35 @@
+# Rc.3 — arrêt après trois échecs du même test
+
+Le 12 décembre 2026, reprise selon la nouvelle consigne d’Allan. L’absence de preuve Windows authentifiée ne bloque plus le développement. Le test manuel d’écriture reste non prouvé. Le blocage documentaire de la session précédente est levé.
+
+## Condition d’arrêt atteinte
+
+npm test a échoué trois fois successivement sur le test « filtre, valide le nom et actualise après renommage » de frontend/src/features/accounts/AccountsPage.test.tsx. Même assertion, ligne 214, après sélection de active dans Tous les états, Perso, compte désactivé, reste affiché. Résultats frontend successifs 14/16, 15/16 et 15/16. Aucun test supprimé ni assoupli. Aucune quatrième exécution effectuée.
+
+Cause probable identifiée par inspection après arrêt, les options du filtre sont construites à partir des badges courants. La vérification automatique transforme active en checking avant que le filtre active soit sélectionné. Une option active absente fait échouer la sélection. La modification du prédicat match seule n’a pas résolu ce problème. Cette explication doit encore être confirmée par une correction et un test dans une reprise autorisée.
+
+Aucune rc.3 publiée. Aucun nouveau commit, push ni workflow déclenché. Modifications locales non committées sur main, base 2a25f21. Ne pas déclencher le workflow preview tant que les tests n’ont pas réussi. Il cible désormais rc.3 dans les changements locaux. La version locale est 0.3.0-rc.3, tandis que GitHub distribue toujours les versions précédentes.
+
+## Code en cours, incomplet et non validé
+
+1. workspace_error.rs ajoute des catégories sérialisées sans chemins bruts. workspace.rs utilise ces catégories pour plusieurs contrôles et les erreurs SQLite. Projects.tsx sépare les erreurs de dialogue de celles de l’espace principal et ajoute les détails par code. La couverture d’une cause par test et le traitement de toutes les opérations introuvables restent à compléter. Un test parcourt les catégories, ce qui ne remplace pas leur reproduction réelle.
+2. Paramètres de contexte persistés dans settings, limites initiales proposées de 128 fichiers et 512 Kio, plafonds de 512 fichiers et 2 Mio. Aperçu des fichiers, octets et estimation approximative par quatre octets, case de confirmation au-delà du seuil. Ces valeurs sont des choix de développement, sans mesure de coût réel. Vérifier la fraîcheur de l’aperçu quand les pièces jointes changent, l’application du consentement côté backend et ajouter les tests de limites exigés avant publication.
+3. Demandes d’autorisation structurées, champs absents masqués, texte de commande brut, JSON replié, valeurs untrusted et read-only/workspace-write affichées, avertissement sur la lecture seule et portée des décisions. La politique et la sandbox transmises sont inchangées. Les tests de rendu, d’attente et de refus restent à compléter.
+4. Helpers de chemins et dates locales. Migration additive 005_model.sql et stockage du modèle annoncé. Champ vidé avant envoi et restauré après erreur. Ajouter les tests spécifiques de migration depuis rc.2, de rendu et de restauration du texte.
+5. Versions locales synchronisées en 0.3.0-rc.3 et expression du script étendue aux suffixes rc.N. Compatibilité NSIS et plugin updater non validée. La documentation du schéma Tauri accepte SemVer et le plugin compare release.version > current_version, mais cela ne remplace pas les tests et le build Windows demandés. Ne pas annoncer une preuve de compatibilité complète.
+6. Vérification automatique des comptes actifs et activés, une fois par chargement d’application, en arrière-plan avec checking puis résultat ou unknown. Bouton manuel conservé. Régression du filtre à résoudre, tests multi-comptes et erreurs à ajouter. Les profils désactivés et pending ne sont pas revérifiés dans cette implémentation en cours.
+
+## Contrôles effectués
+
+Rust Linux, 33 tests réussis après correction de la colonne name de settings. Le premier essai Rust avait échoué car la requête utilisait key. Les tests couvrant spécifiquement toutes les nouvelles exigences ne sont pas encore écrits. ESLint a réussi avant les derniers ajustements. TypeScript et Vite ont compilé avant la synchronisation finale du suffixe. Rustfmt a été exécuté. Pas de nouveau Clippy, pas de contrôle final Prettier et aucun build Windows pour ce travail. Ne pas présenter ces contrôles partiels comme une validation de rc.3.
+
+La stabilité, les signatures et le canal GitHub n’ont pas été modifiés par cette reprise. Aucun contrôle distant supplémentaire ne doit être déduit de cette absence de publication. Licence, clé publique, CSP et permissions Tauri conservées dans les modifications locales.
+
+Les essais Windows utilisateur restant à effectuer sont décrits dans test-0.3.0.md. Le retour réel sur rc.2 couvre conversation, streaming, Markdown, copie de code et apparition d’une autorisation, sans valider le reste.
+
+
+## Historique
+
 # Reprise rc.3 — investigation et arrêt avant développement
 
 Le 12 décembre 2026, Allan confirme sur Windows avec ses vrais comptes la conversation rc.2, le streaming, Markdown, la copie de code et l’apparition d’une autorisation. Cela ne valide pas encore l’arrêt, le nettoyage des processus, les écritures, le diff, la sortie, le contexte joint et la reprise après fermeture.
