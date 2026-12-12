@@ -1,5 +1,4 @@
-//! Adaptateur Codex en construction. Aucune connexion n'est exposée à l'interface tant
-//! que le cycle complet et l'isolation sous Windows n'ont pas été validés.
+//! Adaptateur officiel Codex CLI.
 use super::{
     Capabilities, ConnectionState, Descriptor, Detection, Provider, ProviderError, ProviderFuture,
 };
@@ -13,6 +12,7 @@ use std::{
 
 pub struct CodexProvider {
     executable: PathBuf,
+    pub(crate) report: String,
     fingerprint: [u8; 32],
     data_root: PathBuf,
     system_root: Option<PathBuf>,
@@ -29,7 +29,7 @@ fn locked_fingerprint(path: &Path) -> Result<(std::fs::File, [u8; 32]), Provider
         use std::os::windows::fs::OpenOptionsExt;
         options.share_mode(1);
     }
-    let mut file = options.open(path).map_err(|_| ProviderError::ToolMissing)?;
+    let mut file = options.open(path).map_err(file_error)?;
     if !file
         .metadata()
         .map_err(|_| ProviderError::OperationFailed)?
@@ -60,12 +60,11 @@ impl CodexProvider {
         if !executable.is_absolute() || !data_root.is_absolute() {
             return Err(ProviderError::OperationFailed);
         }
-        let executable = executable
-            .canonicalize()
-            .map_err(|_| ProviderError::ToolMissing)?;
+        let executable = executable.canonicalize().map_err(file_error)?;
         let (_, fingerprint) = locked_fingerprint(&executable)?;
         Ok(Self {
             executable,
+            report: String::new(),
             fingerprint,
             data_root,
             system_root,
@@ -80,7 +79,10 @@ impl CodexProvider {
             .await
             .map_err(|_| ProviderError::OperationFailed)??;
         if actual != expected {
-            return Err(ProviderError::OperationFailed);
+            return Err(ProviderError::Probe(
+                "Empreinte modifiée. Vérifiez la provenance et approuvez à nouveau le binaire."
+                    .into(),
+            ));
         }
         Ok(file)
     }
@@ -132,7 +134,17 @@ impl CodexProvider {
             .collect();
         process::run(Path::new(&self.executable), args, &env, None, timeout)
             .await
-            .map_err(|_| ProviderError::OperationFailed)
+            .map_err(|err| {
+                ProviderError::Probe(match err {
+                    process::ProcessError::Start => {
+                        "Exécutable non lançable. Vérifiez les droits et l’architecture.".into()
+                    }
+                    process::ProcessError::Timeout => {
+                        format!("Délai dépassé ({} s).", timeout.as_secs())
+                    }
+                    _ => "Sortie illisible ou trop volumineuse.".into(),
+                })
+            })
     }
     async fn execute_api_login(
         &self,
@@ -198,14 +210,72 @@ impl CodexProvider {
         })
     }
 }
-fn compatible(version: &str) -> bool {
-    version.trim() == "codex-cli 0.177.3"
+fn file_error(error: std::io::Error) -> ProviderError {
+    if error.kind() == std::io::ErrorKind::NotFound {
+        ProviderError::ToolMissing
+    } else {
+        ProviderError::Probe("Exécutable inaccessible. Vérifiez les droits.".into())
+    }
+}
+const MINIMUM: [u32; 3] = [0, 57, 0];
+fn parse_version(bytes: &[u8]) -> Option<[u32; 3]> {
+    let raw = std::str::from_utf8(bytes)
+        .ok()?
+        .trim()
+        .strip_prefix("codex-cli ")?;
+    let mut parts = raw.split('.');
+    let mut version = [0; 3];
+    for item in &mut version {
+        let part = parts.next()?;
+        *item = part.parse().ok()?;
+        if item.to_string() != part {
+            return None;
+        }
+    }
+    parts.next().is_none().then_some(version)
+}
+fn analyze(output: process::ProcessOutput) -> Result<Detection, ProviderError> {
+    let parsed = parse_version(&output.stdout);
+    let version = parsed.map(|[a, b, c]| format!("{a}.{b}.{c}"));
+    let summary = if output.stderr.is_empty() {
+        "vide"
+    } else if output.stderr.starts_with(b"WARNING:") {
+        "avertissement (contenu masqué)"
+    } else {
+        "message présent (contenu masqué)"
+    };
+    let details = format!(
+        "Version : {} · Code de sortie : {} · stderr : {}",
+        version.as_deref().unwrap_or("inconnue"),
+        output.code.map_or("indisponible".into(), |c| c.to_string()),
+        summary
+    );
+    let reason = match parsed {
+        _ if !output.success => "Échec de --version (code de retour non nul ou arrêt anormal).",
+        None => "Sortie illisible. Format attendu : codex-cli X.Y.Z (version stable).",
+        Some(v) if v < MINIMUM => "Version trop ancienne. Minimum 0.57.0 pour account/read avec refreshToken et le trousseau isolé.",
+        Some(v) => {
+            let warning = if matches!(v, [0, 173, 0] | [0, 177, 3]) {
+                "Connexion Windows à valider"
+            } else {
+                "Attention : version non testée par Roomify"
+            };
+            return Ok(Detection {
+                available: true,
+                version,
+                message: format!("{details} · {warning}"),
+            });
+        }
+    };
+    Err(ProviderError::Probe(format!("{reason} {details}")))
 }
 fn status(success: bool, output: &[u8]) -> ConnectionState {
     let output = String::from_utf8_lossy(output);
     if success
         && output.lines().any(|line| {
-            line.trim() == "Logged in using ChatGPT" || line.starts_with("API key configured - ")
+            line.trim() == "Logged in using ChatGPT"
+                || line.starts_with("API key configured - ")
+                || line.starts_with("Logged in using an API key - ")
         })
     {
         ConnectionState::CredentialsStored
@@ -254,14 +324,7 @@ impl CodexProvider {
         ))
     }
     async fn require_supported(&self) -> Result<(), ProviderError> {
-        let output = self
-            .execute_for(&["--version"], &self.data_root, Duration::from_secs(8))
-            .await?;
-        if output.success && compatible(&String::from_utf8_lossy(&output.stdout)) {
-            Ok(())
-        } else {
-            Err(ProviderError::OperationFailed)
-        }
+        self.detect().await.map(|_| ())
     }
     async fn local_status(&self, account: &str) -> Result<ConnectionState, ProviderError> {
         let home = environment::account_home(&self.data_root, "openai.codex", account)
@@ -286,7 +349,7 @@ impl Provider for CodexProvider {
         Descriptor {
             id: "openai.codex".into(),
             name: "OpenAI Codex".into(),
-            description: "Assistant de développement OpenAI".into(),
+            description: format!("Connexion ChatGPT ou clé API · {}", self.report),
             icon: "terminal".into(),
             integration_version: "0.1.0".into(),
             available: true,
@@ -300,7 +363,7 @@ impl Provider for CodexProvider {
                 isolated_config: true,
                 ..Capabilities::default()
             },
-            install_command: Some("npm install -g @openai/codex@0.177.3".into()),
+            install_command: Some("npm install -g @openai/codex".into()),
             installation_url: Some("https://developers.openai.com/codex/cli/".into()),
         }
     }
@@ -309,18 +372,7 @@ impl Provider for CodexProvider {
             let output = self
                 .execute_for(&["--version"], &self.data_root, Duration::from_secs(8))
                 .await?;
-            let version = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-            let candidate = output.success && compatible(&version);
-            Ok(Detection {
-                available: candidate,
-                version: Some(version),
-                message: if candidate {
-                    "Version détectée"
-                } else {
-                    "Version non vérifiée"
-                }
-                .into(),
-            })
+            analyze(output)
         })
     }
     fn status<'a>(&'a self, account: &'a str) -> ProviderFuture<'a, ConnectionState> {
@@ -432,9 +484,29 @@ impl Provider for CodexProvider {
 mod tests {
     use super::*;
     #[test]
-    fn accepts_only_known_version_and_sanitizes_status() {
-        assert!(compatible("codex-cli 0.177.3\n"));
-        assert!(!compatible("codex-cli 0.178.0"));
+    fn checks_protocol_floor_and_sanitizes_status() {
+        let probe = |s: &str, code| {
+            analyze(process::ProcessOutput {
+                success: code == 0,
+                code: Some(code),
+                stdout: s.as_bytes().to_vec(),
+                stderr: b"secret".to_vec(),
+            })
+        };
+        for v in ["0.57.0", "0.173.0", "0.177.3", "0.178.0", "1.0.0"] {
+            let result = probe(&format!("codex-cli {v}\r\n"), 0).unwrap();
+            assert_eq!(result.version.as_deref(), Some(v));
+            assert!(!result.message.contains("secret"));
+        }
+        assert!(probe("codex-cli 0.178.0", 0)
+            .unwrap()
+            .message
+            .contains("non testée"));
+        for v in ["0.56.99", "0.173.0-alpha", "0.57", "0.57.0 extra", "bad"] {
+            assert!(probe(&format!("codex-cli {v}"), 0).is_err());
+        }
+        let err = probe("codex-cli 0.173.0", 2).unwrap_err().to_string();
+        assert!(err.contains("non nul") && !err.contains("secret"));
         assert_eq!(
             status(true, b"Logged in using ChatGPT\n"),
             ConnectionState::CredentialsStored

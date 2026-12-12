@@ -163,7 +163,7 @@ export function App() {
               </div>
               <Button
                 onClick={() => {
-                  useAccounts.setState({ catalog: true });
+                  useAccounts.getState().openAssistant();
                   setPage("accounts");
                 }}
               >

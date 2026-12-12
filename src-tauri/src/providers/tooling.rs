@@ -35,14 +35,16 @@ pub async fn initialize(
     if provider_id != "openai.codex" {
         return Err(ProviderError::Unsupported);
     }
-    let provider = tokio::task::spawn_blocking(move || CodexProvider::new(path, root, system_root))
-        .await
-        .map_err(|_| ProviderError::OperationFailed)??;
+    let mut provider =
+        tokio::task::spawn_blocking(move || CodexProvider::new(path, root, system_root))
+            .await
+            .map_err(|_| ProviderError::OperationFailed)??;
     let (path, fingerprint) = provider.identity();
     if expected.as_ref().is_some_and(|value| value != &fingerprint) {
-        return Err(ProviderError::OperationFailed);
+        return Err(ProviderError::Probe("Empreinte modifiée. Binaire non approuvé. Vérifiez sa provenance avant de le sélectionner à nouveau.".into()));
     }
     let detection = provider.detect().await?;
+    provider.report = format!("{} · {}", detection.message, path.display());
     if !detection.available {
         return Err(ProviderError::OperationFailed);
     }

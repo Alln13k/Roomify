@@ -188,6 +188,24 @@ mod tests {
         Ok((db, registry))
     }
     #[test]
+    fn three_profiles_same_provider() -> anyhow::Result<()> {
+        let (db, registry) = setup()?;
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        std::fs::create_dir(&root)?;
+        let mut homes = std::collections::HashSet::new();
+        for _ in 0..3 {
+            let a = create(&db, &registry, "test.provider", "Même nom", "account")?;
+            assert!(homes.insert(crate::environment::account_home(
+                &root,
+                "test.provider",
+                &a.id
+            )?));
+        }
+        assert_eq!(list(&db)?.len(), 3);
+        std::fs::remove_dir_all(root)?;
+        Ok(())
+    }
+    #[test]
     fn independent_accounts_and_order() -> anyhow::Result<()> {
         let (mut db, registry) = setup()?;
         let a = create(&db, &registry, "test.provider", "Personnel", "account")?;

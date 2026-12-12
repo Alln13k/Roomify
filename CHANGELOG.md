@@ -2,6 +2,13 @@
 
 ## 0.2.0 — pré-release en test, stable non publiée
 
+### rc.2
+
+- Assistant modal commun, groupes par fournisseur et noms distincts.
+- Détection standalone et npm, minimum de protocole 0.57.0 et diagnostics copiables sans sortie brute.
+
+### rc.1
+
 - Catalogue de fournisseurs, détection et approbation explicite de Codex CLI 0.177.3.
 - Profils isolés, connexion officielle, clé API facultative, déconnexion et nettoyage récupérable.
 - Gestionnaire de comptes, recherche, filtres, réorganisation et barre latérale.

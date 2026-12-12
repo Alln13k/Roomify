@@ -17,6 +17,26 @@ pub struct Discovered {
     pub executable: PathBuf,
 }
 
+pub fn standalone(profile: &Path) -> Vec<PathBuf> {
+    if !profile.is_absolute() || is_network_path(profile) {
+        return vec![];
+    }
+    let base = profile.join(".codex/packages/standalone");
+    let mut dirs = vec![
+        profile.join(".local/bin"),
+        profile.join(".codex/bin"),
+        base.join("current/bin"),
+        base.join("bin"),
+    ];
+    if let Ok(entries) = std::fs::read_dir(base.join("releases")) {
+        for entry in entries.flatten().take(128) {
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                dirs.push(entry.path().join("bin"));
+            }
+        }
+    }
+    dirs
+}
 pub fn discover(directories: &[PathBuf]) -> Vec<Discovered> {
     let mut seen = BTreeSet::new();
     let mut result = Vec::new();
@@ -24,10 +44,18 @@ pub fn discover(directories: &[PathBuf]) -> Vec<Discovered> {
         if !directory.is_absolute() || is_network_path(directory) {
             continue;
         }
-        let candidates=[directory.join("codex.exe"),
-   directory.join("node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe"),
-   directory.join("node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe"),
-   directory.join("node_modules/@openai/codex/vendor/x86_64-pc-windows-msvc/bin/codex.exe")];
+        let mut candidates = vec![directory.join("codex.exe")];
+        for package in [
+            "node_modules/@openai/codex/node_modules/@openai/codex-win32-x64",
+            "node_modules/@openai/codex-win32-x64",
+            "node_modules/@openai/codex",
+        ] {
+            let vendor = directory
+                .join(package)
+                .join("vendor/x86_64-pc-windows-msvc");
+            candidates.push(vendor.join("bin/codex.exe"));
+            candidates.push(vendor.join("codex/codex.exe"));
+        }
         for candidate in candidates {
             let Ok(metadata) = std::fs::symlink_metadata(&candidate) else {
                 continue;
@@ -56,7 +84,7 @@ pub fn discover(directories: &[PathBuf]) -> Vec<Discovered> {
     result
 }
 fn is_network_path(path: &Path) -> bool {
-    let s = path.to_string_lossy();
+    let s = path.to_string_lossy().to_ascii_uppercase();
     s.starts_with(r"\\?\UNC\") || (s.starts_with(r"\\") && !s.starts_with(r"\\?\"))
 }
 #[cfg(test)]
@@ -71,6 +99,41 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert!(Path::new(&found[0].public.path).is_absolute());
         std::fs::remove_dir_all(root)?;
+        Ok(())
+    }
+    #[test]
+    fn standalone_unicode_and_npm() -> anyhow::Result<()> {
+        let root = std::env::temp_dir().join(format!("Équipe Test {}", uuid::Uuid::new_v4()));
+        for dir in [".codex/packages/standalone/releases/0.173.0-x86_64-pc-windows-msvc/bin","node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin"]{
+let path=root.join(dir);std::fs::create_dir_all(&path)?;std::fs::write(path.join("codex.exe"),b"test")?;
+}
+        let mut dirs = standalone(&root);
+        dirs.push(root.clone());
+        assert_eq!(discover(&dirs).len(), 2);
+        assert!(is_network_path(Path::new(r"\\?\UNC\server\file")));
+        assert!(!is_network_path(Path::new(r"\\?\C:\Équipe Test\codex.exe")));
+        std::fs::remove_dir_all(root)?;
+        Ok(())
+    }
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn canonical_windows_launch() -> anyhow::Result<()> {
+        use crate::providers::{codex::CodexProvider, Provider};
+        let Some(path) = std::env::var_os("ROOMIFY_TEST_CLI") else {
+            return Ok(());
+        };
+        let dir = std::env::temp_dir().join(format!("Équipe Test {}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&dir)?;
+        std::fs::copy(path, dir.join("codex.exe"))?;
+        let tool = discover(std::slice::from_ref(&dir)).remove(0);
+        assert!(tool.public.path.starts_with(r"\\?\"));
+        let provider = CodexProvider::new(
+            tool.executable,
+            dir.clone(),
+            std::env::var_os("SystemRoot").map(PathBuf::from),
+        )?;
+        assert_eq!(provider.detect().await?.version.as_deref(), Some("0.173.0"));
+        std::fs::remove_dir_all(dir)?;
         Ok(())
     }
     #[cfg(unix)]

@@ -1,3 +1,4 @@
+import { App } from "../../App";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import "../../i18n";
@@ -30,6 +31,7 @@ beforeEach(() => {
     accounts: [],
     statuses: {},
     catalog: false,
+    chosen: null,
     providers: [],
     loading: false,
     error: false,
@@ -237,4 +239,35 @@ it("exige une confirmation et conserve les fichiers par défaut", async () => {
   fireEvent.click(screen.getAllByText("Supprimer")[1]);
   expect(await screen.findByText("Aucun compte configuré")).toBeTruthy();
   expect(accountService.remove).toHaveBeenCalledWith("test", false);
+});
+
+it("ouvre le même assistant depuis la barre, l’en-tête, l’état vide et le catalogue", async () => {
+  supported();
+  render(<App />);
+  fireEvent.click(screen.getByText(/Ajouter un compte/));
+  await screen.findByText("Aucun compte configuré");
+  for (const index of [0, 1]) {
+    expect(screen.getByRole("dialog", { name: "Fournisseurs" })).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Fermer"));
+    fireEvent.click(screen.getAllByText("Ajouter un compte")[index]);
+  }
+  expect(screen.getByRole("dialog", { name: "Fournisseurs" })).toBeTruthy();
+  fireEvent.click(screen.getByText("Choisir"));
+  expect(screen.getByRole("dialog", { name: "Exemple" })).toBeTruthy();
+  expect(screen.getByLabelText("Nom du compte")).toBeTruthy();
+});
+it("donne accès au groupe et suggère un nom libre pour le troisième profil", async () => {
+  supported();
+  vi.mocked(accountService.listAccounts).mockResolvedValue([
+    fixture,
+    { ...fixture, id: "two", displayName: "Exemple 3" },
+  ]);
+  render(<AccountsPage />);
+  await screen.findByText("Équipe");
+  fireEvent.click(screen.getByText("Ajouter un compte"));
+  fireEvent.click(screen.getByText("2 comptes"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(screen.getByText("+ Ajouter un compte"));
+  expect(screen.getByDisplayValue("Exemple 4")).toBeTruthy();
+  expect(screen.getByText(/2 comptes déjà/)).toBeTruthy();
 });

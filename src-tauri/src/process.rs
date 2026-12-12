@@ -21,6 +21,7 @@ pub enum ProcessError {
 #[derive(Debug)]
 pub struct ProcessOutput {
     pub success: bool,
+    pub code: Option<i32>,
     pub stdout: Vec<u8>,
     pub stderr: Vec<u8>,
 }
@@ -100,6 +101,7 @@ async fn run_inner(
             })?;
         Ok(ProcessOutput {
             success: status.success(),
+            code: status.code(),
             stdout: output,
             stderr: errors,
         })

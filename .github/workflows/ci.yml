@@ -22,4 +22,12 @@ jobs:
       - run: npm run build
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+      - name: Locate official Windows Codex for canonical path test
+        shell: pwsh
+        run: |
+          npm install --prefix "$env:RUNNER_TEMP/cli" --ignore-scripts @openai/codex@0.173.0
+          if ($LASTEXITCODE -ne 0) { throw "Installation CLI" }
+          $exe = @(Get-ChildItem "$env:RUNNER_TEMP/cli/node_modules/@openai" -Filter codex.exe -Recurse -File)
+          if ($exe.Count -ne 1) { throw "Codex CLI absent ou ambigu" }
+          "ROOMIFY_TEST_CLI=$($exe[0].FullName)" >> $env:GITHUB_ENV
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml

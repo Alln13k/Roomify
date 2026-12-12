@@ -21,6 +21,7 @@ pub struct AppState {
     pub root: PathBuf,
     candidates: Mutex<HashMap<String, (String, PathBuf)>>,
     authenticating: Mutex<HashSet<String>>,
+    restore_errors: Mutex<HashMap<String, String>>,
     restore: tokio::sync::OnceCell<()>,
 }
 impl AppState {
@@ -31,6 +32,7 @@ impl AppState {
             root,
             candidates: Mutex::new(HashMap::new()),
             authenticating: Mutex::new(HashSet::new()),
+            restore_errors: Mutex::default(),
             restore: tokio::sync::OnceCell::new(),
         })
     }
@@ -58,7 +60,7 @@ impl AppState {
                     };
                     let root = self.root.clone();
                     let system_root = std::env::var_os("SystemRoot").map(PathBuf::from);
-                    if let Ok((provider, _)) = tooling::initialize(
+                    match tooling::initialize(
                         &identity.provider_id,
                         PathBuf::from(&identity.path),
                         root,
@@ -67,8 +69,18 @@ impl AppState {
                     )
                     .await
                     {
-                        if let Ok(mut registry) = self.providers.write() {
-                            let _ = registry.replace(provider);
+                        Ok((provider, _)) => {
+                            if let Ok(mut registry) = self.providers.write() {
+                                let _ = registry.replace(provider);
+                            }
+                        }
+                        Err(err) => {
+                            if let Ok(mut errors) = self.restore_errors.lock() {
+                                errors.insert(
+                                    identity.provider_id,
+                                    format!("{} · {}", identity.path, err),
+                                );
+                            }
                         }
                     }
                 }
@@ -82,7 +94,19 @@ pub async fn list_providers(state: tauri::State<'_, AppState>) -> Result<Vec<Des
     state
         .providers
         .read()
-        .map(|registry| registry.list())
+        .map(|registry| {
+            let mut list = registry.list();
+            if let Ok(errors) = state.restore_errors.lock() {
+                for item in &mut list {
+                    if !item.available {
+                        if let Some(message) = errors.get(&item.id) {
+                            item.description = message.clone();
+                        }
+                    }
+                }
+            }
+            list
+        })
         .map_err(|_| "Le registre est indisponible.".to_owned())
 }
 #[tauri::command]
@@ -102,17 +126,26 @@ pub async fn discover_provider_tools(
         return Err("Fournisseur invalide.".into());
     }
     let mut directories: Vec<PathBuf> = std::env::var_os("PATH")
-        .map(|value| std::env::split_paths(&value).take(128).collect())
+        .map(|value| std::env::split_paths(&value).collect())
         .unwrap_or_default();
     if let Some(appdata) = std::env::var_os("APPDATA") {
         directories.push(PathBuf::from(appdata).join("npm"));
     }
     let provider = provider_id.clone();
-    let discovered =
-        tokio::task::spawn_blocking(move || tooling::discover(&provider, &directories))
-            .await
-            .map_err(|_| "Recherche interrompue.".to_owned())?
-            .map_err(|_| "Recherche indisponible pour ce fournisseur.".to_owned())?;
+    let discovered = tokio::task::spawn_blocking(move || {
+        if let Some(profile) = std::env::var_os("USERPROFILE") {
+            directories.extend(providers::codex_discovery::standalone(
+                std::path::Path::new(&profile),
+            ));
+        }
+        if let Some(prefix) = std::env::var_os("NPM_CONFIG_PREFIX") {
+            directories.push(prefix.into());
+        }
+        tooling::discover(&provider, &directories)
+    })
+    .await
+    .map_err(|_| "Recherche interrompue.".to_owned())?
+    .map_err(|_| "Recherche indisponible pour ce fournisseur.".to_owned())?;
     let mut candidates = state
         .candidates
         .lock()
@@ -147,19 +180,18 @@ pub async fn approve_provider_tool(
             .map_err(|_| "Sélection indisponible.".to_owned())?;
         let (id, path) = candidates
             .remove(&candidate_id)
-            .ok_or("Cette sélection a expiré.")?;
+            .ok_or("Binaire non approuvé. Relancez la recherche.")?;
         if id != provider_id {
             return Err("Sélection invalide.".into());
         }
         path
     };
     let system_root = std::env::var_os("SystemRoot").map(PathBuf::from);
+    let display = path.display().to_string();
     let (provider, identity) =
         tooling::initialize(&provider_id, path, state.root.clone(), system_root, None)
             .await
-            .map_err(|_| {
-                "Outil inaccessible ou version incompatible avec cette intégration.".to_owned()
-            })?;
+            .map_err(|err| format!("{err} · {display}"))?;
     let descriptor = provider.descriptor();
     let value = serde_json::to_string(&identity)
         .map_err(|_| "Impossible d’enregistrer l’outil.".to_owned())?;
@@ -242,6 +274,10 @@ fn begin_authentication<'a>(
 }
 fn provider_error(error_value: providers::ProviderError) -> CommandError {
     match error_value {
+        providers::ProviderError::Probe(_) => error(
+            "changedTool",
+            "Vérifiez à nouveau l’outil dans le catalogue.",
+        ),
         providers::ProviderError::Busy => {
             error("busy", "Une opération est déjà en cours pour ce compte.")
         }

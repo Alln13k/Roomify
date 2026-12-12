@@ -25,7 +25,7 @@ Le workflow fournit ces secrets seulement à la compilation signée. Les install
 
 ## Pré-release 0.2.0
 
-[v0.2.0-rc.1](https://github.com/Alln13k/Roomify/releases/tag/v0.2.0-rc.1) est une pré-release publiée via `preview-release.yml` sur Windows. Elle contient l’installateur et sa signature, sans latest.json. Le canal stable reste 0.1.1 ; installer manuellement pour le test. Le workflow est actuellement spécifique au tag RC. Ne pas le relancer sans vérifier l’existence du tag et de la release. Le workflow `preview.yml` fournit aussi un artefact Actions avec un manifeste préparatoire visant la future release stable.
+[v0.2.0-rc.1](https://github.com/Alln13k/Roomify/releases/tag/v0.2.0-rc.1) est une pré-release publiée via `preview-release.yml` sur Windows. Elle contient l’installateur et sa signature, sans latest.json. Le canal stable reste 0.1.1 ; installer manuellement pour le test. Le workflow cible désormais uniquement rc.2. Ne pas le relancer sans vérifier l’existence du tag et de la release. Le workflow `preview.yml` fournit aussi un artefact Actions avec un manifeste préparatoire visant la future release stable.
 
 La release stable 0.2.0 attend le test réel à deux comptes et l’autorisation de l’utilisateur. Après validation, vérifier la mise à jour et les données depuis 0.1.1. Avant une diffusion large, consulter [sécurité](SECURITY.md) au sujet de la sauvegarde et de la rotation des clés.
 

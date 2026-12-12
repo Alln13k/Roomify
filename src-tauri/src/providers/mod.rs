@@ -90,6 +90,8 @@ pub enum ProviderError {
     ToolMissing,
     #[error("L’opération a échoué")]
     OperationFailed,
+    #[error("{0}")]
+    Probe(String),
     #[error("Une opération est déjà en cours")]
     Busy,
     #[error("Opération annulée")]
@@ -176,7 +178,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
         (
             "openai.codex",
             "OpenAI Codex",
-            "Codex CLI 0.177.3 · npm install -g @openai/codex@0.177.3",
+            "Codex CLI ≥ 0.57.0 · Connexion ChatGPT ou clé API",
             "toolMissing",
             Some("https://developers.openai.com/codex/cli/"),
         ),
@@ -221,8 +223,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
                 tool_detection: id == "openai.codex",
                 ..Capabilities::default()
             },
-            install_command: (id == "openai.codex")
-                .then(|| "npm install -g @openai/codex@0.177.3".into()),
+            install_command: (id == "openai.codex").then(|| "npm install -g @openai/codex".into()),
             installation_url: installation_url.map(str::to_owned),
         })))?;
     }

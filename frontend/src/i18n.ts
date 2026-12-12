@@ -44,6 +44,14 @@ void i18n.use(initReactI18next).init({
           emptyDescription:
             "Ajoutez un compte pour configurer vos assistants IA.",
           providers: "Fournisseurs",
+          technical: "Détails techniques",
+          copy: "Copier",
+          copied: "Copié",
+          unapproved:
+            "Binaire non approuvé. Sélectionnez un chemin de confiance.",
+          changedTool: "Vérifiez à nouveau l’outil dans le catalogue.",
+          another: "{{total}} déjà configuré(s). Ajoutez un autre compte.",
+          chatgpt: "Compte ChatGPT",
           choose: "Choisir",
           displayName: "Nom du compte",
           method: "Méthode de connexion",
@@ -86,7 +94,7 @@ void i18n.use(initReactI18next).init({
           noTool:
             "Outil introuvable. Consultez les instructions officielles, puis relancez la recherche.",
           toolError:
-            "Outil inaccessible ou version incompatible. Vérifiez l’installation et réessayez.",
+            "Opération impossible. Relancez la recherche ou consultez la documentation.",
           cancel: "Annuler",
           close: "Fermer",
           planned: "Bientôt disponible",

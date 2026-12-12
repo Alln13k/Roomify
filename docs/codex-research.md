@@ -1,4 +1,13 @@
-# Intégration Codex — recherches préalables
+# Codex dans la rc.2
+
+Roomify accepte les sorties stables « codex-cli X.Y.Z » à partir de **0.57.0**. Ce seuil décrit le protocole requis. Il ne garantit pas la disponibilité actuelle du service sur chaque version. Les autres versions que 0.173.0 et 0.177.3 affichent un avertissement. Les préversions et formats inconnus ne sont pas interprétés.
+
+- Les deux méthodes de lecture apparaissent dans le [schéma 0.48](https://github.com/openai/codex/blob/rust-v0.48.0/codex-rs/app-server-protocol/src/protocol.rs), mais [0.56](https://github.com/openai/codex/blob/rust-v0.56.0/codex-rs/app-server-protocol/src/protocol/common.rs) attend encore des paramètres absents pour account/read.
+- Les [notes 0.57.0, PR 6336](https://github.com/openai/codex/releases/tag/rust-v0.57.0), le [type GetAccountParams](https://github.com/openai/codex/blob/rust-v0.57.0/codex-rs/app-server-protocol/src/protocol/v2.rs) et le [serveur](https://github.com/openai/codex/blob/rust-v0.57.0/codex-rs/app-server/src/codex_message_processor.rs) établissent le seuil pour initialize, initialized, account/read avec refreshToken=false et account/rateLimits/read. Le [login](https://github.com/openai/codex/blob/rust-v0.57.0/codex-rs/cli/src/login.rs) et le [stockage](https://github.com/openai/codex/blob/rust-v0.57.0/codex-rs/core/src/auth/storage.rs) gèrent déjà le trousseau.
+- Consultation des notes [0.173.0](https://github.com/openai/codex/releases/tag/rust-v0.173.0) et [0.177.3](https://github.com/openai/codex/releases/tag/rust-v0.177.3). Sous Linux, vérification de --version et de l’aide login, logout et app-server du paquet npm officiel 0.173.0. Aucun compte réel utilisé.
+- Le [stockage 0.173.0](https://github.com/openai/codex/blob/rust-v0.173.0/codex-rs/login/src/auth/storage.rs) dérive la clé de trousseau du chemin canonique de CODEX_HOME par SHA-256. Roomify impose keyring à la CLI, y compris au serveur. Pas de repli fichier demandé. Une politique de poste peut bloquer cette configuration. Le test Windows à deux identités reste nécessaire.
+
+## Historique des vérifications de la rc.1
 
 État des recherches, sans validation de deux comptes sous Windows.
 
@@ -8,7 +17,7 @@
 - La commande locale `codex-cli 0.172.0-alpha.2` documente `login`, `login status`, `logout`, `login --device-auth` et `login --with-api-key`. Ce binaire Linux est utilisé uniquement pour examiner l’aide. Aucune connexion réelle ni validation de compatibilité Windows n’a été effectuée.
 - La dernière version stable consultée est [0.177.3](https://github.com/openai/codex/releases/tag/rust-v0.177.3). La compatibilité avec cette version doit être vérifiée par des tests d’intégration avant activation.
 
-Roomify demande explicitement le trousseau à chaque commande d’authentification. Seule la version exacte 0.177.3 est acceptée dans cette préversion, par choix de compatibilité de Roomify. Une mise à jour de la CLI nécessite une nouvelle qualification. Le navigateur doit pouvoir s’ouvrir sur le PC. Si la politique du poste bloque le trousseau ou la connexion, la procédure peut échouer. Aucun repli automatique vers une authentification par fichier n’est demandé.
+Roomify demande explicitement le trousseau à chaque commande d’authentification. La restriction exacte à 0.177.3 concernait la rc.1. Le navigateur doit pouvoir s’ouvrir sur le PC. Si la politique du poste bloque le trousseau ou la connexion, la procédure peut échouer. Aucun repli automatique vers une authentification par fichier n’est demandé.
 
 Le binaire officiel Linux `codex-cli 0.177.3` téléchargé depuis npm a été exécuté pour vérifier `--version`. Un essai `login status` avec un dossier temporaire vide et le mode `keyring` a renvoyé une erreur de trousseau indisponible sur cet environnement Linux sans service de secrets. Ce cas doit rester un état inconnu, sans repli silencieux vers un fichier. Aucune connexion n’a été tentée.
 

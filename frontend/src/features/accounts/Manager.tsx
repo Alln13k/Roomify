@@ -17,8 +17,12 @@ type Dialog =
   | { action: "login"; provider: ProviderDescriptor; account?: undefined };
 export function Manager({
   chosen,
+  filter,
+  setFilter,
   clear,
 }: {
+  filter: string;
+  setFilter: (id: string) => void;
   chosen: ProviderDescriptor | null;
   clear: () => void;
 }) {
@@ -26,7 +30,7 @@ export function Manager({
   const { accounts, providers, refresh, statuses } = useAccounts();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("");
+
   const [state, setState] = useState("");
   function badge(a: Account) {
     return a.lifecycle === "cleanup_required"
@@ -51,7 +55,16 @@ export function Manager({
   const [erase, setErase] = useState(false);
   const [visible, setVisible] = useState(false);
   const [method, setMethod] = useState("account");
-  const [name, setName] = useState("");
+  const [name, setName] = useState<string | null>(null);
+  const existing = accounts.filter((a) => a.providerId === chosen?.id);
+  let index = existing.length + 1;
+  let suggested = chosen?.name ?? "";
+  if (existing.length) {
+    do {
+      suggested = chosen!.name + " " + index++;
+    } while (existing.some((a) => a.displayName === suggested));
+  }
+  const displayName = name ?? suggested;
   const key = useRef<HTMLInputElement>(null);
   const current: Dialog | null = chosen
     ? { action: "login", provider: chosen }
@@ -67,7 +80,7 @@ export function Manager({
     clear();
     setVisible(false);
     setErase(false);
-    setName("");
+    setName(null);
     setFailure("");
     setMethod("account");
   }
@@ -90,6 +103,7 @@ export function Manager({
             "keyring",
             "cleanup",
             "invalidName",
+            "changedTool",
             "toolMissing",
           ].includes(code)
           ? code
@@ -104,12 +118,7 @@ export function Manager({
     if (!current) return;
     if (action === "login") {
       const a =
-        account ??
-        (await api.create(
-          current.provider!.id,
-          name || current.provider!.name,
-          auth,
-        ));
+        account ?? (await api.create(current.provider!.id, displayName, auth));
       clear();
       setDialog({ action: "login", account: a, provider: current.provider });
       setBusy(a.id);
@@ -119,7 +128,7 @@ export function Manager({
       status(a.id, "unknown");
       status(a.id, await login);
     } else if (account) {
-      if (action === "rename") await api.rename(account.id, name);
+      if (action === "rename") await api.rename(account.id, displayName);
       if (action === "remove") await api.remove(account.id, erase);
       if (action === "disconnect") {
         await api.disconnect(account.id);
@@ -169,110 +178,132 @@ export function Manager({
           {!accounts.some(match) && <p>{label("noMatch")}</p>}
         </div>
       )}
-      {accounts.map((a, i) => {
-        if (!match(a)) return null;
-        const provider = providers.find((p) => p.id === a.providerId);
-        const usable =
-          provider?.available && a.lifecycle !== "cleanup_required";
-        const open = (action: Dialog["action"]) => {
-          setFailure("");
-          setName(a.displayName);
-          setDialog({ action, account: a, provider });
-        };
-        function move(delta: number) {
-          const ids = accounts.map((v) => v.id);
-          ids.splice(i, 1);
-          ids.splice(i + delta, 0, a.id);
-          return api.reorder(ids);
-        }
+      {Array.from(new Set(accounts.map((a) => a.providerId))).map((id) => {
+        const group = accounts.filter((a) => a.providerId === id);
+        const source = providers.find((p) => p.id === id);
+        if (!group.some(match)) return null;
         return (
-          <Panel key={a.id} className="account-row">
-            <div>
-              <strong>{a.displayName}</strong> ·{" "}
-              {provider?.name ?? a.providerId} ·{" "}
-              {label(
-                a.authMethod === "account" ? "accountMethod" : "apiMethod",
-              )}
-              <p role="status">{label(badge(a))}</p>
-              <details>
-                <summary>{label("details")}</summary>
-                <p>
-                  {label("created")} {a.createdAt} · {label("checked")}{" "}
-                  {a.lastCheckedAt ?? label("never")} · {label("used")}{" "}
-                  {a.lastUsedAt ?? label("never")}
-                </p>
-                <p>
-                  {a.id} · {label("quota")} {label("unavailable")}
-                </p>
-                {provider &&
-                  Object.entries(provider.capabilities).map(([k, v]) => (
-                    <span key={k}>
-                      {label(k)} {v ? "✓" : label("unavailable")} ·{" "}
-                    </span>
-                  ))}
-              </details>
-              <fieldset disabled={!!busy} className="account-actions">
-                {usable && a.enabled && (
-                  <>
-                    {provider.capabilities.status && (
+          <section key={id} aria-label={source?.name ?? id}>
+            <div className="account-group">
+              <h2>{source?.name ?? id}</h2>
+              <Button
+                disabled={!!busy}
+                onClick={() => useAccounts.getState().openAssistant(source)}
+              >
+                + {label("add")}
+              </Button>
+            </div>
+            {group.map((a, i) => {
+              if (!match(a)) return null;
+              const provider = providers.find((p) => p.id === a.providerId);
+              const usable =
+                provider?.available && a.lifecycle !== "cleanup_required";
+              const open = (action: Dialog["action"]) => {
+                setFailure("");
+                setName(a.displayName);
+                setDialog({ action, account: a, provider });
+              };
+              function move(delta: number) {
+                const ids = accounts.map((v) => v.id);
+                const start = ids.indexOf(a.id),
+                  end = ids.indexOf(group[i + delta].id);
+                [ids[start], ids[end]] = [ids[end], ids[start]];
+                return api.reorder(ids);
+              }
+              return (
+                <Panel key={a.id} className="account-row">
+                  <div>
+                    <strong>{a.displayName}</strong> ·{" "}
+                    {provider?.name ?? a.providerId} ·{" "}
+                    {label(
+                      a.authMethod === "account"
+                        ? "accountMethod"
+                        : "apiMethod",
+                    )}
+                    <p role="status">{label(badge(a))}</p>
+                    <details>
+                      <summary>{label("details")}</summary>
+                      <p>
+                        {label("created")} {a.createdAt} · {label("checked")}{" "}
+                        {a.lastCheckedAt ?? label("never")} · {label("used")}{" "}
+                        {a.lastUsedAt ?? label("never")}
+                      </p>
+                      <p>
+                        {a.id} · {label("quota")} {label("unavailable")}
+                      </p>
+                      {provider &&
+                        Object.entries(provider.capabilities).map(([k, v]) => (
+                          <span key={k}>
+                            {label(k)} {v ? "✓" : label("unavailable")} ·{" "}
+                          </span>
+                        ))}
+                    </details>
+                    <fieldset disabled={!!busy} className="account-actions">
+                      {usable && a.enabled && (
+                        <>
+                          {provider.capabilities.status && (
+                            <Button
+                              onClick={() =>
+                                void run(a.id, async () => {
+                                  status(a.id, "checking");
+                                  try {
+                                    status(a.id, await api.check(a.id));
+                                  } catch (e) {
+                                    status(a.id, "unknown");
+                                    throw e;
+                                  }
+                                })
+                              }
+                            >
+                              {label("check")}
+                            </Button>
+                          )}
+                          <Button onClick={() => open("login")}>
+                            {label("reconnect")}
+                          </Button>
+                          {provider.capabilities.logout &&
+                            ![
+                              "disconnected",
+                              "authenticationRequired",
+                            ].includes(badge(a)) && (
+                              <Button onClick={() => open("disconnect")}>
+                                {label("disconnect")}
+                              </Button>
+                            )}
+                        </>
+                      )}
+                      <Button onClick={() => open("rename")}>
+                        {label("rename")}
+                      </Button>
                       <Button
+                        disabled={a.lifecycle === "cleanup_required"}
                         onClick={() =>
-                          void run(a.id, async () => {
-                            status(a.id, "checking");
-                            try {
-                              status(a.id, await api.check(a.id));
-                            } catch (e) {
-                              status(a.id, "unknown");
-                              throw e;
-                            }
-                          })
+                          void run(a.id, () => api.enable(a.id, !a.enabled))
                         }
                       >
-                        {label("check")}
+                        {label(a.enabled ? "disable" : "enable")}
                       </Button>
-                    )}
-                    <Button onClick={() => open("login")}>
-                      {label("reconnect")}
-                    </Button>
-                    {provider.capabilities.logout &&
-                      !["disconnected", "authenticationRequired"].includes(
-                        badge(a),
-                      ) && (
-                        <Button onClick={() => open("disconnect")}>
-                          {label("disconnect")}
-                        </Button>
-                      )}
-                  </>
-                )}
-                <Button onClick={() => open("rename")}>
-                  {label("rename")}
-                </Button>
-                <Button
-                  disabled={a.lifecycle === "cleanup_required"}
-                  onClick={() =>
-                    void run(a.id, () => api.enable(a.id, !a.enabled))
-                  }
-                >
-                  {label(a.enabled ? "disable" : "enable")}
-                </Button>
-                <Button
-                  disabled={!i}
-                  onClick={() => void run(a.id, () => move(-1))}
-                >
-                  {label("moveUp")}
-                </Button>
-                <Button
-                  disabled={i === accounts.length - 1}
-                  onClick={() => void run(a.id, () => move(1))}
-                >
-                  {label("moveDown")}
-                </Button>
-                <Button onClick={() => open("remove")}>
-                  {label("remove")}
-                </Button>
-              </fieldset>
-            </div>
-          </Panel>
+                      <Button
+                        disabled={!i}
+                        onClick={() => void run(a.id, () => move(-1))}
+                      >
+                        {label("moveUp")}
+                      </Button>
+                      <Button
+                        disabled={i === group.length - 1}
+                        onClick={() => void run(a.id, () => move(1))}
+                      >
+                        {label("moveDown")}
+                      </Button>
+                      <Button onClick={() => open("remove")}>
+                        {label("remove")}
+                      </Button>
+                    </fieldset>
+                  </div>
+                </Panel>
+              );
+            })}
+          </section>
         );
       })}
       {current && (
@@ -282,13 +313,20 @@ export function Manager({
           locked={!!busy}
         >
           <div className="account-form">
+            {chosen && existing.length > 0 && (
+              <p>
+                {t("accounts.another", {
+                  total: t("accounts.count", { count: existing.length }),
+                })}
+              </p>
+            )}
             {(!account || action === "rename") && (
               <label>
                 {label("displayName")}
                 <input
                   disabled={!!busy}
                   maxLength={100}
-                  value={name}
+                  value={displayName}
                   placeholder={chosen?.name}
                   onChange={(e) => setName(e.target.value)}
                 />
@@ -309,7 +347,11 @@ export function Manager({
                     >
                       {chosen?.capabilities.accountLogin && (
                         <option value="account">
-                          {label("accountMethod")}
+                          {label(
+                            chosen.id === "openai.codex"
+                              ? "chatgpt"
+                              : "accountMethod",
+                          )}
                         </option>
                       )}
                       {chosen?.capabilities.apiKey && (
@@ -361,7 +403,8 @@ export function Manager({
             <Button
               className="primary"
               disabled={
-                !!busy || ((action === "rename" || !!name) && !name.trim())
+                !!busy ||
+                ((action === "rename" || !!chosen) && !displayName.trim())
               }
               onClick={() => {
                 if (

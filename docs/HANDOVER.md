@@ -1,4 +1,8 @@
-# Passation
+# Jalon 3 — préparation de la rc.2
+
+Le test Windows rc.1 a révélé un ajout sans retour visible et le refus de Codex standalone 0.173.0. Assistant modal, groupes, détection et diagnostics corrigés dans le code. Seuil de protocole 0.57.0. Tests locaux Linux réussis (28 Rust, 14 frontend). CI et publication rc.2 à vérifier. [Test réel à reprendre](test-0.2.0.md). Stable 0.1.1 inchangée.
+
+## Historique rc.1
 
 ## Point de reprise
 

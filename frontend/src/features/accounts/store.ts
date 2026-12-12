@@ -7,6 +7,9 @@ import {
 interface AccountsState {
   statuses: Record<string, string>;
   catalog: boolean;
+  chosen: ProviderDescriptor | null;
+  openAssistant: (provider?: ProviderDescriptor) => void;
+  closeAssistant: () => void;
   accounts: Account[];
   providers: ProviderDescriptor[];
   loading: boolean;
@@ -19,6 +22,15 @@ export const useAccounts = create<AccountsState>((set) => ({
   accounts: [],
   statuses: {},
   catalog: false,
+  chosen: null,
+  openAssistant: (provider) =>
+    set(
+      provider?.available &&
+        (provider.capabilities.accountLogin || provider.capabilities.apiKey)
+        ? { catalog: false, chosen: provider }
+        : { catalog: true, chosen: null },
+    ),
+  closeAssistant: () => set({ catalog: false, chosen: null }),
   providers: [],
   loading: false,
   error: false,

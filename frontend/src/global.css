@@ -710,3 +710,29 @@ dialog header button {
 .account-filters {
   margin-bottom: 12px;
 }
+
+dialog.glass:has(.provider-catalog) {
+  width: min(94vw, 900px);
+}
+.provider-catalog {
+  margin: 0;
+  padding: 0;
+}
+.provider-row {
+  flex-wrap: wrap;
+}
+.provider-row > div {
+  min-width: min(100%, 210px);
+}
+.provider-row p,
+.tool-report {
+  overflow-wrap: anywhere;
+}
+.account-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 0;
+}
