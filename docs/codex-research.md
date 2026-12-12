@@ -9,3 +9,7 @@
 - La dernière version stable consultée est [0.177.3](https://github.com/openai/codex/releases/tag/rust-v0.177.3). La compatibilité avec cette version doit être vérifiée par des tests d’intégration avant activation.
 
 Le dépôt initial ne contenait ni i18next ni keyring, malgré leur présence dans le cahier des charges. Ils doivent être ajoutés au moment où les fonctions correspondantes sont implémentées. Les modes de connexion et capacités ne doivent être exposés comme opérationnels qu’après leur implémentation et vérification.
+
+Le binaire officiel Linux `codex-cli 0.177.3` téléchargé depuis npm a été exécuté pour vérifier `--version`. Un essai `login status` avec un dossier temporaire vide et le mode `keyring` a renvoyé une erreur de trousseau indisponible sur cet environnement Linux sans service de secrets. Ce cas doit rester un état inconnu, sans repli silencieux vers un fichier. Aucune connexion n’a été tentée.
+
+La commande officielle `login status` confirme la présence locale d’une authentification. Elle ne constitue pas une vérification réseau de la validité courante du compte. L’état interne `CredentialsStored` le distingue donc d’une connexion vérifiée en ligne.

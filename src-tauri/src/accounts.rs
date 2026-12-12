@@ -105,6 +105,23 @@ pub fn reorder(db: &mut Connection, ids: &[String]) -> Result<(), AccountError> 
     Ok(())
 }
 
+/// Active ou désactive un compte sans modifier sa session fournisseur.
+pub fn set_enabled(db: &Connection, account_id: &str, enabled: bool) -> Result<(), AccountError> {
+    let account_id = id(account_id)?;
+    if db.execute("UPDATE accounts SET enabled=?1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?2", params![enabled, account_id])? == 0 {
+        return Err(AccountError::NotFound);
+    }
+    Ok(())
+}
+/// À appeler uniquement après le nettoyage des secrets associés.
+pub fn remove_metadata(db: &Connection, account_id: &str) -> Result<(), AccountError> {
+    let account_id = id(account_id)?;
+    if db.execute("DELETE FROM accounts WHERE id=?1", [account_id])? == 0 {
+        return Err(AccountError::NotFound);
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,8 +164,14 @@ mod tests {
         assert_eq!(get(&db, &b.id)?.display_name, "Personnel");
         reorder(&mut db, &[b.id.clone(), a.id.clone()])?;
         assert_eq!(list(&db)?[0].id, b.id);
-        assert!(reorder(&mut db, &[a.id.clone(), a.id]).is_err());
+        assert!(reorder(&mut db, &[a.id.clone(), a.id.clone()]).is_err());
         assert!(rename(&db, &b.id, "   ").is_err());
+        set_enabled(&db, &a.id, false)?;
+        assert!(!get(&db, &a.id)?.enabled);
+        assert!(get(&db, &b.id)?.enabled);
+        remove_metadata(&db, &a.id)?;
+        assert!(matches!(get(&db, &a.id), Err(AccountError::NotFound)));
+        assert_eq!(get(&db, &b.id)?.display_name, "Personnel");
         Ok(())
     }
     #[test]

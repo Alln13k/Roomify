@@ -1,3 +1,4 @@
+pub mod codex;
 pub mod custom;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -57,6 +58,7 @@ pub enum ConnectionState {
     AuthenticationRequired,
     Authenticating,
     Connected,
+    CredentialsStored,
     Disconnected,
     Cancelled,
     ToolMissing,
