@@ -412,6 +412,9 @@ pub async fn check_account_status(
     state.restore_tools().await;
     let (account, provider) = provider_for_account(&state, &account_id)?;
 
+    if !account.enabled || account.lifecycle == "cleanup_required" {
+        return Err(error("disabled", "Vérification indisponible."));
+    }
     let status = provider.verify(&account.id).await.map_err(provider_error)?;
     let db = state
         .db

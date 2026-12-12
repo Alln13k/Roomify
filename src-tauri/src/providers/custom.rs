@@ -39,9 +39,52 @@ impl CustomProviderConfig {
         Ok(())
     }
 }
+
+impl super::Registry {
+    /// Import de métadonnées uniquement. Aucun chemin ou argument n'est accepté.
+    pub fn register_metadata(&mut self, bytes: &[u8]) -> Result<(), &'static str> {
+        if bytes.len() > 16384 {
+            return Err("Déclaration trop volumineuse");
+        }
+        let config: CustomProviderConfig =
+            serde_json::from_slice(bytes).map_err(|_| "Déclaration JSON invalide")?;
+        config.validate()?;
+        self.register(Box::new(super::CatalogProvider(super::Descriptor {
+            id: config.id,
+            name: config.name,
+            description: config.description,
+            icon: config.icon,
+            integration_version: config.schema_version.to_string(),
+            available: false,
+            availability: "planned".into(),
+            capabilities: config.capabilities,
+            install_command: None,
+            installation_url: None,
+        })))
+        .map_err(|_| "Identifiant déjà enregistré ou invalide")
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn registry_rejects_duplicate_and_executable_imports() -> anyhow::Result<()> {
+        let mut registry = super::super::builtins()?;
+        let data = include_bytes!("../../../docs/provider.example.json");
+        registry
+            .register_metadata(data)
+            .map_err(anyhow::Error::msg)?;
+        assert!(!registry.get("custom.example")?.descriptor().available);
+        assert!(registry.register_metadata(data).is_err());
+        let mut value: serde_json::Value = serde_json::from_slice(data)?;
+        value["id"] = "custom.other".into();
+        value["command"] = "run".into();
+        assert!(registry
+            .register_metadata(&serde_json::to_vec(&value)?)
+            .is_err());
+        assert!(registry.get("custom.other").is_err());
+        Ok(())
+    }
     #[test]
     fn accepts_inert_metadata_only() {
         let c = CustomProviderConfig {

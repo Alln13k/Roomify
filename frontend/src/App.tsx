@@ -240,8 +240,8 @@ export function App() {
                 <h2 className="section">À propos de Roomify</h2>
                 <p>Version {__VERSION__} · Alln13k · Licence MIT</p>
                 <p>
-                  Cette version ajoute les mises à jour intégrées et un espace
-                  de conversation.
+                  Cette version ajoute le catalogue de fournisseurs et la
+                  gestion des comptes isolés.
                 </p>
               </>
             )}

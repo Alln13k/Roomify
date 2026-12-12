@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "custom.example",
+  "name": "Exemple",
+  "description": "Déclaration locale sans exécution",
+  "icon": "terminal",
+  "capabilities": {
+    "toolDetection": false,
+    "accountLogin": false,
+    "apiKey": false,
+    "status": false,
+    "logout": false,
+    "isolatedConfig": false,
+    "quota": false,
+    "streaming": false
+  }
+}

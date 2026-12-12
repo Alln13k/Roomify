@@ -1,23 +1,27 @@
 # Ajouter un fournisseur
 
-Contrat d’architecture du jalon 3. La version 0.1.0 ne charge encore aucun fournisseur.
+## Contrat de la version 0.2.0
 
-## Frontière entre Roomify et les outils
+Le registre Rust dans `src-tauri/src/providers/mod.rs` associe un identifiant stable à un adaptateur partagé. Les descripteurs déclarent disponibilité, version d’intégration, icône, documentation et capacités. Les entrées prévues restent inactives. La WebView appelle les commandes via `frontend/src/features/accounts/service.ts`. Zustand garde les états de vérification en mémoire. Après redémarrage, utiliser Vérifier. Les projets et les conversations ne sont pas inclus.
 
-Le registre Rust assemble les adaptateurs intégrés et les déclarations locales validées. Il expose une liste de descripteurs à React. Le cœur ne branche jamais sur une marque. SQLite enregistre un identifiant opaque de fournisseur et un UUID de compte, sans colonne spécifique à un outil. Seul l’adaptateur connaît ses commandes, son format de sortie et ses erreurs.
+1. Déclarer une entrée dans `builtins`, puis une fabrique et une détection dans `providers/tooling.rs`. Ne jamais accepter un exécutable fourni par la WebView. Associer une documentation officielle autorisée.
+2. Implémenter `Provider`. Les méthodes disponibles sont descriptor, detect, login, login_with_api_key, status, verify, logout et cancel. Par défaut les opérations renvoient Unsupported. Annoncer uniquement les capacités implémentées. Étendre le contrat lors de l’ajout des sessions.
+3. Utiliser `environment::account_home` et le superviseur `process.rs`. Lancer le binaire directement avec un environnement limité, des flux bornés à 64 Kio chacun et une échéance. Le registre de handles Windows cible les enfants directs lors de la fermeture normale. Aucun arrêt global par nom de processus. Les descendants indépendants et les arrêts brutaux restent à vérifier.
+4. Tester les erreurs, le refus des versions inconnues, la sortie inattendue, les annulations et deux comptes indépendants. Distinguer une session locale et une vérification réseau. Voir les [sources Codex](codex-research.md) et le [protocole Windows](test-0.2.0.md).
 
-Chaque descripteur contient un identifiant stable, un nom, une icône locale, un accent, les modes de connexion ordonnés, les instructions officielles d’installation et les capacités. Le registre distingue outil absent, version incompatible, outil disponible et état de connexion. Il sonde une version sans lancer de connexion.
+## Stockage et cycle de vie
 
-La grille « Ajouter un compte » montre logo, nom, modes et disponibilité. Après sélection, l’assistant privilégie la connexion officielle par compte (navigateur ou code d’appareil). Si aucun parcours officiel par compte n’existe, l’assistant l’indique explicitement. Il propose une clé personnelle uniquement si elle est prise en charge et choisie. Roomify la conserve via keyring dans le trousseau Windows. Une clé ne figure jamais dans les arguments, le fichier de configuration, les journaux ou la base.
+Les migrations 001 à 003 utilisent SQLite user_version en transaction. Au premier lancement, si la nouvelle base est absente, Roomify copie l’ancienne par sauvegarde SQLite dans un fichier temporaire, le migre puis crée le lien final sans écraser un fichier existant. La base initiale reste en place. Emplacement actuel sous Windows, `%LOCALAPPDATA%/Roomify/roomify.sqlite3`. La base contient les préférences, l’identité approuvée de l’outil et les métadonnées des comptes.
 
-## Écrire un adaptateur intégré
+Chaque profil utilise `providers/<fournisseur>/accounts/<uuid>` sous ce même répertoire. Codex reçoit ce chemin via CODEX_HOME. La détection inspecte le PATH et les emplacements npm sans exécuter les candidats. L’approbation déclenche le contrôle de version. L’empreinte SHA-256 est comparée avant réutilisation. Elle détecte un changement après approbation sans certifier la provenance initiale.
 
-1. Créer un module dans `src-tauri/src/providers/` et enregistrer sa fabrique dans le registre. Déclarer les métadonnées et les capacités de la version détectée. Toutes les capacités sont désactivées par défaut.
-2. Implémenter le trait asynchrone `Provider` sur des types communs. Prévoir `descriptor`, `detect`, `login`, `logout`, `status`, `start_session`, `send_message`, `stream_events`, `detect_limit`, `cancel` et `shutdown`. Retourner une erreur typée pour une opération indisponible.
-3. Déclarer séparément compte, clé, quota, usage, streaming, diff, approbation, annulation et détection de limite. L’interface désactive les actions impossibles et affiche « Non disponible » pour une information absente. Rust vérifie aussi chaque capacité.
-4. Utiliser le superviseur de processus. Affecter à chaque compte un répertoire privé hors du projet, un environnement minimal et uniquement les options documentées de la CLI. Vérifier les éventuels trousseaux partagés et les variables héritées. Si l’isolation échoue, bloquer le mode concerné. Ne jamais lire, copier ou rejouer un jeton interne, ni appeler une API privée.
-5. Normaliser les événements de texte, usage, diff, limite, fin et erreur. Une erreur réseau ne vaut pas une limite. Ne jamais déduire un quota d’un code ambigu. Le cœur conserve les instructions, le résumé, les messages utiles et les fichiers choisis. Pour changer de fournisseur, indiquer la destination et le contexte transmis, respecter la fenêtre du modèle et ouvrir une nouvelle session. Ne jamais réexécuter automatiquement un changement potentiellement déjà appliqué. Le basculement automatique est désactivé par défaut et conditionné aux règles des services et aux destinations autorisées.
-6. Tester deux comptes simultanés, le redémarrage, la déconnexion indépendante, les versions inconnues, la sortie partielle, l’annulation, la limite et la reprise croisée. Utiliser des sorties synthétiques en CI. Valider ensuite avec les outils officiels sur Windows.
+La commande login ouvre la connexion officielle. L’option secondaire login --with-api-key reçoit la clé via stdin. Roomify utilise le trousseau Windows par UUID et ne renvoie pas la clé au frontend. Codex gère son propre trousseau. Une clé enregistrée ne prouve pas sa validité. La vérification ChatGPT utilise app-server et ne montre aucun quota estimé. Une erreur de vérification peut rester indéterminée.
+
+Une création interrompue laisse un profil pending à reprendre ou supprimer. Le succès active le profil. La déconnexion conserve les métadonnées et la clé personnelle Roomify. La suppression passe par cleanup_required, logout, retrait du secret Roomify, effacement facultatif du dossier puis retrait des métadonnées. En cas d’échec, rétablir l’outil et répéter la suppression. Le dossier conservé volontairement ne sera plus associé à un compte.
+
+## Déclarations personnalisées
+
+`Registry::register_metadata` accepte les octets JSON de [cet exemple](provider.example.json), limités à 16 Kio. Schéma 1, identifiant custom.*, icône locale, capacités toutes désactivées. Les champs inconnus, commandes, doublons et capacités actives sont refusés. Aucun chargement automatique de fichiers ni écran d’import dans cette version.
 
 ## Déclarer un outil sans recompilation au jalon 6
 

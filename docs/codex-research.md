@@ -8,7 +8,7 @@
 - La commande locale `codex-cli 0.172.0-alpha.2` documente `login`, `login status`, `logout`, `login --device-auth` et `login --with-api-key`. Ce binaire Linux est utilisé uniquement pour examiner l’aide. Aucune connexion réelle ni validation de compatibilité Windows n’a été effectuée.
 - La dernière version stable consultée est [0.177.3](https://github.com/openai/codex/releases/tag/rust-v0.177.3). La compatibilité avec cette version doit être vérifiée par des tests d’intégration avant activation.
 
-Le dépôt initial ne contenait ni i18next ni keyring, malgré leur présence dans le cahier des charges. Ils doivent être ajoutés au moment où les fonctions correspondantes sont implémentées. Les modes de connexion et capacités ne doivent être exposés comme opérationnels qu’après leur implémentation et vérification.
+Roomify demande explicitement le trousseau à chaque commande d’authentification. Seule la version exacte 0.177.3 est acceptée dans cette préversion, par choix de compatibilité de Roomify. Une mise à jour de la CLI nécessite une nouvelle qualification. Le navigateur doit pouvoir s’ouvrir sur le PC. Si la politique du poste bloque le trousseau ou la connexion, la procédure peut échouer. Aucun repli automatique vers une authentification par fichier n’est demandé.
 
 Le binaire officiel Linux `codex-cli 0.177.3` téléchargé depuis npm a été exécuté pour vérifier `--version`. Un essai `login status` avec un dossier temporaire vide et le mode `keyring` a renvoyé une erreur de trousseau indisponible sur cet environnement Linux sans service de secrets. Ce cas doit rester un état inconnu, sans repli silencieux vers un fichier. Aucune connexion n’a été tentée.
 

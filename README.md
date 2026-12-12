@@ -1,6 +1,8 @@
 # Roomify
 
-Client Windows 10 récent et Windows 11 x64 pour travailler avec plusieurs comptes d’IA. Le jalon 2 ajoute les mises à jour intégrées et un espace de conversation pour les brouillons. La connexion à une IA et les projets restent en développement.
+Client Windows 10 récent et Windows 11 x64 pour travailler avec plusieurs comptes d’IA. La version stable 0.1.1 propose les mises à jour intégrées et un espace de brouillon. La version **0.2.0 en test** ajoute le catalogue, la détection de Codex CLI 0.177.3, la connexion ChatGPT ou par clé personnelle, la recherche, les filtres et la gestion de comptes isolés. Les conversations, les projets et le basculement restent à venir.
+
+Voir le [test Windows à deux comptes](docs/test-0.2.0.md) et les [limites de la connexion](docs/codex-research.md). La version de test se télécharge dans les artefacts du workflow Windows preview. Aucune mise à jour stable vers 0.2.0 avant validation.
 
 ## Installation
 

@@ -1,5 +1,12 @@
 # Journal des changements
 
+## 0.2.0 — en test, non publiée
+
+- Catalogue de fournisseurs, détection et approbation explicite de Codex CLI 0.177.3.
+- Profils isolés, connexion officielle, clé API facultative, déconnexion et nettoyage récupérable.
+- Gestionnaire de comptes, recherche, filtres, réorganisation et barre latérale.
+- Migration SQLite avec conservation du fichier initial. Diagnostics de mise à jour et contrôle cryptographique des installateurs.
+
 ## 0.1.1
 
 - Lancement graphique sans console et gestion des processus enfants sous Windows.
