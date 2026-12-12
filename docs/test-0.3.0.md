@@ -2,6 +2,11 @@
 
 Les deux installateurs ont le même nom et affichent 0.3.0. Les télécharger dans des dossiers distincts depuis [rc.1](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0-rc.1) et [rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0-rc.2). Pour tester uniquement la dernière pré-release, passer directement de 0.2.0 à la rc.2 après les contrôles ci-dessous. L’envoi sera alors disponible dès que le compte et le projet seront prêts.
 
+Pour identifier l’installateur avec `Get-FileHash .\Roomify_0.3.0_x64-setup.exe -Algorithm SHA256` dans PowerShell, comparer son empreinte avec celle du téléchargement public correspondant.
+
+- rc.1 — `d289436653d34522292cbcfc3323633053623cf3051eaa674a73508a6d25329e`
+- rc.2 — `be38185019a6e4db787eda634f325194f5b95f08dc7463db389dec59bfea0c7d`
+
 ## Phase A — rc.1
 
 1. Dans la stable 0.2.0, vérifier dans Paramètres que la recherche de mises à jour ne propose aucune rc. Noter les préférences, les noms et l’ordre des comptes. Quitter entièrement Roomify. Sauvegarder localement la base `%LOCALAPPDATA%\Roomify\roomify.sqlite3` avec ses éventuels fichiers `-wal` et `-shm` dans un emplacement privé. Ne pas manipuler les fichiers d’authentification. Installer manuellement la rc.1 sous le même utilisateur sans désinstaller. Vérifier la migration. Ne pas rétrograder la base.

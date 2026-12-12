@@ -4,6 +4,8 @@ Le jalon 3 est validé par le test réel utilisateur de la rc.2 sur Windows avec
 
 [Phase A publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0-rc.1) sur ec4c8ae. [CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49014963908) et [compilation NSIS](https://github.com/Alln13k/Roomify/actions/runs/49014963277) réussies. Installateur public et signature Tauri vérifiés, sans latest.json.
 
-Phase B développée, en attente de CI Windows. Stable 0.2.0 inchangée. Aucun test utilisateur du jalon 4 confirmé. Suivre [le protocole Windows](test-0.3.0.md). Attendre test réel et autorisation explicite avant toute stable 0.3.0.
+[Phase B publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0-rc.2) sur df03063 le 12 décembre 2026 après [CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49016524228) et [compilation NSIS](https://github.com/Alln13k/Roomify/actions/runs/49016523684). Le serveur officiel 0.173.0 a ouvert un fil sans compte, sans envoi de message. Les deux pré-releases contiennent uniquement Roomify_0.3.0_x64-setup.exe et Roomify_0.3.0_x64-setup.exe.sig. Les téléchargements publics et signatures ont été vérifiés avec la clé intégrée. Le manifeste stable pointe toujours vers 0.2.0.
+
+Stable 0.2.0 inchangée. Aucun test utilisateur du jalon 4 confirmé. Suivre [le protocole Windows](test-0.3.0.md). Attendre test réel et autorisation explicite avant toute stable 0.3.0.
 
 Premier essai CI rc.2 sur 07afaba interrompu par un verrou Windows (erreur 32) au test Codex hors compte. Le test utilise désormais le Job Object de production, attend la fin du processus et exige la disparition du répertoire temporaire après libération des verrous.

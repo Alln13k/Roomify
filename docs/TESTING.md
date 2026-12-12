@@ -15,7 +15,7 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 
 ## Jalon 4
 
-Phase A réussie sous Linux (29 Rust et 15 frontend) et Windows (20 Rust et 15 frontend). Phase B sous Linux (32 Rust et 16 frontend). Contrôles Chromium avec IPC simulé à 840 × 590 et 1220 × 800. Voir [tests réels à effectuer](test-0.3.0.md).
+Phase A réussie sous Linux (29 Rust et 15 frontend) et Windows (20 Rust et 15 frontend). Phase B réussie sous Linux (32 Rust et 16 frontend) et Windows (24 Rust et 16 frontend). Le test officiel sans compte vérifie la négociation du modèle et des protections, la fermeture du Job Object et le nettoyage du répertoire temporaire. Contrôles Chromium avec IPC simulé à 840 × 590 et 1220 × 800. Voir [tests réels à effectuer](test-0.3.0.md).
 
 ## Jalon 3
 
