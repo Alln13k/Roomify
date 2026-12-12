@@ -1,6 +1,6 @@
 [package]
 name = "roomify"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "MIT"
 authors = ["Alln13k"]
@@ -14,6 +14,7 @@ thiserror = "2"
 sha2 = "0.10"
 tokio = { version = "1", features = ["process", "rt", "time", "io-util", "sync", "macros"] }
 uuid = { version = "1", features = ["v4", "serde"] }
+dunce = "1"
 
 [target.'cfg(windows)'.dependencies]
 reqwest = { version = "0.13", default-features = false, features = ["json"] }
@@ -24,6 +25,7 @@ tauri-plugin-updater = "2"
 window-vibrancy = "0.6"
 tracing = "0.1"
 tracing-subscriber = "0.3"
+rfd = { version = "0.15", default-features = false }
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

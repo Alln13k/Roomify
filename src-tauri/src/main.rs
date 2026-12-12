@@ -10,6 +10,8 @@ pub mod environment;
 pub mod process;
 #[cfg(any(windows, test))]
 pub mod providers;
+#[cfg(any(windows, test))]
+pub mod workspace;
 
 #[cfg(windows)]
 mod commands;
@@ -30,6 +32,7 @@ fn main() -> anyhow::Result<()> {
             update_diagnostics::diagnose_update_server,
             commands::installation_help,
             commands::list_providers,
+            workspace::workspace,
             commands::list_accounts,
             commands::discover_provider_tools,
             commands::approve_provider_tool,

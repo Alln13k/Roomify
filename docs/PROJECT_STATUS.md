@@ -1,3 +1,7 @@
+# Jalon 4 — phase A en cours
+
+Migration 004 additive et transactionnelle, sélecteur natif et références locales. Tests Linux du stockage réussis. Stable 0.2.0.
+
 # Jalon 3 validé — stable 0.2.0 publiée
 
 Le 12 décembre 2026, l’utilisateur confirme sous Windows avec la rc.2 deux comptes Codex connectés, leur persistance, renommage, réorganisation, déconnexion, reconnexion et suppression ciblée sans effet sur l’autre compte. Le jalon 3 est validé. [Stable v0.2.0](https://github.com/Alln13k/Roomify/releases/tag/v0.2.0) publiée sur Windows, avec installateur, signature et latest.json publics vérifiés. La mise à jour intégrée depuis 0.1.1 reste à valider après publication.
