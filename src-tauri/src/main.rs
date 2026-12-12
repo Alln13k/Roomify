@@ -1,7 +1,11 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(any(windows, test))]
+pub mod accounts;
+#[cfg(any(windows, test))]
 mod database;
+#[cfg(any(windows, test))]
+pub mod providers;
 
 #[cfg(windows)]
 fn main() -> anyhow::Result<()> {

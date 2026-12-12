@@ -8,6 +8,9 @@ authors = ["Alln13k"]
 [dependencies]
 rusqlite = { version = "0.37", features = ["bundled"] }
 anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
 
 [target.'cfg(windows)'.dependencies]
 serde_json = "1"

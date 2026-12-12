@@ -1,7 +1,10 @@
 use anyhow::{ensure, Result};
 use rusqlite::Connection;
 
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/001_settings.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/001_settings.sql"),
+    include_str!("../migrations/002_accounts.sql"),
+];
 
 pub fn migrate(db: &mut Connection) -> Result<()> {
     let tx = db.transaction()?;
