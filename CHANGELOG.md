@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 0.3.0 — stable
+## 0.3.0 — stable publiée le 12 décembre 2026
 
 - Jalon 4 validé par Allan sur Windows avec la rc.3. Projets, historique SQLite, contexte et conversations Codex avec streaming, Markdown, approbations et arrêt. Code applicatif identique à la rc.3.
 

@@ -5,7 +5,7 @@
 | 1     | 0.1.0         | Fondations, CI et installateur Windows publiés.                                                                                                                                                |
 | 2     | 0.1.1         | Corrections et mises à jour ; passage 0.1.0 → 0.1.1 confirmé par l’utilisateur.                                                                                                                |
 | 3     | 0.2.0         | Fournisseurs génériques et Codex, tests automatiques, compilation Windows et test réel de deux comptes avant publication stable. Validé par le test utilisateur sous Windows ; stable publiée. |
-| 4     | 0.3.0         | Projets et conversations Codex. Jalon validé par Allan sur Windows avec la rc.3. Publication stable autorisée.                                                                                 |
+| 4     | 0.3.0         | Projets et conversations Codex. Jalon validé par Allan sur Windows avec la rc.3. Stable v0.3.0 publiée le 12 décembre 2026.                                                                    |
 | 5     | 0.4.0         | Changement de compte, détection de limites et Claude Code.                                                                                                                                     |
 | 6     | 0.5.0         | Gemini, Cursor et fournisseur personnalisé, selon possibilités officielles.                                                                                                                    |
 | 7     | 0.6.0         | Refonte de tous les écrans depuis zéro avec validation des captures et références utilisateur.                                                                                                 |
