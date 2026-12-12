@@ -84,6 +84,10 @@ pub enum ProviderError {
     ToolMissing,
     #[error("L’opération a échoué")]
     OperationFailed,
+    #[error("Une opération est déjà en cours")]
+    Busy,
+    #[error("Opération annulée")]
+    Cancelled,
 }
 
 pub type ProviderFuture<'a, T> =
@@ -95,6 +99,13 @@ pub trait Provider: Send + Sync {
         Box::pin(async { Err(ProviderError::Unsupported) })
     }
     fn login<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, ConnectionState> {
+        Box::pin(async { Err(ProviderError::Unsupported) })
+    }
+    fn login_with_api_key<'a>(
+        &'a self,
+        _account: &'a str,
+        _secret: &'a [u8],
+    ) -> ProviderFuture<'a, ConnectionState> {
         Box::pin(async { Err(ProviderError::Unsupported) })
     }
     fn status<'a>(&'a self, _account: &'a str) -> ProviderFuture<'a, ConnectionState> {

@@ -12,6 +12,8 @@ pub mod process;
 pub mod providers;
 
 #[cfg(windows)]
+pub mod secrets;
+#[cfg(windows)]
 mod update_diagnostics;
 #[cfg(any(windows, test))]
 pub mod update_manifest;

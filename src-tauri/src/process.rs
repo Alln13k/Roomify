@@ -15,6 +15,8 @@ pub enum ProcessError {
     OutputLimit,
     #[error("La communication avec l'outil a échoué")]
     Io,
+    #[error("Opération annulée")]
+    Cancelled,
 }
 #[derive(Debug)]
 pub struct ProcessOutput {
@@ -43,6 +45,26 @@ pub async fn run(
     input: Option<&[u8]>,
     timeout: Duration,
 ) -> Result<ProcessOutput, ProcessError> {
+    run_inner(executable, args, env, input, timeout, None).await
+}
+pub async fn run_cancellable(
+    executable: &Path,
+    args: &[&str],
+    env: &[(&str, &std::ffi::OsStr)],
+    input: Option<&[u8]>,
+    timeout: Duration,
+    cancel: tokio::sync::watch::Receiver<bool>,
+) -> Result<ProcessOutput, ProcessError> {
+    run_inner(executable, args, env, input, timeout, Some(cancel)).await
+}
+async fn run_inner(
+    executable: &Path,
+    args: &[&str],
+    env: &[(&str, &std::ffi::OsStr)],
+    input: Option<&[u8]>,
+    timeout: Duration,
+    mut cancel: Option<tokio::sync::watch::Receiver<bool>>,
+) -> Result<ProcessOutput, ProcessError> {
     let mut command = Command::new(executable);
     command
         .args(args)
@@ -64,7 +86,7 @@ pub async fn run(
     let mut stdin = child.stdin.take();
     let operation = async {
         let write = async {
-            if let (Some(pipe), Some(bytes)) = (stdin.as_mut(), input) {
+            if let (Some(mut pipe), Some(bytes)) = (stdin.take(), input) {
                 pipe.write_all(bytes).await.map_err(|_| ProcessError::Io)?;
                 pipe.shutdown().await.map_err(|_| ProcessError::Io)?;
             }
@@ -80,18 +102,16 @@ pub async fn run(
             stderr: errors,
         })
     };
-    let result = tokio::time::timeout(timeout, operation).await;
+    let result = tokio::select! {
+        result=tokio::time::timeout(timeout,operation)=>result.map_err(|_|ProcessError::Timeout).and_then(|r|r),
+        _=async { if let Some(receiver)=cancel.as_mut(){if !*receiver.borrow(){let _=receiver.changed().await;}}else{std::future::pending::<()>().await} } => Err(ProcessError::Cancelled),
+    };
     match result {
-        Ok(Ok(output)) => Ok(output),
-        Ok(Err(error)) => {
+        Ok(output) => Ok(output),
+        Err(error) => {
             let _ = child.kill().await;
             let _ = child.wait().await;
             Err(error)
-        }
-        Err(_) => {
-            let _ = child.kill().await;
-            let _ = child.wait().await;
-            Err(ProcessError::Timeout)
         }
     }
 }

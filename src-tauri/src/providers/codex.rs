@@ -5,7 +5,9 @@ use super::{
 };
 use crate::{environment, process};
 use std::{
+    collections::HashMap,
     path::{Path, PathBuf},
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
@@ -13,6 +15,8 @@ pub struct CodexProvider {
     executable: PathBuf,
     data_root: PathBuf,
     system_root: Option<PathBuf>,
+    running: Arc<Mutex<HashMap<String, Option<tokio::sync::watch::Sender<bool>>>>>,
+    process_limit: tokio::sync::Semaphore,
 }
 impl CodexProvider {
     /// `executable` et `data_root` sont résolus par le backend, jamais fournis par la WebView.
@@ -28,26 +32,111 @@ impl CodexProvider {
             executable,
             data_root,
             system_root,
+            running: Arc::new(Mutex::new(HashMap::new())),
+            process_limit: tokio::sync::Semaphore::new(3),
         })
     }
-    async fn execute(
+    fn execution_environment(&self, home: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
+        let mut env = vec![("CODEX_HOME", home.as_os_str().to_os_string())];
+        if let Some(path) = &self.system_root {
+            env.push(("SYSTEMROOT", path.as_os_str().to_os_string()));
+        }
+        #[cfg(windows)]
+        for key in [
+            "TEMP",
+            "TMP",
+            "USERPROFILE",
+            "APPDATA",
+            "LOCALAPPDATA",
+            "HOMEDRIVE",
+            "HOMEPATH",
+        ] {
+            if let Some(value) = std::env::var_os(key) {
+                env.push((key, value));
+            }
+        }
+        env
+    }
+    async fn execute_for(
         &self,
         args: &[&str],
         home: &Path,
+        timeout: Duration,
     ) -> Result<process::ProcessOutput, ProviderError> {
-        let mut env = vec![("CODEX_HOME", home.as_os_str())];
-        if let Some(path) = &self.system_root {
-            env.push(("SYSTEMROOT", path.as_os_str()))
-        }
+        let _permit = self
+            .process_limit
+            .acquire()
+            .await
+            .map_err(|_| ProviderError::OperationFailed)?;
+        let values = self.execution_environment(home);
+        let env: Vec<_> = values
+            .iter()
+            .map(|(key, value)| (*key, value.as_os_str()))
+            .collect();
+        process::run(Path::new(&self.executable), args, &env, None, timeout)
+            .await
+            .map_err(|_| ProviderError::OperationFailed)
+    }
+    async fn execute_api_login(
+        &self,
+        home: &Path,
+        secret: &[u8],
+    ) -> Result<process::ProcessOutput, ProviderError> {
+        let _permit = self
+            .process_limit
+            .acquire()
+            .await
+            .map_err(|_| ProviderError::OperationFailed)?;
+        let values = self.execution_environment(home);
+        let env: Vec<_> = values
+            .iter()
+            .map(|(key, value)| (*key, value.as_os_str()))
+            .collect();
         process::run(
-            Path::new(&self.executable),
-            args,
+            &self.executable,
+            &[
+                "-c",
+                r#"cli_auth_credentials_store="keyring""#,
+                "login",
+                "--with-api-key",
+            ],
             &env,
-            None,
-            Duration::from_secs(8),
+            Some(secret),
+            Duration::from_secs(30),
         )
         .await
         .map_err(|_| ProviderError::OperationFailed)
+    }
+    async fn execute_login(
+        &self,
+        home: &Path,
+        mut cancel: tokio::sync::watch::Receiver<bool>,
+    ) -> Result<process::ProcessOutput, ProviderError> {
+        if *cancel.borrow() {
+            return Err(ProviderError::Cancelled);
+        }
+        let _permit = tokio::select! {
+            result=self.process_limit.acquire()=>result.map_err(|_|ProviderError::OperationFailed)?,
+            _=cancel.changed()=>return Err(ProviderError::Cancelled),
+        };
+        let values = self.execution_environment(home);
+        let env: Vec<_> = values
+            .iter()
+            .map(|(key, value)| (*key, value.as_os_str()))
+            .collect();
+        process::run_cancellable(
+            &self.executable,
+            &["-c", r#"cli_auth_credentials_store="keyring""#, "login"],
+            &env,
+            None,
+            Duration::from_secs(300),
+            cancel,
+        )
+        .await
+        .map_err(|error| match error {
+            process::ProcessError::Cancelled => ProviderError::Cancelled,
+            _ => ProviderError::OperationFailed,
+        })
     }
 }
 fn compatible(version: &str) -> bool {
@@ -56,15 +145,81 @@ fn compatible(version: &str) -> bool {
 fn status(success: bool, output: &[u8]) -> ConnectionState {
     let output = String::from_utf8_lossy(output);
     if success
-        && output
-            .lines()
-            .any(|line| line.trim() == "Logged in using ChatGPT")
+        && output.lines().any(|line| {
+            line.trim() == "Logged in using ChatGPT" || line.starts_with("API key configured - ")
+        })
     {
         ConnectionState::CredentialsStored
     } else if !success && output.lines().any(|line| line.trim() == "Not logged in") {
         ConnectionState::AuthenticationRequired
     } else {
         ConnectionState::Unknown
+    }
+}
+struct Lease {
+    account: String,
+    running: Arc<Mutex<HashMap<String, Option<tokio::sync::watch::Sender<bool>>>>>,
+}
+impl Drop for Lease {
+    fn drop(&mut self) {
+        if let Ok(mut running) = self.running.lock() {
+            running.remove(&self.account);
+        }
+    }
+}
+impl CodexProvider {
+    fn acquire(
+        &self,
+        account: &str,
+        cancellable: bool,
+    ) -> Result<(Lease, tokio::sync::watch::Receiver<bool>), ProviderError> {
+        let parsed = uuid::Uuid::parse_str(account).map_err(|_| ProviderError::OperationFailed)?;
+        if parsed.to_string() != account {
+            return Err(ProviderError::OperationFailed);
+        }
+        let mut running = self
+            .running
+            .lock()
+            .map_err(|_| ProviderError::OperationFailed)?;
+        if running.contains_key(account) {
+            return Err(ProviderError::Busy);
+        }
+        let (sender, receiver) = tokio::sync::watch::channel(false);
+        running.insert(account.to_owned(), cancellable.then_some(sender));
+        Ok((
+            Lease {
+                account: account.to_owned(),
+                running: Arc::clone(&self.running),
+            },
+            receiver,
+        ))
+    }
+    async fn require_supported(&self) -> Result<(), ProviderError> {
+        let output = self
+            .execute_for(&["--version"], &self.data_root, Duration::from_secs(8))
+            .await?;
+        if output.success && compatible(&String::from_utf8_lossy(&output.stdout)) {
+            Ok(())
+        } else {
+            Err(ProviderError::OperationFailed)
+        }
+    }
+    async fn local_status(&self, account: &str) -> Result<ConnectionState, ProviderError> {
+        let home = environment::account_home(&self.data_root, "openai.codex", account)
+            .map_err(|_| ProviderError::OperationFailed)?;
+        let output = self
+            .execute_for(
+                &[
+                    "-c",
+                    r#"cli_auth_credentials_store="keyring""#,
+                    "login",
+                    "status",
+                ],
+                &home,
+                Duration::from_secs(8),
+            )
+            .await?;
+        Ok(status(output.success, &output.stderr))
     }
 }
 impl Provider for CodexProvider {
@@ -82,7 +237,9 @@ impl Provider for CodexProvider {
     }
     fn detect(&self) -> ProviderFuture<'_, Detection> {
         Box::pin(async move {
-            let output = self.execute(&["--version"], &self.data_root).await?;
+            let output = self
+                .execute_for(&["--version"], &self.data_root, Duration::from_secs(8))
+                .await?;
             let version = String::from_utf8_lossy(&output.stdout).trim().to_owned();
             let candidate = output.success && compatible(&version);
             Ok(Detection {
@@ -99,20 +256,83 @@ impl Provider for CodexProvider {
     }
     fn status<'a>(&'a self, account: &'a str) -> ProviderFuture<'a, ConnectionState> {
         Box::pin(async move {
+            let (_lease, _cancel) = self.acquire(account, false)?;
+            self.require_supported().await?;
+            self.local_status(account).await
+        })
+    }
+    fn login<'a>(&'a self, account: &'a str) -> ProviderFuture<'a, ConnectionState> {
+        Box::pin(async move {
+            let (_lease, cancelled) = self.acquire(account, true)?;
+            self.require_supported().await?;
+            if *cancelled.borrow() {
+                return Err(ProviderError::Cancelled);
+            }
+            let home = environment::account_home(&self.data_root, "openai.codex", account)
+                .map_err(|_| ProviderError::OperationFailed)?;
+            let output = self.execute_login(&home, cancelled.clone()).await?;
+            if !output.success {
+                return Err(ProviderError::OperationFailed);
+            }
+            if *cancelled.borrow() {
+                return Err(ProviderError::Cancelled);
+            }
+            self.local_status(account).await
+        })
+    }
+    fn login_with_api_key<'a>(
+        &'a self,
+        account: &'a str,
+        secret: &'a [u8],
+    ) -> ProviderFuture<'a, ConnectionState> {
+        Box::pin(async move {
+            let (_lease, _cancel) = self.acquire(account, false)?;
+            if secret.is_empty() || secret.len() > 8192 || secret.contains(&0) {
+                return Err(ProviderError::OperationFailed);
+            }
+            self.require_supported().await?;
+            let home = environment::account_home(&self.data_root, "openai.codex", account)
+                .map_err(|_| ProviderError::OperationFailed)?;
+            let output = self.execute_api_login(&home, secret).await?;
+            if !output.success {
+                return Err(ProviderError::OperationFailed);
+            }
+            self.local_status(account).await
+        })
+    }
+    fn logout<'a>(&'a self, account: &'a str) -> ProviderFuture<'a, ()> {
+        Box::pin(async move {
+            let (_lease, _cancel) = self.acquire(account, false)?;
+            self.require_supported().await?;
             let home = environment::account_home(&self.data_root, "openai.codex", account)
                 .map_err(|_| ProviderError::OperationFailed)?;
             let output = self
-                .execute(
-                    &[
-                        "-c",
-                        r#"cli_auth_credentials_store="keyring""#,
-                        "login",
-                        "status",
-                    ],
+                .execute_for(
+                    &["-c", r#"cli_auth_credentials_store="keyring""#, "logout"],
                     &home,
+                    Duration::from_secs(30),
                 )
                 .await?;
-            Ok(status(output.success, &output.stderr))
+            if output.success {
+                Ok(())
+            } else {
+                Err(ProviderError::OperationFailed)
+            }
+        })
+    }
+    fn cancel<'a>(&'a self, account: &'a str) -> ProviderFuture<'a, ()> {
+        Box::pin(async move {
+            let running = self
+                .running
+                .lock()
+                .map_err(|_| ProviderError::OperationFailed)?;
+            let sender = running
+                .get(account)
+                .and_then(Option::as_ref)
+                .ok_or(ProviderError::Unsupported)?;
+            sender
+                .send(true)
+                .map_err(|_| ProviderError::OperationFailed)
         })
     }
 }
@@ -137,7 +357,7 @@ mod tests {
         );
         assert_eq!(
             status(true, b"API key configured - sk-secret"),
-            ConnectionState::Unknown
+            ConnectionState::CredentialsStored
         );
     }
     #[cfg(unix)]
@@ -147,7 +367,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("roomify-codex-{}", uuid::Uuid::new_v4()));
         fs::create_dir(&root)?;
         let script = root.join("test-codex");
-        fs::write(&script,"#!/bin/sh\nprintf '%s' \"$CODEX_HOME\" >&1\nprintf '%s\\n' 'Logged in using ChatGPT' >&2\n")?;
+        fs::write(&script,"#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'codex-cli 0.177.3'; exit 0; fi\nprintf '%s' \"$CODEX_HOME\" >&1\nprintf '%s\\n' 'Logged in using ChatGPT' >&2\n")?;
         fs::set_permissions(&script, fs::Permissions::from_mode(0o700))?;
         let provider = CodexProvider::new(script, root.clone(), None)?;
         let a = uuid::Uuid::new_v4().to_string();
@@ -164,6 +384,133 @@ mod tests {
             .join(b)
             .is_dir());
         assert!(provider.status("../outside").await.is_err());
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn cancellation_releases_the_account_operation() -> anyhow::Result<()> {
+        use std::{fs, os::unix::fs::PermissionsExt};
+        let root = std::env::temp_dir().join(format!("roomify-cancel-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&root)?;
+        let script = root.join("test-codex");
+        fs::write(
+            &script,
+            "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'codex-cli 0.177.3'; exit 0; fi\nprintf '%s' $$ > \"$CODEX_HOME/started\"\nexec /bin/sleep 30\n",
+        )?;
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o700))?;
+        let provider = std::sync::Arc::new(CodexProvider::new(script, root.clone(), None)?);
+        let account = uuid::Uuid::new_v4().to_string();
+        let copy = provider.clone();
+        let account_copy = account.clone();
+        let login = tokio::spawn(async move { copy.login(&account_copy).await });
+        tokio::time::timeout(Duration::from_secs(2), async {
+            loop {
+                if root
+                    .join("providers/openai.codex/accounts")
+                    .join(&account)
+                    .join("started")
+                    .is_file()
+                {
+                    break Ok::<(), ProviderError>(());
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await
+            }
+        })
+        .await??;
+        assert!(matches!(
+            provider.status(&account).await,
+            Err(ProviderError::Busy)
+        ));
+        let pid = fs::read_to_string(
+            root.join("providers/openai.codex/accounts")
+                .join(&account)
+                .join("started"),
+        )?;
+        provider.cancel(&account).await?;
+        assert!(matches!(login.await?, Err(ProviderError::Cancelled)));
+        assert!(!Path::new("/proc").join(pid).exists());
+        assert!(!provider
+            .running
+            .lock()
+            .map_err(|_| ProviderError::OperationFailed)?
+            .contains_key(&account));
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn api_key_is_passed_via_stdin_not_arguments() -> anyhow::Result<()> {
+        use std::{fs, os::unix::fs::PermissionsExt};
+        let root = std::env::temp_dir().join(format!("roomify-key-test-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&root)?;
+        let executable = root.join("test-codex");
+        fs::write(
+            &executable,
+            r##"#!/bin/sh
+if [ "$1" = "--version" ]; then echo 'codex-cli 0.177.3'; exit 0; fi
+if [ "$4" = "--with-api-key" ]; then
+ IFS= read -r key || :
+ [ "$key" = "fixture-secret" ] || exit 1
+ printf '%s' "$*" > "$CODEX_HOME/arguments"
+ exit 0
+fi
+if [ "$4" = "status" ]; then echo 'API key configured - [redacted]' >&2; exit 0; fi
+exit 1
+"##,
+        )?;
+        fs::set_permissions(&executable, fs::Permissions::from_mode(0o700))?;
+        let provider = CodexProvider::new(executable, root.clone(), None)?;
+        let id = uuid::Uuid::new_v4().to_string();
+        assert_eq!(
+            provider.login_with_api_key(&id, b"fixture-secret").await?,
+            ConnectionState::CredentialsStored
+        );
+        let args = fs::read_to_string(
+            root.join("providers/openai.codex/accounts")
+                .join(id)
+                .join("arguments"),
+        )?;
+        assert!(!args.contains("fixture-secret"));
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn two_simulated_logins_and_logout_remain_isolated() -> anyhow::Result<()> {
+        use std::{fs, os::unix::fs::PermissionsExt};
+        let root = std::env::temp_dir().join(format!("roomify-isolation-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&root)?;
+        let executable = root.join("test-codex");
+        fs::write(
+            &executable,
+            r##"#!/bin/sh
+if [ "$1" = "--version" ]; then echo 'codex-cli 0.177.3'; exit 0; fi
+if [ "$3" = "login" ] && [ -z "$4" ]; then : > "$CODEX_HOME/logged-in"; exit 0; fi
+if [ "$3" = "login" ] && [ "$4" = "status" ]; then
+ if [ -f "$CODEX_HOME/logged-in" ]; then echo 'Logged in using ChatGPT' >&2; exit 0; fi
+ echo 'Not logged in' >&2; exit 1
+fi
+if [ "$3" = "logout" ]; then /bin/rm -f "$CODEX_HOME/logged-in"; exit 0; fi
+exit 1
+"##,
+        )?;
+        fs::set_permissions(&executable, fs::Permissions::from_mode(0o700))?;
+        let provider = CodexProvider::new(executable, root.clone(), None)?;
+        let a = uuid::Uuid::new_v4().to_string();
+        let b = uuid::Uuid::new_v4().to_string();
+        let (first, second) = tokio::join!(provider.login(&a), provider.login(&b));
+        assert_eq!(first?, ConnectionState::CredentialsStored);
+        assert_eq!(second?, ConnectionState::CredentialsStored);
+        provider.logout(&a).await?;
+        assert_eq!(
+            provider.status(&a).await?,
+            ConnectionState::AuthenticationRequired
+        );
+        assert_eq!(
+            provider.status(&b).await?,
+            ConnectionState::CredentialsStored
+        );
         fs::remove_dir_all(root)?;
         Ok(())
     }

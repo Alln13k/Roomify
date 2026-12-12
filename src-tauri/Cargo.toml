@@ -16,6 +16,8 @@ uuid = { version = "1", features = ["v4", "serde"] }
 
 [target.'cfg(windows)'.dependencies]
 reqwest = { version = "0.13", default-features = false, features = ["json"] }
+keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
+zeroize = "1"
 tauri = { version = "2", features = [] }
 tauri-plugin-updater = "2"
 window-vibrancy = "0.6"
