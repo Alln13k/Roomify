@@ -34,15 +34,9 @@ export function Updates({ settings }: { settings: boolean }) {
     } catch (error) {
       const reason = String(error);
       setMessage(
-        /could not fetch a valid release JSON|endpoint did not respond/i.test(
-          reason,
-        )
-          ? none
-          : /sending request|network|timeout|connect|dns|timed out/i.test(
-                reason,
-              )
-            ? network
-            : "Impossible de lire les informations de mise à jour.",
+        /sending request|network|timeout|connect|dns|timed out/i.test(reason)
+          ? network
+          : "Impossible de vérifier les mises à jour. Le serveur ou sa réponse est indisponible.",
       );
     } finally {
       active.current = false;

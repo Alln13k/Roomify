@@ -26,7 +26,7 @@ it("vérifie au lancement puis après six heures et distingue le réseau", async
     render(<Updates settings />);
   });
   expect(screen.getByRole("status").textContent).toContain(
-    "Aucune mise à jour disponible",
+    "Impossible de vérifier les mises à jour",
   );
   await act(() => vi.advanceTimersByTimeAsync(21600000));
   expect(screen.getByRole("status").textContent).toContain(
@@ -62,4 +62,11 @@ it("attend le consentement, refuse une signature invalide et permet une nouvelle
     fireEvent.click(screen.getByText("Réessayer"));
   });
   expect(install).toHaveBeenCalledWith({ restartAfterInstall: true });
+});
+it("affiche l’absence de mise à jour seulement quand le plugin ne renvoie aucune version", async () => {
+  vi.mocked(check).mockResolvedValue(null);
+  render(<Updates settings />);
+  expect((await screen.findByRole("status")).textContent).toBe(
+    "Aucune mise à jour disponible",
+  );
 });
