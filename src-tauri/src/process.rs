@@ -1,0 +1,129 @@
+//! Exécute des opérations bornées sans interpréteur de commandes.
+use std::{path::Path, process::Stdio, time::Duration};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    process::Command,
+};
+
+#[derive(Debug, thiserror::Error)]
+pub enum ProcessError {
+    #[error("Impossible de démarrer l'outil")]
+    Start,
+    #[error("L'outil n'a pas répondu à temps")]
+    Timeout,
+    #[error("La sortie de l'outil dépasse la limite")]
+    OutputLimit,
+    #[error("La communication avec l'outil a échoué")]
+    Io,
+}
+#[derive(Debug)]
+pub struct ProcessOutput {
+    pub success: bool,
+    pub stdout: Vec<u8>,
+    pub stderr: Vec<u8>,
+}
+const OUTPUT_LIMIT: u64 = 64 * 1024;
+async fn bounded<R: tokio::io::AsyncRead + Unpin>(reader: R) -> Result<Vec<u8>, ProcessError> {
+    let mut buffer = Vec::new();
+    reader
+        .take(OUTPUT_LIMIT + 1)
+        .read_to_end(&mut buffer)
+        .await
+        .map_err(|_| ProcessError::Io)?;
+    if buffer.len() as u64 > OUTPUT_LIMIT {
+        return Err(ProcessError::OutputLimit);
+    }
+    Ok(buffer)
+}
+/// Ne journalise pas les arguments, l'entrée ou les sorties qui peuvent contenir des secrets.
+pub async fn run(
+    executable: &Path,
+    args: &[&str],
+    env: &[(&str, &std::ffi::OsStr)],
+    input: Option<&[u8]>,
+    timeout: Duration,
+) -> Result<ProcessOutput, ProcessError> {
+    let mut command = Command::new(executable);
+    command
+        .args(args)
+        .env_clear()
+        .envs(env.iter().copied())
+        .stdin(if input.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    #[cfg(windows)]
+    command.creation_flags(0x08000000);
+    let mut child = command.spawn().map_err(|_| ProcessError::Start)?;
+    let stdout = child.stdout.take().ok_or(ProcessError::Io)?;
+    let stderr = child.stderr.take().ok_or(ProcessError::Io)?;
+    let mut stdin = child.stdin.take();
+    let operation = async {
+        let write = async {
+            if let (Some(pipe), Some(bytes)) = (stdin.as_mut(), input) {
+                pipe.write_all(bytes).await.map_err(|_| ProcessError::Io)?;
+                pipe.shutdown().await.map_err(|_| ProcessError::Io)?;
+            }
+            Ok::<_, ProcessError>(())
+        };
+        let (output, errors, _, status) =
+            tokio::try_join!(bounded(stdout), bounded(stderr), write, async {
+                child.wait().await.map_err(|_| ProcessError::Io)
+            })?;
+        Ok(ProcessOutput {
+            success: status.success(),
+            stdout: output,
+            stderr: errors,
+        })
+    };
+    tokio::time::timeout(timeout, operation)
+        .await
+        .map_err(|_| ProcessError::Timeout)?
+}
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    #[tokio::test]
+    async fn terminates_after_timeout() {
+        let result = run(
+            Path::new("/bin/sleep"),
+            &["10"],
+            &[],
+            None,
+            Duration::from_millis(50),
+        )
+        .await;
+        assert!(matches!(result, Err(ProcessError::Timeout)));
+    }
+    #[tokio::test]
+    async fn limits_output() {
+        let result = run(
+            Path::new("/usr/bin/yes"),
+            &[],
+            &[],
+            None,
+            Duration::from_secs(2),
+        )
+        .await;
+        assert!(matches!(result, Err(ProcessError::OutputLimit)));
+    }
+    #[tokio::test]
+    async fn supplies_only_explicit_environment() {
+        let output = run(
+            Path::new("/usr/bin/env"),
+            &[],
+            &[("ROOMIFY_ACCOUNT", std::ffi::OsStr::new("account-a"))],
+            None,
+            Duration::from_secs(2),
+        )
+        .await
+        .expect("process executes");
+        assert!(output.success);
+        assert_eq!(output.stdout, b"ROOMIFY_ACCOUNT=account-a\n");
+        assert!(output.stderr.is_empty());
+    }
+}
