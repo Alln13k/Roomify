@@ -1,3 +1,27 @@
+import { Inspector } from "./Inspector";
+import { Crystal } from "./Art";
+import { sound } from "./sound";
+import { localDate } from "./display";
+import { Clip } from "./ui";
+import { create } from "zustand";
+import {
+  ArrowDown,
+  ArrowUp,
+  PanelRight,
+  Paperclip,
+  FolderPlus,
+  Square,
+  ShieldAlert,
+  Copy,
+  Bot,
+  UserRound,
+} from "lucide-react";
+import type { ReactNode } from "react";
+export const useMode = create(() => ({
+  write: localStorage.getItem("roomify.write") === "yes",
+  id: "",
+  model: "",
+}));
 import { useMetadata } from "./features/accounts/metadata";
 import { displayPath, failure } from "./display";
 import { useTranslation } from "react-i18next";
@@ -7,7 +31,7 @@ import Markdown from "react-markdown";
 import gfm from "remark-gfm";
 import { Button, Modal } from "./ui";
 
-type Message = { role: string; body: string };
+type Message = { role: string; body: string; created?: string };
 type Frame = {
   model?: string;
   action?: string;
@@ -50,34 +74,39 @@ function Code({ source, language }: { source: string; language: string }) {
     };
   }, [source, language]);
   return (
-    <div>
-      <Button
-        onClick={() =>
-          void navigator.clipboard
-            .writeText(source)
-            .then(() => copy(true))
-            .catch(() => copy(false))
-        }
-      >
-        {copied ? "Copié" : "Copier"}
-      </Button>
+    <section className="code">
+      <div className="row">
+        <small className="grow">{language || "Texte"}</small>
+        <Button
+          onClick={() =>
+            void navigator.clipboard
+              .writeText(source)
+              .then(() => copy(true))
+              .catch(() => copy(false))
+          }
+        >
+          <Copy />
+          {copied ? "Copié" : "Copier"}
+        </Button>
+      </div>
       <pre>
         <code>
-          {lines
-            ? lines.map((l, i) => (
-                <span key={i}>
-                  {l.map((t, j) => (
-                    <span style={{ color: t.color }} key={j}>
-                      {t.content}
-                    </span>
-                  ))}
-                  {"\n"}
+          {(
+            lines ??
+            source.split("\n").map((content) => [{ content, color: undefined }])
+          ).map((line, i) => (
+            <span className="line" key={i}>
+              {line.map((token, j) => (
+                <span key={j} style={{ color: token.color }}>
+                  {token.content}
                 </span>
-              ))
-            : source}
+              ))}
+              {"\n"}
+            </span>
+          ))}
         </code>
       </pre>
-    </div>
+    </section>
   );
 }
 export function Answer({ body }: { body: string }) {
@@ -111,7 +140,9 @@ function readable(v: unknown): string {
       .filter(([, x]) => x != null)
       .map(([k, x]) => k + " · " + readable(x))
       .join("\n");
-  return displayPath(String(v));
+  return displayPath(String(v))
+    .replaceAll("\\\\?\\UNC\\", "\\\\")
+    .replaceAll("\\\\?\\", "");
 }
 export function ApprovalDetail({ frame }: { frame: Frame }) {
   const info = frame.info ?? {};
@@ -123,45 +154,46 @@ export function ApprovalDetail({ frame }: { frame: Frame }) {
     changements: "Modifications de fichiers",
     permissions: "Permissions demandées",
   };
+  const rename =
+    typeof info.commande === "string" && /\bRename-Item\b/i.test(info.commande);
   return (
     <>
-      <p>
-        {frame.action?.includes("commandExecution")
-          ? "Codex demande d’exécuter une commande."
-          : frame.action?.includes("fileChange")
-            ? "Codex demande de modifier des fichiers."
-            : "Codex demande des permissions pour ce tour."}
-      </p>
+      <h3 className="row">
+        <ShieldAlert />
+        {rename
+          ? "Codex veut renommer un élément"
+          : frame.action?.includes("commandExecution")
+            ? "Exécuter une commande"
+            : frame.action?.includes("fileChange")
+              ? "Modifier des fichiers"
+              : "Étendre les permissions du tour"}
+      </h3>
       {Object.entries(info)
-        .filter(([, v]) => v !== null && v !== undefined)
+        .filter(([, v]) => v != null)
         .map(([k, v]) => (
-          <div key={k}>
+          <section key={k}>
             <strong>{labels[k] ?? k}</strong>
-            <pre>
-              {typeof v === "string"
-                ? k === "commande"
-                  ? v
-                  : displayPath(v)
-                : readable(v)}
-            </pre>
-          </div>
+            <pre>{readable(v)}</pre>
+          </section>
         ))}
+      <div role="note">
+        {frame.sandbox === "workspace-write"
+          ? "Écriture dans le projet"
+          : "Lecture seule"}{" "}
+        · Roomify ne garantit pas que la commande reste dans le bac à sable. Une
+        autorisation peut permettre une écriture hors de ses restrictions.
+      </div>
       <p>
-        Politique transmise {frame.policy} · Mode transmis {frame.sandbox}. Ces
-        valeurs ne prouvent pas le backend Windows actif.
-      </p>
-      <p role="note">
-        Roomify ne peut pas garantir que cette commande reste dans le bac à
-        sable de lecture seule.
-      </p>
-      <p>
-        Autoriser concerne cette demande uniquement, sans accord pour toute la
-        session. Refuser rejette cette demande. Les permissions éventuellement
-        accordées sont limitées au tour.
+        Refuser bloque cette demande. Accepter autorise cette action une seule
+        fois. Une extension de permissions dure jusqu’à la fin du tour.
       </p>
       <details>
         <summary>Détails techniques</summary>
-        <pre>{frame.detail}</pre>
+        <pre>
+          {frame.policy} · {frame.sandbox}
+          {"\n"}
+          {frame.detail}
+        </pre>
       </details>
     </>
   );
@@ -176,28 +208,30 @@ export function ContextSettings() {
       .catch(() => fail("Paramètres de contexte indisponibles."));
   }, []);
   return (
-    <section>
-      <h2>Contexte joint</h2>
-      <p>
-        Le seuil s’applique au contexte joint. Estimation approximative de
-        quatre octets par jeton.
-      </p>
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void invoke("workspace", { action: { kind: "saveLimits", limits } })
+          .then(() => {
+            sound("succès");
+            fail("Seuil enregistré.");
+          })
+          .catch((e) => fail(failure(e).message));
+      }}
+    >
+      <small>
+        Contexte joint · estimation approximative à quatre octets par jeton.
+      </small>
       {limits && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void invoke("workspace", { action: { kind: "saveLimits", limits } })
-              .then(() => fail("Paramètres enregistrés."))
-              .catch((e) => fail(failure(e).message));
-          }}
-        >
+        <>
           <label>
             Confirmer au-delà de cette estimation de jetons
             <input
+              required
               type="number"
               min={1}
               max={524288}
-              required
               value={limits.confirmTokens}
               onChange={(e) =>
                 set({ ...limits, confirmTokens: Number(e.target.value) })
@@ -205,19 +239,16 @@ export function ContextSettings() {
             />
           </label>
           <Button type="submit">Enregistrer le seuil</Button>
-        </form>
+        </>
       )}
-      {error && <p role="status">{error}</p>}
-    </section>
+      {error && <p>{error}</p>}
+    </form>
   );
 }
 export function Protection() {
-  const [write, set] = useState(
-    localStorage.getItem("roomify.write") === "yes",
-  );
+  const write = useMode((s) => s.write);
   return (
-    <>
-      <h2 className="section">Autorisations Codex</h2>
+    <section>
       <label>
         <input
           type="checkbox"
@@ -227,18 +258,17 @@ export function Protection() {
               "roomify.write",
               e.target.checked ? "yes" : "no",
             );
-            set(e.target.checked);
+            useMode.setState({ write: e.target.checked });
           }}
-        />{" "}
-        Autoriser l’écriture dans le projet
+        />
+        Autoriser l’écriture dans tous les projets
       </label>
       <p>
-        Par défaut, lecture seule. En écriture, Codex peut modifier des fichiers
-        sans demander chaque fois. Les commandes de confiance peuvent aussi
-        s’exécuter sans confirmation. Toute demande supplémentaire sera
-        présentée pour décision.
+        Réglage global immédiat. En écriture, Codex peut modifier des fichiers
+        sans confirmation. Même en lecture seule, certaines commandes de
+        confiance sont automatiques.
       </p>
-    </>
+    </section>
   );
 }
 export function Conversation({
@@ -249,6 +279,9 @@ export function Conversation({
   contextKey,
   ready,
   refresh,
+  attach,
+  details,
+  context,
 }: {
   id: string;
   account?: string;
@@ -257,6 +290,9 @@ export function Conversation({
   ready: boolean;
   contextKey?: string;
   refresh: () => void;
+  attach?: (folder: boolean) => void;
+  details?: ReactNode;
+  context?: ReactNode;
 }) {
   const { t } = useTranslation();
   const models = useMetadata((s) =>
@@ -306,7 +342,34 @@ export function Conversation({
       active = false;
     };
   }, [id, ready, contextKey, revision]);
-  const write = localStorage.getItem("roomify.write") === "yes";
+  const write = useMode((s) => s.write);
+  const [panel, toggle] = useState(
+    () => innerWidth >= 1200 && localStorage.getItem("roomify.open") === "yes",
+  );
+  const [tab, select] = useState(2);
+  const [up, setUp] = useState(false);
+  const scroll = useRef<HTMLDivElement>(null);
+  const current =
+    frame.model || model || "modèle inconnu avant le prochain échange";
+  useEffect(() => {
+    useMode.setState({ id, model: current });
+  }, [id, current]);
+  useEffect(() => {
+    function resize() {
+      if (innerWidth < 1200) toggle(false);
+    }
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  useEffect(() => {
+    const el = scroll.current;
+    if (el && !up) el.scrollTop = el.scrollHeight;
+  }, [answer, pending, history, up]);
+  function show(value: boolean) {
+    toggle(value);
+    localStorage.setItem("roomify.open", value ? "yes" : "no");
+  }
+
   function control(ticket?: string, accept = false) {
     return invoke("control", { id, ticket: ticket ?? null, accept }).catch(() =>
       fail("Action expirée."),
@@ -341,15 +404,25 @@ export function Conversation({
     edit("");
     confirm(false);
     live.current = true;
+    sound("envoi");
+    setUp(false);
     start(sent);
     fail("");
     append("");
     update({});
     const events = new Channel<Frame>();
+    let first = true;
     events.onmessage = (f) => {
-      if (f.delta) append((v) => v + f.delta);
-      else if (f.approval) ask(f);
-      else update((prev) => ({ ...prev, ...f }));
+      if (f.delta) {
+        if (first) {
+          sound("début");
+          first = false;
+        }
+        append((v) => v + f.delta);
+      } else if (f.approval) {
+        sound("autorisation");
+        ask(f);
+      } else update((prev) => ({ ...prev, ...f }));
     };
     try {
       await invoke("ask", {
@@ -362,8 +435,10 @@ export function Conversation({
           consent: confirmed ? preview.digest : null,
         },
       });
+      sound("fin");
       edit("");
     } catch (e) {
+      sound("erreur");
       edit(sent);
       reload((v) => v + 1);
       fail(typeof e === "string" ? e : t("conversation.offline"));
@@ -384,124 +459,199 @@ export function Conversation({
       refresh();
     }
   }
+  const mode = write ? "Écriture" : "Lecture seule";
+  const summary = preview && (
+    <small>
+      {preview.files} fichier{preview.files === 1 ? "" : "s"} · {preview.bytes}{" "}
+      octets · {preview.tokens} jetons (estimation approximative)
+    </small>
+  );
   return (
-    <div className="chat">
-      {history.map((m, i) => (
-        <article key={i}>
-          <strong>{m.role === "user" ? "Vous" : "Codex"}</strong>
-          {m.role === "assistant" ? <Answer body={m.body} /> : <p>{m.body}</p>}
-        </article>
-      ))}
-      {pending && (
-        <>
-          <p>{pending}</p>
-          <p style={{ whiteSpace: "pre-wrap" }}>
-            {answer || t("conversation.wait")}
-          </p>
-        </>
-      )}
-      {frame.output && (
-        <details>
-          <summary>Sortie des commandes · 64 Kio max.</summary>
-          <pre>{frame.output}</pre>
-        </details>
-      )}
-      {frame.diff && (
-        <details open>
-          <summary>Modifications · lecture seule</summary>
-          <pre>
-            {frame.diff.split("\n").map((l, i) => (
-              <div
-                key={i}
-                style={{
-                  background: l.startsWith("+")
-                    ? "#234333"
-                    : l.startsWith("-")
-                      ? "#502b2b"
-                      : "",
-                }}
-              >
-                {l}
-              </div>
-            ))}
-          </pre>
-        </details>
-      )}
-      <p>
-        {account || "Choisissez un compte dans Modifier le projet"} ·{" "}
-        {write ? "Écriture dans le projet" : "Lecture seule"}{" "}
-        {frame.model || model || "modèle inconnu avant le prochain échange"}
-      </p>
-      {ready &&
-        (models?.length || choice ? (
-          <label>
-            Modèle de cette conversation
-            <select
-              disabled={!!pending}
-              value={choice}
-              onChange={(e) => {
-                choose(e.target.value);
-                localStorage.setItem(preference, e.target.value);
-              }}
-            >
-              <option value="">Laisser Codex choisir</option>
-              {unavailable && (
-                <option disabled value={choice}>
-                  Modèle indisponible
-                </option>
-              )}
-              {models?.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <p>
-            Liste des modèles indisponible. Utilisez Vérifier dans Comptes pour
-            actualiser.
-          </p>
-        ))}
-      {!ready && account && (
-        <p>
-          Vérifiez la connexion dans Comptes. Les conversations nécessitent
-          Codex 0.173.0 ou ultérieur.
-        </p>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {preview && (
-        <p>
-          {preview.files} fichiers · {preview.bytes} octets · {preview.tokens}{" "}
-          jetons (estimation approximative)
-        </p>
-      )}
-      {preview && preview.tokens > preview.threshold && (
-        <label>
-          <input
-            type="checkbox"
-            checked={confirmed}
-            onChange={(e) => confirm(e.target.checked)}
+    <div className="stage">
+      <div className="chat">
+        <header className="row">
+          <Clip
+            text={
+              (account || "Choisissez un compte dans Modifier le projet") +
+              " · " +
+              mode +
+              " · " +
+              current
+            }
           />
-          Confirmer l’envoi de ce contexte volumineux
-        </label>
-      )}
-      <textarea
-        disabled={!ready || !!pending}
-        aria-label="Message"
-        value={text}
-        placeholder={t("conversation.message")}
-        onChange={(e) => edit(e.target.value)}
-      />
-      {pending ? (
-        <Button onClick={() => void control()}>{t("conversation.stop")}</Button>
-      ) : (
-        <Button
-          disabled={!ready || unavailable || !text.trim()}
-          onClick={() => void send()}
+          <span className="grow" />
+          <Button
+            aria-pressed={panel}
+            title="Fichiers, commandes et contexte"
+            onClick={() => show(!panel)}
+          >
+            <PanelRight />
+            {frame.diff ? "Diff" : frame.output ? "Sortie" : "Inspecter"}
+          </Button>
+        </header>
+        <div
+          className="messages"
+          ref={scroll}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            setUp(el.scrollHeight - el.scrollTop - el.clientHeight > 50);
+          }}
         >
-          {error ? t("conversation.retry") : t("conversation.send")}
-        </Button>
+          {!history.length && !pending && (
+            <div className="empty">
+              <Bot />
+              <h2>Nouvelle discussion</h2>
+              <p>Décrivez votre demande et joignez les fichiers utiles.</p>
+            </div>
+          )}
+          {history.map((m, i) => (
+            <article key={i} className={m.role}>
+              <h3 className="row">
+                {m.role === "user" ? (
+                  <>
+                    <UserRound />
+                    Vous
+                  </>
+                ) : (
+                  <>
+                    <Bot />
+                    Codex
+                  </>
+                )}
+                <small>{m.created && localDate(m.created)}</small>
+              </h3>
+              {m.role === "assistant" ? (
+                <Answer body={m.body} />
+              ) : (
+                <div className="prose">{m.body}</div>
+              )}
+            </article>
+          ))}
+          {pending && (
+            <>
+              <article className="user prose">{pending}</article>
+              <article className="prose">
+                <div className="row">
+                  <Crystal small />
+                  {t("conversation.wait")}
+                </div>
+                {answer}
+              </article>
+            </>
+          )}
+        </div>
+        {up && (
+          <Button className="bottom glass" onClick={() => setUp(false)}>
+            <ArrowDown />
+            Aller en bas
+          </Button>
+        )}
+        <section className="composer stack">
+          {!ready && (
+            <small>
+              {account
+                ? "Vérifiez le compte et Codex 0.173.0 ou ultérieur."
+                : "Associez un compte au projet."}
+            </small>
+          )}
+          {error && <div role="alert">{error}</div>}
+          {summary}
+          {preview && preview.tokens > preview.threshold && (
+            <label>
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(e) => confirm(e.target.checked)}
+              />
+              Confirmer l’envoi de ce contexte volumineux
+            </label>
+          )}
+          <textarea
+            disabled={!ready || !!pending}
+            aria-label="Message"
+            value={text}
+            placeholder={t("conversation.message")}
+            onKeyDown={(e) => {
+              if (e.ctrlKey && e.key === "Enter") void send();
+            }}
+            onChange={(e) => edit(e.target.value)}
+          />
+          <div className="row">
+            {attach &&
+              [false, true].map((folder) => (
+                <Button
+                  disabled={!!pending}
+                  title={folder ? "Joindre un dossier" : "Joindre un fichier"}
+                  key={String(folder)}
+                  onClick={() => {
+                    select(2);
+                    show(true);
+                    attach(folder);
+                  }}
+                >
+                  {folder ? <FolderPlus /> : <Paperclip />}
+                </Button>
+              ))}
+            {ready &&
+              (models?.length || choice ? (
+                <select
+                  className="model"
+                  title={choice || "Choix de Codex"}
+                  aria-label="Modèle de cette conversation"
+                  disabled={!!pending}
+                  value={choice}
+                  onChange={(e) => {
+                    choose(e.target.value);
+                    localStorage.setItem(preference, e.target.value);
+                  }}
+                >
+                  <option value="">Choix de Codex</option>
+                  {unavailable && (
+                    <option disabled value={choice}>
+                      Modèle indisponible
+                    </option>
+                  )}
+                  {models?.map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+              ) : (
+                <small>Catalogue indisponible</small>
+              ))}
+            <small className="grow">{mode}</small>
+            {pending ? (
+              <Button className="danger" onClick={() => void control()}>
+                <Square />
+                {t("conversation.stop")}
+              </Button>
+            ) : (
+              <Button
+                className="primary"
+                disabled={!ready || unavailable || !text.trim()}
+                onClick={() => void send()}
+              >
+                <ArrowUp />
+                {error ? t("conversation.retry") : t("conversation.send")}
+              </Button>
+            )}
+          </div>
+        </section>
+      </div>
+      {panel && (
+        <Inspector
+          tab={tab}
+          select={select}
+          close={() => show(false)}
+          details={details}
+          context={
+            <>
+              {summary}
+              {context}
+            </>
+          }
+          diff={frame.diff}
+          output={frame.output}
+        />
       )}
       {approval && (
         <Modal
@@ -512,17 +662,21 @@ export function Conversation({
           }}
         >
           <ApprovalDetail frame={approval} />
-          {[false, true].map((ok) => (
-            <Button
-              key={String(ok)}
-              onClick={() => {
-                void control(approval.approval, ok);
-                ask(undefined);
-              }}
-            >
-              {ok ? "Autoriser cette demande" : "Refuser cette demande"}
-            </Button>
-          ))}
+          <div className="wrap">
+            {[false, true].map((ok) => (
+              <Button
+                data-initial={!ok ? "" : undefined}
+                className={ok ? "" : "primary"}
+                key={String(ok)}
+                onClick={() => {
+                  void control(approval.approval, ok);
+                  ask(undefined);
+                }}
+              >
+                {ok ? "Accepter une fois" : "Refuser cette demande"}
+              </Button>
+            ))}
+          </div>
         </Modal>
       )}
     </div>

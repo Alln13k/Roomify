@@ -13,6 +13,6 @@ La [roadmap](ROADMAP.md) fixe les versions et l’état des jalons.
 
 Les jalons 3 à 6 suivent le [contrat des fournisseurs](providers.md). La connexion officielle par compte est prioritaire. Les clés personnelles sont facultatives. Roomify ne lit jamais les jetons internes.
 
-Au jalon 7, définir ensemble la direction artistique à partir des références fournies. Créer de nouveaux tokens, composants et maquettes pour tous les écrans. Reconstruire chaque écran en conservant la logique métier et les données. Faire valider les captures de chaque écran principal avant publication.
+Au jalon 5, appliquer la direction verre fumé sur graphite. Créer de nouveaux tokens, composants et maquettes pour tous les écrans. Reconstruire chaque écran en conservant la logique métier et les données. Contrôler les captures automatisées avant pré-release.
 
 Au jalon 8, mesurer démarrage, mémoire et fluidité sous Windows, tester le clavier et la réduction des animations, puis valider la 3D, les thèmes et les langues.

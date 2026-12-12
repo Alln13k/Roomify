@@ -1,8 +1,10 @@
+import { displayPath } from "../../display";
+import { Crystal } from "../../Art";
 import { Manager } from "./Manager";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Users, Terminal } from "lucide-react";
-import { Button, Modal, Panel } from "../../ui";
+import { Button, Modal } from "../../ui";
 import { accountService, type ProviderDescriptor } from "./service";
 import { useAccounts } from "./store";
 
@@ -77,37 +79,41 @@ export function AccountsPage() {
     void refresh();
   }, [refresh]);
   return (
-    <div className="accounts-page">
-      <div className="accounts-header">
-        <div>
+    <div className="page stack accounts">
+      <header className="row">
+        <div className="grow">
           <h1>{t("accounts.title")}</h1>
           <p>{t("accounts.description")}</p>
         </div>
-        <Button className="primary account-add" onClick={() => openAssistant()}>
+        <Button className="primary" onClick={() => openAssistant()}>
           <Plus />
           {t("accounts.add")}
         </Button>
-      </div>
+      </header>
       {!accountService.available() && (
         <p role="status">{t("accounts.unavailableBrowser")}</p>
       )}
-      {loading && <p role="status">{t("accounts.loading")}</p>}
+      {loading && (
+        <div className="skeleton" role="status">
+          {t("accounts.loading")}
+        </div>
+      )}
       {error && (
         <div role="alert">
-          <p>{t("accounts.error")}</p>
+          {t("accounts.error")}
           <Button onClick={() => void refresh()}>{t("accounts.retry")}</Button>
         </div>
       )}
-      {!loading && !error && accounts.length === 0 && (
-        <Panel className="account-empty">
-          <Users />
+      {!loading && !error && !accounts.length && (
+        <div className="empty">
+          <Crystal />
           <h2>{t("accounts.empty")}</h2>
           <p>{t("accounts.emptyDescription")}</p>
           <Button onClick={() => openAssistant()}>
-            <Plus />
+            <Users />
             {t("accounts.add")}
           </Button>
-        </Panel>
+        </div>
       )}
       <Manager
         key={visit}
@@ -119,151 +125,165 @@ export function AccountsPage() {
       {detectProvider && (
         <Modal
           title={detectProvider.name}
-          onClose={() => setDetectProvider(null)}
           locked={detecting}
+          onClose={() => setDetectProvider(null)}
         >
           {detecting ? (
-            <p role="status">{t("accounts.detecting")}</p>
-          ) : candidates.length ? (
-            <>
-              <p>{t("accounts.confirmWarning")}</p>
-              <div className="tool-candidates">
-                {candidates.map((item) => (
-                  <label key={item.id}>
-                    <input
-                      type="radio"
-                      name="tool"
-                      value={item.id}
-                      checked={candidate === item.id}
-                      onChange={() => setCandidate(item.id)}
-                    />
-                    <span>{item.path}</span>
-                  </label>
-                ))}
-              </div>
-              <Button
-                className="primary"
-                disabled={!candidate}
-                onClick={() => void approve()}
-              >
-                {t("accounts.confirmTool")}
-              </Button>
-            </>
+            <div className="skeleton">{t("accounts.detecting")}</div>
           ) : (
-            <p>{t("accounts.noTool")}</p>
-          )}
-          {detectProvider.installationUrl && (
-            <div className="account-url">
-              <p>{detectProvider.installationUrl}</p>
-              <Button
-                onClick={() =>
-                  void accountService
-                    .help(detectProvider.id)
-                    .catch(() => setToolError(true))
-                }
-              >
-                {t("accounts.docs")}
-              </Button>
-              {detectProvider.installCommand && (
-                <Button
-                  onClick={() =>
-                    void navigator.clipboard
-                      .writeText(detectProvider.installCommand!)
-                      .catch(() => setToolError(true))
-                  }
-                >
-                  {t("accounts.copyInstall")}
-                </Button>
+            <>
+              {candidates.length ? (
+                <>
+                  <p role="note">{t("accounts.confirmWarning")}</p>
+                  {candidates.map((c) => (
+                    <label key={c.id}>
+                      <input
+                        type="radio"
+                        name="tool"
+                        checked={candidate === c.id}
+                        onChange={() => setCandidate(c.id)}
+                      />
+                      <span>{displayPath(c.path)}</span>
+                    </label>
+                  ))}
+                  <Button
+                    className="primary"
+                    disabled={!candidate}
+                    onClick={() => void approve()}
+                  >
+                    {t("accounts.confirmTool")}
+                  </Button>
+                </>
+              ) : (
+                <p>{t("accounts.noTool")}</p>
               )}
-              <Button
-                disabled={detecting}
-                onClick={() => void detect(detectProvider)}
-              >
+              {detectProvider.installationUrl && (
+                <>
+                  <small>{detectProvider.installationUrl}</small>
+                  <div className="wrap">
+                    <Button
+                      onClick={() =>
+                        void accountService
+                          .help(detectProvider.id)
+                          .catch(() => setToolError(true))
+                      }
+                    >
+                      {t("accounts.docs")}
+                    </Button>
+                    {detectProvider.installCommand && (
+                      <Button
+                        onClick={() =>
+                          void navigator.clipboard
+                            .writeText(detectProvider.installCommand!)
+                            .catch(() => setToolError(true))
+                        }
+                      >
+                        {t("accounts.copyInstall")}
+                      </Button>
+                    )}
+                  </div>
+                </>
+              )}
+              {toolError && <p role="alert">{t("accounts.toolError")}</p>}
+              <Details
+                text={displayPath(
+                  report ||
+                    candidates.find((c) => c.id === candidate)?.path ||
+                    t("accounts.unapproved"),
+                )}
+              />
+              <Button onClick={() => void detect(detectProvider)}>
                 {t("accounts.retry")}
               </Button>
-            </div>
+            </>
           )}
-          {!candidate && candidates.length > 0 && (
-            <p>{t("accounts.unapproved")}</p>
-          )}
-          {toolError && <p role="alert">{report || t("accounts.toolError")}</p>}
-          {!detecting && (
-            <Details
-              text={
-                report ||
-                candidates.find((c) => c.id === candidate)?.path ||
-                t(candidates.length ? "accounts.unapproved" : "accounts.noTool")
-              }
-            />
-          )}
-          <Button disabled={detecting} onClick={() => setDetectProvider(null)}>
-            {t("accounts.cancel")}
-          </Button>
         </Modal>
       )}
       {catalog && !detectProvider && (
-        <Modal title={t("accounts.providers")} onClose={closeAssistant}>
-          <div className="provider-catalog">
-            {loading && <p role="status">{t("accounts.loading")}</p>}
-            {error && (
-              <Button onClick={() => void refresh()}>
-                {t("accounts.retry")}
-              </Button>
-            )}
-            {providers.map((provider) => (
-              <div className="provider-row" key={provider.id}>
-                <Terminal />
-                <div>
-                  <strong>{provider.name}</strong>
-                  <p>{provider.description}</p>
-                  <Button
-                    disabled={
-                      !accounts.some((a) => a.providerId === provider.id)
-                    }
-                    onClick={() => {
-                      setGroup(provider.id);
-                      setVisit((v) => v + 1);
-                      closeAssistant();
-                      document
-                        .querySelector(".accounts-main")
-                        ?.scrollTo?.(0, 0);
-                    }}
-                  >
-                    {t("accounts.count", {
-                      count: accounts.filter(
-                        (a) => a.providerId === provider.id,
-                      ).length,
-                    })}
-                  </Button>
-                  {provider.capabilities.toolDetection && (
-                    <Details text={provider.description} />
+        <Modal
+          className="catalog"
+          title={t("accounts.providers")}
+          onClose={closeAssistant}
+        >
+          <progress max={3} value={1} />
+          <small>1 · Sélectionnez un fournisseur</small>
+          {loading && <p className="skeleton">{t("accounts.loading")}</p>}
+          {error && (
+            <Button onClick={() => void refresh()}>
+              {t("accounts.retry")}
+            </Button>
+          )}
+          {!providers.length && !loading && !error && (
+            <p>{t("accounts.featuresUnavailable")}</p>
+          )}
+          <div className="grid">
+            {providers.map((p) => {
+              const count = accounts.filter(
+                (a) => a.providerId === p.id,
+              ).length;
+              return (
+                <section
+                  className="tile stack"
+                  key={p.id}
+                  onPointerMove={(e) => {
+                    const el = e.currentTarget,
+                      r = el.getBoundingClientRect();
+                    el.style.setProperty(
+                      "--x",
+                      ((e.clientX - r.left) / r.width - 0.5) * 4 + "deg",
+                    );
+                    el.style.setProperty(
+                      "--y",
+                      ((e.clientY - r.top) / r.height - 0.5) * -4 + "deg",
+                    );
+                  }}
+                >
+                  <h3 className="row">
+                    <Terminal />
+                    {p.name}
+                  </h3>
+                  <small>
+                    {p.capabilities.toolDetection && !p.available
+                      ? "Installation ou vérification requise"
+                      : t("accounts." + p.availability, {
+                          defaultValue: t("accounts.unavailable"),
+                        })}
+                  </small>
+                  {p.capabilities.toolDetection ? (
+                    <Details text={displayPath(p.description)} />
+                  ) : (
+                    <p>{p.description}</p>
                   )}
-                </div>
-                {provider.available &&
-                  (provider.capabilities.accountLogin ||
-                    provider.capabilities.apiKey) && (
-                    <Button onClick={() => openAssistant(provider)}>
-                      {t("accounts.choose")}
+                  <div className="wrap">
+                    <Button
+                      disabled={!count}
+                      onClick={() => {
+                        setGroup(p.id);
+                        setVisit((v) => v + 1);
+                        closeAssistant();
+                      }}
+                    >
+                      {t("accounts.count", { count })}
                     </Button>
-                  )}
-                {provider.capabilities.toolDetection && (
-                  <Button
-                    disabled={detecting}
-                    onClick={() => void detect(provider)}
-                  >
-                    {t("accounts.detect")}
-                  </Button>
-                )}
-                <span>
-                  {t(`accounts.${provider.availability}`, {
-                    defaultValue: t("accounts.unavailable"),
-                  })}
-                </span>
-              </div>
-            ))}
-            {providers.length === 0 && !loading && !error && (
-              <p>{t("accounts.featuresUnavailable")}</p>
-            )}
+                    {p.available &&
+                      (p.capabilities.accountLogin ||
+                        p.capabilities.apiKey) && (
+                        <Button
+                          className="primary"
+                          onClick={() => openAssistant(p)}
+                        >
+                          {t("accounts.choose")}
+                        </Button>
+                      )}
+                    {p.capabilities.toolDetection && (
+                      <Button onClick={() => void detect(p)}>
+                        {t("accounts.detect")}
+                      </Button>
+                    )}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         </Modal>
       )}

@@ -1,5 +1,10 @@
 # Journal des changements
 
+## 0.4.0-rc.1 — préparation sur branche
+
+- Refonte graphite des écrans, arborescence, inspecteur, palette et raccourcis. Conversations avec heure locale, diff navigable et sortie copiable.
+- Préférences de mouvement et de son, cristal chargé à la demande. Aucun changement de canal stable, de schéma SQLite ou de politique Codex.
+
 ## 0.3.1-rc.1 — pré-release
 
 - Choix par conversation parmi les modèles renvoyés par Codex. Pourcentage restant par fenêtre officielle à la dernière vérification.

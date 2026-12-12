@@ -1,51 +1,69 @@
-// Courbes fixes. Seul le calque parent est animé.
-export function Art() {
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+const Scene = lazy(() => import("./Scene"));
+class Boundary extends Component<{ children: ReactNode }> {
+  state = { broken: false };
+  static getDerivedStateFromError() {
+    return { broken: true };
+  }
+  render() {
+    return this.state.broken ? null : this.props.children;
+  }
+}
+export function Crystal({ small = false }: { small?: boolean }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [active, set] = useState(false),
+    [slow, stop] = useState(false);
+  useEffect(() => {
+    const el = host.current;
+    if (!el || !window.WebGL2RenderingContext || !window.IntersectionObserver)
+      return;
+    let visible = false;
+    function check() {
+      set(
+        visible &&
+          !document.hidden &&
+          document.hasFocus() &&
+          !el?.closest('[data-still="true"]'),
+      );
+    }
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      check();
+    });
+    io.observe(el);
+    const observer = new MutationObserver(check);
+    observer.observe(el.closest(".app") ?? el, {
+      attributes: true,
+      attributeFilter: ["data-still"],
+    });
+    window.addEventListener("focus", check);
+    window.addEventListener("blur", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      io.disconnect();
+      observer.disconnect();
+      window.removeEventListener("focus", check);
+      window.removeEventListener("blur", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, []);
   return (
-    <svg
-      aria-hidden
-      className="art"
-      viewBox="0 0 1000 340"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <linearGradient id="wave" x1="0" x2="1" y1="0" y2=".25">
-          <stop stopColor="#636363" stopOpacity="0" />
-          <stop offset=".36" stopColor="#8e8e8e" />
-          <stop offset=".56" stopColor="#ffffff" />
-          <stop offset=".76" stopColor="#a4a4a4" />
-          <stop offset=".94" stopColor="#fafafa" />
-          <stop offset="1" stopColor="#999999" />
-        </linearGradient>
-        <filter id="liquid">
-          <feTurbulence
-            baseFrequency=".014"
-            numOctaves="2"
-            seed="3"
-            result="noise"
-          />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="16" />
-        </filter>
-      </defs>
-      {[0, 1, 2].map((n) => (
-        <g
-          key={n}
-          opacity={[0.5, 1, 0.65][n]}
-          transform={
-            ["translate(10 75)", "translate(0 0)", "translate(-50 90)"][n]
-          }
-        >
-          {Array.from({ length: 58 }, (_, i) => (
-            <path
-              key={i}
-              fill="none"
-              stroke="url(#wave)"
-              strokeWidth={i === 0 ? 2 : 1.15}
-              opacity={0.75 - i * 0.012}
-              d={`M155 ${290 + i * 2} C 420 ${350 - i * 3} 470 ${32 + i * 4} 665 ${145 + i * 1.35} S 860 ${226 - i * 3.1} 1100 ${-40 + i * 3}`}
-            />
-          ))}
-        </g>
-      ))}
-    </svg>
+    <div ref={host} className={"crystal " + (small ? "tiny" : "")} aria-hidden>
+      {active && !slow && (
+        <Boundary>
+          <Suspense fallback={null}>
+            <Scene stop={() => stop(true)} />
+          </Suspense>
+        </Boundary>
+      )}
+    </div>
   );
 }

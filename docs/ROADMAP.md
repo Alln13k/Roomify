@@ -5,10 +5,10 @@
 | 1     | 0.1.0         | Fondations, CI et installateur Windows publiés.                                                                                                                                                |
 | 2     | 0.1.1         | Corrections et mises à jour ; passage 0.1.0 → 0.1.1 confirmé par l’utilisateur.                                                                                                                |
 | 3     | 0.2.0         | Fournisseurs génériques et Codex, tests automatiques, compilation Windows et test réel de deux comptes avant publication stable. Validé par le test utilisateur sous Windows ; stable publiée. |
-| 4     | 0.3.0         | Projets et conversations Codex. Jalon validé par Allan sur Windows avec la rc.3. Stable v0.3.0 publiée le 12 décembre 2026.                                                                    |
-| 5     | 0.4.0         | Changement de compte, détection de limites et Claude Code.                                                                                                                                     |
-| 6     | 0.5.0         | Gemini, Cursor et fournisseur personnalisé, selon possibilités officielles.                                                                                                                    |
-| 7     | 0.6.0         | Refonte de tous les écrans depuis zéro avec validation des captures et références utilisateur.                                                                                                 |
-| 8     | 0.7.0         | Finitions, 3D, performance, accessibilité, thèmes et langues.                                                                                                                                  |
+| 4     | 0.3.0         | Projets et conversations. Stable publiée. Tests complets de la stable et du correctif 0.3.1-rc.1 encore attendus.                                                                              |
+| 5     | 0.4.0         | Refonte graphite, composants, écrans, animations, 3D et sons. En cours sur feat/jalon-5-refonte.                                                                                               |
+| 6     | 0.5.0         | Reprise explicite entre comptes, limites officielles et Claude Code.                                                                                                                           |
+| 7     | 0.6.0         | Gemini, Cursor et fournisseur personnalisé, selon mécanismes officiels et isolation.                                                                                                           |
+| 8     | 0.7.0         | Accessibilité, thèmes, langues, performances, robustesse et documentation.                                                                                                                     |
 
-Cette idée reste non définie, hors feuille de route. Critères détaillés dans [jalons.md](jalons.md) et [spécifications du jalon 3](specifications/jalon-3.md). Ne pas démarrer un jalon ultérieur sans instruction utilisateur.
+Une branche par jalon, intégration par avance rapide après CI Windows réussie et pré-release signée sans manifeste avant le jalon suivant. Aucune nouvelle stable autorisée.

@@ -1,7 +1,17 @@
+import { useInspection } from "./store";
+import { localDate } from "../../display";
+import { sound } from "../../sound";
+import {
+  Terminal,
+  MoreHorizontal,
+  CheckCircle,
+  RefreshCw,
+  Info,
+} from "lucide-react";
 import { useMetadata, remaining } from "./metadata";
 import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Modal, Panel } from "../../ui";
+import { Button, Modal, Clip } from "../../ui";
 import {
   accountService as api,
   type ProviderDescriptor,
@@ -98,8 +108,10 @@ export function Manager({
     setBusy(id);
     try {
       await operation();
+      sound("succès");
       close();
     } catch (e) {
+      sound("erreur");
       const code = (e as { code?: string })?.code;
       setFailure(
         code &&
@@ -141,58 +153,110 @@ export function Manager({
       }
     }
   }
+  const focus = useInspection((s) => s.id);
+  const picked = accounts.find((a) => a.id === focus);
+  const inspect = (id: string) => {
+    sound("compte");
+    useInspection.setState({ id });
+  };
+  const date = (s: string | null) => (s ? localDate(s) : label("never"));
   const alert = failure && <p role="alert">{label(failure)}</p>;
   return (
     <>
       {!current && alert}
       {accounts.length > 0 && (
-        <div className="account-actions account-filters">
-          <input
-            type="search"
-            aria-label={label("search")}
-            placeholder={label("search")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <select
-            aria-label={label("providers")}
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="">{label("providers")}</option>
-            {providers.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label={label("states")}
-            value={state}
-            onChange={(e) => setState(e.target.value)}
-          >
-            <option value="">{label("states")}</option>
+        <>
+          <div className="filters">
+            <input
+              type="search"
+              aria-label={label("search")}
+              placeholder={label("search")}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
             {[
-              "active",
-              "disabled",
-              "connected",
-              "credentialsStored",
-              "authenticationRequired",
-              "unknown",
-              "disconnected",
-              "pending",
-              "cleanup_required",
-              "toolMissing",
-            ]
-              .filter(Boolean)
-              .map((v) => (
-                <option key={v} value={v}>
-                  {v === "active" ? "Activé" : label(v)}
-                </option>
-              ))}
-          </select>
+              {
+                title: "providers",
+                value: filter,
+                change: setFilter,
+                items: providers.map((p) => [p.id, p.name]),
+              },
+              {
+                title: "states",
+                value: state,
+                change: setState,
+                items: [
+                  "active",
+                  "disabled",
+                  "connected",
+                  "credentialsStored",
+                  "authenticationRequired",
+                  "unknown",
+                  "disconnected",
+                  "pending",
+                  "cleanup_required",
+                  "toolMissing",
+                ].map((v) => [v, v === "active" ? "Activé" : label(v)]),
+              },
+            ].map((f) => (
+              <select
+                key={f.title}
+                aria-label={label(f.title)}
+                value={f.value}
+                onChange={(e) => f.change(e.target.value)}
+              >
+                <option value="">{label(f.title)}</option>
+                {f.items.map(([id, text]) => (
+                  <option key={id} value={id}>
+                    {text}
+                  </option>
+                ))}
+              </select>
+            ))}
+          </div>
           {!accounts.some(match) && <p>{label("noMatch")}</p>}
-        </div>
+        </>
+      )}
+      {picked && (
+        <Modal
+          className="drawer"
+          title={picked.displayName}
+          onClose={() => useInspection.setState({ id: "" })}
+        >
+          <strong>
+            {providers.find((p) => p.id === picked.providerId)?.name} ·{" "}
+            {label(
+              picked.authMethod === "account" ? "accountMethod" : "apiMethod",
+            )}
+          </strong>
+          <p>
+            {label("quota")} ·{" "}
+            {remaining(
+              badge(picked) === "connected" ? metadata[picked.id] : undefined,
+            )}
+          </p>
+          <p>
+            {label("created")} {date(picked.createdAt)}
+          </p>
+          <p>
+            {label("checked")} · {date(picked.lastCheckedAt)}
+          </p>
+          <p>
+            {label("used")} · {date(picked.lastUsedAt)}
+          </p>
+          <details>
+            <summary>Détails techniques</summary>
+            <code>{picked.id}</code>
+            {Object.entries(
+              providers.find((p) => p.id === picked.providerId)?.capabilities ??
+                {},
+            ).map(([k, v]) => (
+              <p key={k}>
+                {label(k)} · {v ? "Oui" : "Non"}
+              </p>
+            ))}
+          </details>
+        </Modal>
       )}
       {Array.from(new Set(accounts.map((a) => a.providerId))).map((id) => {
         const group = accounts.filter((a) => a.providerId === id);
@@ -200,7 +264,7 @@ export function Manager({
         if (!group.some(match)) return null;
         return (
           <section key={id} aria-label={source?.name ?? id}>
-            <div className="account-group">
+            <div className="group row">
               <h2>{source?.name ?? id}</h2>
               <Button
                 disabled={!!busy}
@@ -227,115 +291,129 @@ export function Manager({
                 return api.reorder(ids);
               }
               return (
-                <Panel key={a.id} className="account-row">
+                <div key={a.id} className="account">
+                  <Button
+                    title={label("details")}
+                    disabled={!!busy}
+                    onClick={() => inspect(a.id)}
+                  >
+                    <Terminal />
+                    <Clip text={a.displayName} />
+                  </Button>
                   <div>
-                    <strong>{a.displayName}</strong> ·{" "}
-                    {provider?.name ?? a.providerId} ·{" "}
-                    {label(
-                      a.authMethod === "account"
-                        ? "accountMethod"
-                        : "apiMethod",
-                    )}
-                    <p role="status">
+                    <div className="row" role="status" key={badge(a)}>
+                      {badge(a) === "connected" ? (
+                        <CheckCircle className="ok" />
+                      ) : (
+                        <Info />
+                      )}
                       {label(checking[a.id] ? "checking" : badge(a))}
-                    </p>
-                    <details>
-                      <summary>{label("details")}</summary>
-                      <p>
-                        {label("created")} {a.createdAt} · {label("checked")}{" "}
-                        {a.lastCheckedAt ?? label("never")} · {label("used")}{" "}
-                        {a.lastUsedAt ?? label("never")}
-                      </p>
-                      <p>
-                        {a.id} · {label("quota")} à la dernière vérification ·{" "}
-                        {remaining(
-                          badge(a) === "connected" ? metadata[a.id] : undefined,
-                        )}
-                      </p>
-                      {provider &&
-                        Object.entries(provider.capabilities)
-                          .filter(([k]) => k !== "quota")
-                          .map(([k, v]) => (
-                            <span key={k}>
-                              {label(k)} {v ? "✓" : label("unavailable")} ·{" "}
-                            </span>
-                          ))}
-                    </details>
-                    <fieldset
-                      disabled={!!busy || checking[a.id]}
-                      className="account-actions"
-                    >
-                      {usable && a.enabled && (
-                        <>
-                          {provider.capabilities.status && (
-                            <Button
-                              onClick={() =>
-                                void run(a.id, async () => {
+                    </div>
+                    <small>{date(a.lastCheckedAt)}</small>
+                  </div>
+                  <Clip
+                    text={remaining(
+                      badge(a) === "connected" ? metadata[a.id] : undefined,
+                    )}
+                  />
+                  <fieldset className="row" disabled={!!busy || checking[a.id]}>
+                    {usable && a.enabled && (
+                      <>
+                        {provider.capabilities.status && (
+                          <Button
+                            onClick={() =>
+                              void run(a.id, async () => {
+                                useAccounts.setState((s) => ({
+                                  checking: { ...s.checking, [a.id]: true },
+                                }));
+                                try {
+                                  status(a.id, await api.check(a.id));
+                                } catch (e) {
+                                  status(a.id, "unknown");
+                                  throw e;
+                                } finally {
                                   useAccounts.setState((s) => ({
-                                    checking: { ...s.checking, [a.id]: true },
+                                    checking: {
+                                      ...s.checking,
+                                      [a.id]: false,
+                                    },
                                   }));
-                                  try {
-                                    status(a.id, await api.check(a.id));
-                                  } catch (e) {
-                                    status(a.id, "unknown");
-                                    throw e;
-                                  } finally {
-                                    useAccounts.setState((s) => ({
-                                      checking: {
-                                        ...s.checking,
-                                        [a.id]: false,
-                                      },
-                                    }));
-                                  }
-                                })
-                              }
-                            >
-                              {label("check")}
+                                }
+                              })
+                            }
+                          >
+                            <RefreshCw />
+                            {label("check")}
+                          </Button>
+                        )}
+                        <Button onClick={() => open("login")}>
+                          {label("reconnect")}
+                        </Button>
+                      </>
+                    )}
+                    <details
+                      className="actions"
+                      onToggle={(e) => {
+                        const el = e.currentTarget;
+                        if (el.open) {
+                          el.dataset.above = String(
+                            el.getBoundingClientRect().top > innerHeight / 2,
+                          );
+                          sound("ouvrir");
+                        } else sound("fermer");
+                      }}
+                      onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget))
+                          e.currentTarget.open = false;
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") e.currentTarget.open = false;
+                      }}
+                    >
+                      <summary className="btn" aria-label="Autres actions">
+                        <MoreHorizontal />
+                      </summary>
+                      <div className="stack glass">
+                        {usable &&
+                          a.enabled &&
+                          provider.capabilities.logout &&
+                          !["disconnected", "authenticationRequired"].includes(
+                            badge(a),
+                          ) && (
+                            <Button onClick={() => open("disconnect")}>
+                              {label("disconnect")}
                             </Button>
                           )}
-                          <Button onClick={() => open("login")}>
-                            {label("reconnect")}
-                          </Button>
-                          {provider.capabilities.logout &&
-                            ![
-                              "disconnected",
-                              "authenticationRequired",
-                            ].includes(badge(a)) && (
-                              <Button onClick={() => open("disconnect")}>
-                                {label("disconnect")}
-                              </Button>
-                            )}
-                        </>
-                      )}
-                      <Button onClick={() => open("rename")}>
-                        {label("rename")}
-                      </Button>
-                      <Button
-                        disabled={a.lifecycle === "cleanup_required"}
-                        onClick={() =>
-                          void run(a.id, () => api.enable(a.id, !a.enabled))
-                        }
-                      >
-                        {label(a.enabled ? "disable" : "enable")}
-                      </Button>
-                      <Button
-                        disabled={!i}
-                        onClick={() => void run(a.id, () => move(-1))}
-                      >
-                        {label("moveUp")}
-                      </Button>
-                      <Button
-                        disabled={i === group.length - 1}
-                        onClick={() => void run(a.id, () => move(1))}
-                      >
-                        {label("moveDown")}
-                      </Button>
-                      <Button onClick={() => open("remove")}>
-                        {label("remove")}
-                      </Button>
-                    </fieldset>
-                  </div>
-                </Panel>
+                        <Button onClick={() => open("rename")}>
+                          {label("rename")}
+                        </Button>
+                        <Button
+                          disabled={a.lifecycle === "cleanup_required"}
+                          onClick={() =>
+                            void run(a.id, () => api.enable(a.id, !a.enabled))
+                          }
+                        >
+                          {label(a.enabled ? "disable" : "enable")}
+                        </Button>
+                        <Button
+                          disabled={!i}
+                          onClick={() => void run(a.id, () => move(-1))}
+                        >
+                          {label("moveUp")}
+                        </Button>
+                        <Button
+                          disabled={i === group.length - 1}
+                          onClick={() => void run(a.id, () => move(1))}
+                        >
+                          {label("moveDown")}
+                        </Button>
+                        <Button onClick={() => open("remove")}>
+                          {label("remove")}
+                        </Button>
+                      </div>
+                    </details>
+                  </fieldset>
+                </div>
               );
             })}
           </section>
@@ -347,7 +425,22 @@ export function Manager({
           onClose={close}
           locked={!!busy}
         >
-          <div className="account-form">
+          <div className="stack">
+            {action === "disconnect" && (
+              <p>
+                Déconnecter ce profil de la CLI officielle ? L’historique, les
+                réglages et la clé personnelle Roomify restent sur cet
+                ordinateur.
+              </p>
+            )}
+            {action === "login" && (
+              <>
+                <progress max={3} value={busy ? 3 : 2} />
+                <small>
+                  {busy ? "3 · Connexion" : "2 · Profil et méthode"}
+                </small>
+              </>
+            )}
             {chosen && existing.length > 0 && (
               <p>
                 {t("accounts.another", {
@@ -360,9 +453,9 @@ export function Manager({
                 {label("displayName")}
                 <input
                   disabled={!!busy}
+                  data-initial
                   maxLength={100}
                   value={displayName}
-                  placeholder={chosen?.name}
                   onChange={(e) => setName(e.target.value)}
                 />
               </label>
@@ -398,8 +491,8 @@ export function Manager({
                 {auth === "account" ? (
                   <p>{label("signInInfo")}</p>
                 ) : (
-                  <>
-                    <label>
+                  <div className="row">
+                    <label className="grow">
                       {label("keyLabel")}
                       <input
                         disabled={!!busy}
@@ -415,9 +508,13 @@ export function Manager({
                     >
                       {label(visible ? "hideKey" : "showKey")}
                     </Button>
-                  </>
+                  </div>
                 )}
-                {busy && <p role="status">{label("signingIn")}</p>}
+                {busy && (
+                  <div className="skeleton" role="status">
+                    {label("signingIn")}
+                  </div>
+                )}
               </>
             )}
             {action === "remove" && (
@@ -435,48 +532,54 @@ export function Manager({
               </>
             )}
             {alert}
-            <Button
-              className="primary"
-              disabled={
-                !!busy ||
-                ((action === "rename" || !!chosen) && !displayName.trim())
-              }
-              onClick={() => {
-                if (
-                  action === "login" &&
-                  auth === "api_key" &&
-                  !account &&
-                  !key.current?.value.trim()
-                ) {
-                  setFailure("keyLabel");
-                  return;
-                }
-                void run(account?.id ?? "new", submit);
-              }}
-            >
-              {label(
-                action === "login"
-                  ? "signIn"
-                  : action === "rename"
-                    ? "save"
-                    : action!,
-              )}
-            </Button>
-            {busy && action === "login" && account && auth === "account" ? (
+            <div className="wrap">
               <Button
-                onClick={() =>
-                  void api
-                    .cancel(account.id)
-                    .catch(() => setFailure("operationError"))
+                className={
+                  action === "remove" || action === "disconnect"
+                    ? "danger"
+                    : "primary"
                 }
+                disabled={
+                  !!busy ||
+                  ((action === "rename" || !!chosen) && !displayName.trim())
+                }
+                onClick={() => {
+                  if (
+                    action === "login" &&
+                    auth === "api_key" &&
+                    !account &&
+                    !key.current?.value.trim()
+                  ) {
+                    setFailure("keyLabel");
+                    return;
+                  }
+                  void run(account?.id ?? "new", submit);
+                }}
               >
-                {label("cancelSignIn")}
+                {label(
+                  action === "login"
+                    ? "signIn"
+                    : action === "rename"
+                      ? "save"
+                      : action!,
+                )}
               </Button>
-            ) : (
-              <Button disabled={!!busy} onClick={close}>
-                {label("cancel")}
-              </Button>
-            )}
+              {busy && action === "login" && account && auth === "account" ? (
+                <Button
+                  onClick={() =>
+                    void api
+                      .cancel(account.id)
+                      .catch(() => setFailure("operationError"))
+                  }
+                >
+                  {label("cancelSignIn")}
+                </Button>
+              ) : (
+                <Button disabled={!!busy} onClick={close}>
+                  {label("cancel")}
+                </Button>
+              )}
+            </div>
           </div>
         </Modal>
       )}

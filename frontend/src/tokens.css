@@ -1,18 +1,33 @@
 :root {
   color-scheme: dark;
-  --ink: #fafafa;
-  --muted: #bdbdbd;
-  --accent: #eeeeee;
-  --edge: #ffffff26;
-  --glass: linear-gradient(125deg, #ffffff0d, #eeeeee04), #11111185;
-  --radius: 22px;
-  --control: 12px;
-  --shadow: inset 0 1px #ffffff13, 0 16px 42px #00000029;
-  --blur: 18px;
-  --speed: 220ms;
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --base: #0b0c0f;
+  --rail: #111317;
+  --raised: #191c22;
+  --hover: #252a33;
+  --border: #30343c;
+  --fg: #eef1f6;
+  --muted: #a8b1c0;
+  --accent: #a4d5ff;
+  --selected: #1a3046;
+  --good: #8cdfaf;
+  --warn: #ffd28a;
+  --bad: #ffa49f;
+  --glass: rgba(24, 28, 35, 0.95);
+  --radius: 7px;
+  --large: 14px;
+  --s: 4px;
+  --m: 8px;
+  --l: 16px;
+  --sm: 12px;
+  --body: 13px;
+  --heading: 16px;
+  --title: 22px;
+  --mono: "JetBrains Mono Variable", monospace;
+  --time: 180ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.25, 1);
   font:
-    14px "Inter Variable",
+    var(--body)/1.5 "Inter Variable",
     sans-serif;
-  color: var(--ink);
+  color: var(--fg);
+  background: var(--base);
 }

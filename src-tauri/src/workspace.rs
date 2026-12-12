@@ -424,7 +424,7 @@ pub fn apply(
         }
         History { id } => {
             ensure!(id_ok(&id));
-            return rows(db,"SELECT json_object('role',role,'body',body) FROM messages WHERE conversation=? ORDER BY id",&id);
+            return rows(db,"SELECT json_object('role',role,'body',body,'created',created) FROM messages WHERE conversation=? ORDER BY id",&id);
         }
         Search { query } => {
             ensure!(query.len() <= 160);

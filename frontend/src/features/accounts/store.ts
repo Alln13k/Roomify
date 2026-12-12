@@ -79,3 +79,4 @@ export const useAccounts = create<AccountsState>((set) => ({
     }
   },
 }));
+export const useInspection = create(() => ({ id: "" }));

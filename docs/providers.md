@@ -23,7 +23,7 @@ Une création interrompue laisse un profil pending à reprendre ou supprimer. Le
 
 `Registry::register_metadata` accepte les octets JSON de [cet exemple](provider.example.json), limités à 16 Kio. Schéma 1, identifiant custom.*, icône locale, capacités toutes désactivées. Les champs inconnus, commandes, doublons et capacités actives sont refusés. Aucun chargement automatique de fichiers ni écran d’import dans cette version.
 
-## Déclarer un outil sans recompilation au jalon 6
+## Déclarer un outil sans recompilation au jalon 7
 
 Format proposé pour un fichier JSON dans le répertoire utilisateur de Roomify, sous `providers/`. Exemple fictif à adapter à la documentation de l’outil.
 
@@ -54,8 +54,8 @@ Un fichier qui désigne un exécutable autorise du code local. Afficher le chemi
 ## Ordre de validation
 
 - Jalon 3 — Codex avec compte ChatGPT, registre, catalogue et connexion par compte prioritaire.
-- Jalon 5 — Claude Code avec compte Claude et reprise entre fournisseurs.
-- Jalon 6 — Fournisseur personnalisé, Gemini avec compte Google et Cursor avec compte Cursor, sous réserve de mécanismes officiels compatibles et d’isolation vérifiée sur Windows. Documenter toute limite constatée.
+- Jalon 6 — Claude Code avec compte Claude et reprise entre fournisseurs.
+- Jalon 7 — Fournisseur personnalisé, Gemini avec compte Google et Cursor avec compte Cursor, sous réserve de mécanismes officiels compatibles et d’isolation vérifiée sur Windows. Documenter toute limite constatée.
 
 Phase A de 0.3.0 — projects contient le chemin canonique, les dates, le compte par défaut et les instructions. conversations conserve des références relatives, messages le texte local. Le retrait cascade uniquement dans SQLite. Le sélecteur Windows est appelé côté Rust. Les liens, jonctions, racines protégées et traversées sont refusés. Contexte limité à 32 fichiers UTF-8 et 64 Kio. Les filtres de secrets usuels ne peuvent reconnaître toute chaîne confidentielle. Ne joindre que des données destinées au fournisseur.
 

@@ -141,3 +141,19 @@ fn upgrade_rc2_model() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn reopen_031_profiles_projects_history() -> Result<()> {
+    let mut db = Connection::open_in_memory()?;
+    for sql in &MIGRATIONS[..5] {
+        db.execute_batch(sql)?;
+    }
+    db.execute_batch("PRAGMA user_version=5;
+ INSERT INTO accounts(id,provider_id,display_name,auth_method,position) VALUES('a','openai.codex','A','account',0);
+ INSERT INTO projects(id,name,folder,account) VALUES('p','Projet','x','a');
+ INSERT INTO conversations(id,project,title,owner,model,context) VALUES('c','p','C','a','test','[\"doc.txt\"]');
+ INSERT INTO messages(conversation,role,body) VALUES('c','user','témoin');")?;
+    migrate(&mut db)?;
+    assert_eq!(db.query_row("SELECT display_name||name||title||model||context||body FROM messages m JOIN conversations c ON m.conversation=c.id JOIN projects p ON c.project=p.id JOIN accounts a ON c.owner=a.id AND p.account=a.id WHERE m.created IS NOT NULL",[],|r|r.get::<_,String>(0))?,"AProjetCtest[\"doc.txt\"]témoin");
+    Ok(())
+}

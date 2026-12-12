@@ -1,6 +1,6 @@
 # Architecture
 
-Tauri 2 héberge une interface React/TypeScript/Vite sur WebView2 et un cœur Rust ciblant Windows x64. `frontend/src/App.tsx` organise la navigation ; `features/accounts` regroupe catalogue, gestionnaire, service Tauri et état Zustand ; `ui.tsx`, `global.css` et `i18n.ts` portent l’interface et les libellés. Motion anime l’interface. Three.js est prévu pour les finitions, pas présenté comme fonction actuelle.
+Tauri 2 héberge une interface React/TypeScript/Vite sur WebView2 et un cœur Rust ciblant Windows x64. `frontend/src/App.tsx` organise la navigation ; `features/accounts` regroupe catalogue, gestionnaire, service Tauri et état Zustand ; `ui.tsx`, `global.css` et `i18n.ts` portent l’interface et les libellés. Motion anime l’interface. Art.tsx charge Scene.tsx (Three.js et react-three-fiber) à la demande. Inspector.tsx présente les sorties. sound.ts gère la synthèse Web Audio.
 
 `src-tauri/src/main.rs` configure les commandes et le plugin de mise à jour. `commands.rs` orchestre les opérations ; `accounts.rs` et `database.rs` gèrent métadonnées et migrations SQLite ; `environment.rs` construit les dossiers isolés ; `process.rs` supervise les enfants directs ; `secrets.rs` utilise le trousseau Windows. `providers/` contient le registre, le trait générique et l’adaptateur Codex. Voir [providers.md](providers.md).
 

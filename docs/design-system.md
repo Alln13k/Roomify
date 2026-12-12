@@ -1,0 +1,15 @@
+# Interface graphite
+
+Les valeurs communes de couleur, contraste, corps, espacements, rayons et temps sont dans frontend/src/tokens.css. Le fond est #0b0c0f, le rail #111317, les contrôles #191c22. Accent glacier pour le choix et l’action principale. Les états ont aussi du texte ou des signes. Boutons de 32 px, 28 dans la barre d’état. Les variantes dépendent de .btn, .primary et .danger. Clip tronque avec titre complet. Toast annonce un état. Modal utilise dialog.showModal pour la modalité et le focus, avec data-initial pour le refus. Le verre est limité aux surfaces flottantes. Graphite.test.tsx vérifie le gris secondaire sur la composition la plus claire du fond et du reflet du verre, pas le rendu de chaque pixel.
+
+Inter Variable et JetBrains Mono Variable sont chargées depuis les paquets Fontsource locaux, sous SIL OFL 1.1. Voir [Inter](licenses/Inter.txt) et [JetBrains Mono](licenses/JetBrainsMono.txt). Icônes Lucide. Pas de chargement distant de ressources graphiques. Markdown sans HTML, images ou navigation externe. Shiki et la scène Three.js sont fractionnés à la compilation.
+
+La fenêtre démarre à 1280 × 800, minimum 960 × 600. Grille à rail de 244 ou 60 px. L’inspecteur mémorise sa largeur de 256 à 640 px, plafonnée à 42 % de l’espace central. Repli sous 1200 px, réouverture manuelle possible. Les messages, le rail, les sorties et les réglages défilent séparément. Ctrl+K recherche les commandes par sous-séquence. Ctrl+/ affiche les raccourcis. Ctrl+Entrée envoie le message. Les flèches sur la séparation règlent la largeur.
+
+Entrées de 180 ms, pression de 140 ms, parallaxe et inclinaison de 180 à 240 ms, uniquement opacité et transformation. Réduction système prioritaire. Automatique utilise les processeurs logiques annoncés par la WebView, minimale à deux ou moins, élevée à huit ou plus, équilibrée sinon. Ce choix n’est pas une mesure du GPU. Le cristal utilise react-three-fiber, une matière transmissive, une résolution limitée à 1,5 et un repli statique. La scène est démontée hors champ ou sans focus. Après vingt images de chauffe, plus de 2,5 s pour soixante images entraîne le repli. Cible 60 images par seconde non mesurée sous Windows.
+
+Le mélangeur Web Audio est ouvert après interaction. Notes sinusoïdales filtrées, attaque de 9 ms puis décroissance, durée totale de 42 à 321 ms. Volume maître initial 26 %, multiplié par le volume de la catégorie. Intervalle de 200 ms pour une même signature, 75 ms entre sons d’interface. Fenêtre masquée, seules les alertes sont admises. Aucun fichier audio.
+
+## Contrôle visuel
+
+Après npm run build, lancer npx vite preview --host 127.0.0.1. Avec Chromium Playwright installé ou CHROMIUM pointant vers l’exécutable, lancer node scripts/visual.mjs. CAPTURES choisit le dossier de sortie. Données exclusivement simulées dans le navigateur de test, tailles logiques et facteurs de pixels de Chromium. Le script compare les largeurs et les rectangles des enfants des principaux conteneurs. Il ne valide ni le DPI de Windows ni toutes les combinaisons possibles.

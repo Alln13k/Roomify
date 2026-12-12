@@ -1,3 +1,28 @@
+import { useInspection } from "./features/accounts/store";
+import { Crystal } from "./Art";
+import { Clip } from "./ui";
+import { Protection, useMode } from "./Conversation";
+import {
+  Folder,
+  FolderPlus,
+  FolderOpen,
+  Pin,
+  Plus,
+  Search,
+  MessageSquare,
+  Settings,
+  Trash,
+  UserPlus,
+  Command,
+  ArrowDownAZ,
+  Pencil,
+} from "lucide-react";
+import { sound } from "./sound";
+export function fuzzy(text: string, q: string) {
+  let i = 0;
+  for (const c of text.toLowerCase()) if (c === q.toLowerCase()[i]) i++;
+  return i === q.length;
+}
 import { displayPath, localDate, failure } from "./display";
 import { Conversation } from "./Conversation";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -27,13 +52,28 @@ type Chat = {
 type Data = { projects: Project[]; chats: Chat[]; selected?: string };
 export const workspace = <T,>(kind: string, args: object = {}) =>
   invoke<T>("workspace", { action: { kind, ...args } });
-export function useProjects(navigate: (page: "settings" | "chat") => void) {
+export function useProjects(
+  navigate: (page: "settings" | "chat" | "accounts" | "about") => void,
+  expand = () => {},
+) {
   const { t } = useTranslation();
   const { accounts, statuses, providers } = useAccounts();
   const [data, setData] = useState<Data>({ projects: [], chats: [] });
   const [pid, setPid] = useState("");
   const [cid, setCid] = useState("");
-  const [modal, show] = useState("");
+  const [modal, open] = useState("");
+  const [proposed, propose] = useState("");
+  const [pattern, setPattern] = useState("");
+  function show(title: string) {
+    setPattern("");
+    propose("");
+    fail("");
+    open(title);
+  }
+  const model = useMode((s) => (s.id === cid ? s.model : "")) || chatModel();
+  function chatModel() {
+    return data.chats.find((c) => c.id === cid)?.model || "Modèle à déterminer";
+  }
   const [error, fail] = useState("");
   const [detail, details] = useState("");
   const [actionError, actionFail] = useState("");
@@ -70,6 +110,12 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
       const next = await workspace<Data | null>(kind, args);
       if (!next) return;
       setData(next);
+      if (
+        kind === "edit" &&
+        next.projects.find((p) => p.id === pid)?.account !== project?.account
+      )
+        sound("compte");
+      else if (kind !== "open") sound("succès");
       if (kind === "create" || kind === "open") {
         setPid(next.selected!);
         setCid("");
@@ -77,15 +123,23 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
         setFilter("");
         navigate("chat");
       }
+      if (kind === "forget") {
+        setPid("");
+        setCid("");
+      }
+      if (kind === "delete") setCid("");
       if (kind === "new") {
+        navigate("chat");
         setCid(next.selected!);
         search("");
       }
       show("");
     } catch (e) {
+      sound("erreur");
       const f = failure(e);
       details(f.code);
-      if (modal) fail(f.message);
+      if (modal && modal !== "Commandes" && modal !== "Raccourcis")
+        fail(f.message);
       else actionFail(f.message);
     } finally {
       wait(false);
@@ -110,6 +164,11 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
       active = false;
     };
   }, [query, data, t]);
+  const add = () => {
+    useAccounts.getState().openAssistant();
+    navigate("accounts");
+  };
+  const help = () => show("Raccourcis");
   const commands = [
     ["k", "Commandes", () => show("Commandes")],
     ["o", "Ouvrir un dossier", () => void run("create")],
@@ -127,6 +186,7 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
       () => {
         show("");
         navigate("chat");
+        expand();
         requestAnimationFrame(() => find.current?.focus());
       },
     ],
@@ -139,7 +199,41 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
         navigate("settings");
       },
     ],
+    ["/", "Raccourcis", help],
+    ["1", "Comptes", () => navigate("accounts")],
+    ["2", "Ajouter un compte", add],
+    ["3", "À propos et mises à jour", () => navigate("about")],
+    ["e", "Modifier le projet", () => show("Modifier le projet")],
+    ["r", "Renommer", () => show("Renommer")],
+    [
+      "i",
+      chat?.pinned ? "Désépingler" : "Épingler",
+      () => void run("pin", { id: cid }),
+    ],
+    [
+      "j",
+      "Joindre un fichier",
+      () => void run("attach", { id: cid, folder: false }),
+    ],
+    [
+      "d",
+      "Joindre un dossier",
+      () => void run("attach", { id: cid, folder: true }),
+    ],
+    [
+      "Backspace",
+      "Supprimer la conversation",
+      () => show("Supprimer la conversation"),
+    ],
+    ["Delete", "Retirer le projet", () => show("Retirer le projet")],
   ] as const;
+  function disabled(k: string) {
+    return (
+      (["n", "e", "Delete"].includes(k) && !project) ||
+      (["i", "r", "j", "d", "Backspace"].includes(k) && !chat)
+    );
+  }
+
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
@@ -149,10 +243,18 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
         document.querySelector("dialog[open]")
       )
         return;
-      const item = commands.find((c) => c[0] === e.key.toLowerCase());
+      if (
+        (e.key === "Delete" || e.key === "Backspace") &&
+        e.target instanceof HTMLElement &&
+        e.target.closest("input,textarea")
+      )
+        return;
+      const item = commands.find(
+        (c) => c[0].toLowerCase() === e.key.toLowerCase(),
+      );
       if (item) {
         e.preventDefault();
-        if (item[0] !== "n" || project) item[2]();
+        if (!disabled(item[0])) item[2]();
       }
     }
     window.addEventListener("keydown", key);
@@ -161,23 +263,63 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
   const projects = (
     <>
       <input
-        ref={project ? undefined : find}
         type="search"
+        ref={project ? undefined : find}
+        placeholder="Rechercher un projet"
         aria-label="Rechercher un projet"
-        placeholder="Projets récents"
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       />
       {data.projects
-        .filter((p) => p.name.toLowerCase().includes(filter.toLowerCase()))
+        .filter((p) => fuzzy(p.name, filter))
         .map((p) => (
-          <Button
-            key={p.id}
-            title={displayPath(p.folder)}
-            onClick={() => void run("open", { id: p.id })}
-          >
-            {p.name}
-          </Button>
+          <div key={p.id} className="branch">
+            <Button
+              title={displayPath(p.folder)}
+              disabled={busy}
+              aria-expanded={p === project}
+              onClick={() => void run("open", { id: p.id })}
+            >
+              {p === project ? <FolderOpen /> : <Folder />}
+              <Clip text={p.name} />
+            </Button>
+            {p === project && modal !== "Changer de projet" && (
+              <div className="tree stack">
+                <div className="row">
+                  <input
+                    type="search"
+                    aria-label="Historique"
+                    placeholder="Titre ou message"
+                    value={query}
+                    ref={find}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                  <Button
+                    aria-label="Tri alphabétique"
+                    title="Tri alphabétique"
+                    aria-pressed={alpha}
+                    onClick={() => sort(!alpha)}
+                  >
+                    <ArrowDownAZ />
+                  </Button>
+                </div>
+                {chats.map((c) => (
+                  <Button
+                    key={c.id}
+                    aria-pressed={chat === c}
+                    onClick={() => {
+                      navigate("chat");
+                      setCid(c.id);
+                    }}
+                  >
+                    {c.pinned ? <Pin /> : <MessageSquare />}
+                    <Clip text={c.title} />
+                  </Button>
+                ))}
+                {!chats.length && <small>Aucune conversation</small>}
+              </div>
+            )}
+          </div>
         ))}
     </>
   );
@@ -198,14 +340,36 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
     edit = modal === "Modifier le projet",
     rename = modal === "Renommer";
   const sidebar = (
-    <div className="projects">
-      <Button onClick={() => show("Commandes")}>Ctrl+K · Commandes</Button>
-      <Button disabled={busy} onClick={() => void run("create")}>
-        + {t("projects.open")}
-      </Button>
-      {projects}
-      {busy && <small role="status">Chargement…</small>}
-
+    <>
+      <div className="tools stack">
+        <Button onClick={() => show("Commandes")} title="Commandes · Ctrl+K">
+          <Command />
+          <span className="grow">Commandes</span>
+          <kbd>Ctrl K</kbd>
+        </Button>
+        <Button
+          disabled={busy}
+          title="Nouveau projet"
+          onClick={() => void run("create")}
+        >
+          <FolderPlus />
+          <span>Nouveau projet</span>
+        </Button>
+        <Button
+          className="primary"
+          title="Nouvelle conversation"
+          disabled={!project || busy}
+          onClick={commands[2][2]}
+        >
+          <Plus />
+          <span>Nouvelle conversation</span>
+        </Button>
+      </div>
+      <div className="treeScroll">
+        <h3>Projets récents</h3>
+        {projects}
+        {busy && <div className="skeleton">Chargement…</div>}
+      </div>
       {modal && (
         <Modal
           title={modal}
@@ -215,21 +379,45 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
             fail("");
           }}
         >
-          {modal === "Commandes" ? (
-            commands.slice(1).map(([key, title, act]) => (
-              <Button
-                key={key}
-                disabled={key === "n" && !project}
-                onClick={act}
-              >
-                {title} · Ctrl+{key.toUpperCase()}
-              </Button>
-            ))
+          {modal === "Commandes" || modal === "Raccourcis" ? (
+            <>
+              {modal === "Commandes" && (
+                <label className="row">
+                  <Search />
+                  <input
+                    data-initial
+                    aria-label="Commande"
+                    value={pattern}
+                    onChange={(e) => setPattern(e.target.value)}
+                  />
+                </label>
+              )}
+              {commands
+                .filter(([, title]) => fuzzy(title, pattern))
+                .map(([k, title, fn]) => (
+                  <Button
+                    key={k}
+                    disabled={disabled(k)}
+                    onClick={() => {
+                      show("");
+                      fn();
+                    }}
+                  >
+                    <span className="grow">{title}</span>
+                    <kbd>Ctrl + {k.toUpperCase()}</kbd>
+                  </Button>
+                ))}
+              {modal === "Raccourcis" && (
+                <p>
+                  Ctrl + Entrée pour envoyer. Échap pour fermer un dialogue.
+                </p>
+              )}
+            </>
           ) : modal === "Changer de projet" ? (
             projects
           ) : (
             <form
-              className="account-form"
+              className="stack"
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
@@ -285,7 +473,7 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
                     Compte par défaut
                     <select
                       name="account"
-                      defaultValue={project?.account ?? ""}
+                      defaultValue={proposed || project?.account || ""}
                     >
                       <option value="">Aucun</option>
                       {accounts
@@ -307,132 +495,156 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
                   </p>
                 </>
               )}
-              <button type="submit" className="button primary" disabled={busy}>
+              <button
+                type="submit"
+                className={forget || remove ? "btn danger" : "btn primary"}
+                disabled={busy}
+              >
                 {remove || forget ? "Confirmer" : "Enregistrer"}
               </button>
             </form>
           )}
+          {edit && <Protection />}
           {alert}
         </Modal>
       )}
-    </div>
+    </>
   );
   const body = (
-    <div className="projects work">
+    <div className="desk">
       {actionError && (
         <div role="alert">
           {actionError}
           {technical}
+          <Button onClick={() => actionFail("")}>Fermer</Button>
         </div>
       )}
-      {!project ? (
-        <>
-          <h2>{t("projects.empty")}</h2>
-          <p>
-            Choisissez un dossier local avec Ctrl+O ou ouvrez un projet récent.
-          </p>
-        </>
-      ) : (
-        <>
-          <h2>{project.name}</h2>
-          <small>
-            {displayPath(project.folder)} · Créé le {localDate(project.created)}{" "}
-            · Ouvert le {localDate(project.opened)}
-          </small>
-          <div>
-            <Button onClick={() => show("Modifier le projet")}>
+      {project && (
+        <header className="thread">
+          <div className="row">
+            <FolderOpen />
+            <Clip text={project.name} />
+            <Button
+              title="Modifier le projet"
+              onClick={() => show("Modifier le projet")}
+            >
+              <Settings />
               Modifier le projet
             </Button>
-            <Button onClick={() => show("Retirer le projet")}>
-              Retirer le projet
+            <Button
+              title="Retirer le projet"
+              aria-label="Retirer le projet"
+              onClick={() => show("Retirer le projet")}
+            >
+              <Trash />
             </Button>
-          </div>
-          <div>
-            <Button onClick={() => show("Nouvelle conversation")}>
-              + Nouvelle conversation
-            </Button>
-            <input
-              type="search"
-              ref={find}
-              aria-label="Historique"
-              placeholder="Titre ou message"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            <Button onClick={() => sort(!alpha)}>
-              {alpha ? "A → Z" : "Récentes"}
-            </Button>
-          </div>
-          <div className="threads">
-            {chats.map((c) => (
-              <Button
-                aria-pressed={c.id === cid}
-                key={c.id}
-                onClick={() => setCid(c.id)}
-              >
-                {c.pinned ? "★ " : ""}
-                {c.title}
-              </Button>
-            ))}
-            {!chats.length && <p>Aucune conversation</p>}
           </div>
           {chat && (
-            <>
-              <h3>{chat.title}</h3>
-              <div>
-                <Button onClick={() => show("Renommer")}>Renommer</Button>
-                <Button onClick={() => void run("pin", { id: cid })}>
-                  {chat.pinned ? "Désépingler" : "Épingler"}
-                </Button>
-                <Button onClick={() => show("Supprimer la conversation")}>
-                  Supprimer
-                </Button>
-              </div>
-              <details>
-                <summary>
-                  Contexte à envoyer · {chat.context.length} fichiers
-                </summary>
-                <p>
-                  {project.instructions || "Aucune instruction"} · Fichiers
-                  texte uniquement. Le contenu courant des fichiers listés sera
-                  joint.
-                </p>
-                {[false, true].map((folder) => (
-                  <Button
-                    key={String(folder)}
-                    onClick={() => void run("attach", { id: cid, folder })}
-                  >
-                    {folder ? "+ Dossier" : "+ Fichier"}
-                  </Button>
-                ))}
-                {chat.context.map((name) => (
-                  <Button
-                    key={name}
-                    onClick={() => void run("detach", { id: cid, name })}
-                  >
-                    Retirer {name}
-                  </Button>
-                ))}
-              </details>
-              <Conversation
-                key={cid + ":" + owner?.id}
-                id={cid}
-                model={chat.model}
-                contextKey={JSON.stringify(chat.context)}
-                account={owner?.displayName}
-                accountId={owner?.id}
-                ready={ready}
-                refresh={() =>
-                  void workspace<Data>("list")
-                    .then(setData)
-                    .catch(() => actionFail(t("projects.failure")))
-                }
-              />
-            </>
+            <div className="row">
+              <h2 className="grow">
+                <Clip text={chat.title} />
+              </h2>
+              <Button onClick={() => show("Renommer")}>
+                <Pencil />
+                Renommer
+              </Button>
+              <Button
+                title={chat.pinned ? "Désépingler" : "Épingler"}
+                aria-pressed={!!chat.pinned}
+                onClick={() => void run("pin", { id: cid })}
+              >
+                <Pin />
+              </Button>
+              <Button
+                title="Supprimer la conversation"
+                onClick={() => show("Supprimer la conversation")}
+              >
+                <Trash />
+              </Button>
+            </div>
           )}
-        </>
+        </header>
+      )}
+      {!project || !chat ? (
+        <div className="empty">
+          <Crystal />
+          <h1>
+            {project ? "Commencer une conversation" : t("projects.empty")}
+          </h1>
+          <p>
+            {project
+              ? displayPath(project.folder)
+              : "Ouvrez un dossier local et associez-lui un compte dans les réglages du projet."}
+          </p>
+          <div className="wrap">
+            {!accounts.length && (
+              <Button onClick={add}>
+                <UserPlus />
+                Ajouter un compte
+              </Button>
+            )}
+            <Button
+              className="primary"
+              onClick={project ? commands[2][2] : commands[1][2]}
+            >
+              {project ? <Plus /> : <FolderOpen />}
+              {project ? "Nouvelle conversation" : t("projects.open")}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Conversation
+          key={cid + ":" + owner?.id}
+          id={cid}
+          model={chat.model}
+          account={owner?.displayName}
+          accountId={owner?.id}
+          ready={ready}
+          contextKey={JSON.stringify(chat.context)}
+          attach={(folder) => void run("attach", { id: cid, folder })}
+          context={
+            <>
+              <p>{project.instructions || "Aucune instruction"}</p>
+              <small>Les fichiers sont relus à chaque envoi.</small>
+              {chat.context.map((name) => (
+                <Button
+                  key={name}
+                  onClick={() => void run("detach", { id: cid, name })}
+                >
+                  <Trash />
+                  <Clip text={name} />
+                </Button>
+              ))}
+            </>
+          }
+          details={
+            <>
+              <p>{displayPath(project.folder)}</p>
+              <p>Créé le {localDate(project.created)}</p>
+              <p>Ouvert le {localDate(project.opened)}</p>
+            </>
+          }
+          refresh={() =>
+            void workspace<Data>("list")
+              .then(setData)
+              .catch(() => actionFail(t("projects.failure")))
+          }
+        />
       )}
     </div>
   );
-  return { sidebar, body };
+  return {
+    sidebar,
+    body,
+    owner,
+    model,
+    help,
+    canPick: !!project,
+    pick: (id: string) => {
+      navigate("chat");
+      show("Modifier le projet");
+      propose(id);
+    },
+    inspect: (id: string) => useInspection.setState({ id }),
+  };
 }

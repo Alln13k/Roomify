@@ -1,3 +1,6 @@
+import { createPortal } from "react-dom";
+import { sound } from "./sound";
+import { Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { check, type Update } from "@tauri-apps/plugin-updater";
@@ -30,6 +33,7 @@ export function Updates({ settings }: { settings: boolean }) {
       const result = await check({ timeout: 15000 });
       pending.current = result;
       setUpdate(result);
+      if (result) sound("miseÀJour");
       if (!result) setMessage(none);
     } catch (error) {
       void error;
@@ -113,43 +117,56 @@ export function Updates({ settings }: { settings: boolean }) {
       setPhase("idle");
     }
   }
+  const [host, place] = useState<Element | null>(null);
+  useEffect(() => {
+    const node = document.querySelector("#update-host");
+    if (node !== host) place(node);
+  });
+  const controls = (
+    <div className="stack">
+      <Button disabled={busy} onClick={lookup}>
+        <Download />
+        {phase === "checking"
+          ? "Recherche en cours…"
+          : message && message !== none
+            ? "Réessayer"
+            : "Rechercher des mises à jour"}
+      </Button>
+      {message && !update && <Toast>{message}</Toast>}
+    </div>
+  );
   return (
     <>
-      {settings && (
-        <div>
-          <Button className="primary" disabled={busy} onClick={lookup}>
-            {phase === "checking"
-              ? "Recherche en cours…"
-              : "Rechercher des mises à jour"}
-          </Button>
-          {message && !update && <Toast>{message}</Toast>}
-        </div>
-      )}
+      {settings && (host ? createPortal(controls, host) : controls)}
       {update && (
         <Modal
-          title={"Nouvelle version disponible · " + update.version}
-          onClose={dismiss}
+          title={"Installer Roomify " + update.version + " ?"}
           locked={busy}
+          onClose={dismiss}
         >
-          <p>{update.body}</p>
+          <h3>Notes de version</h3>
+          <div className="prose">{update.body}</div>
           {phase === "download" && (
-            <progress aria-label="Téléchargement" max={100} value={percent} />
+            <progress aria-label="Téléchargement" value={percent} max={100} />
           )}
           {message && <Toast>{message}</Toast>}
-          <Button disabled={busy} onClick={dismiss}>
-            Plus tard
-          </Button>
-          <Button className="primary" disabled={busy} onClick={install}>
-            {phase === "download"
-              ? percent === undefined
-                ? "Téléchargement…"
-                : percent + " %"
-              : phase === "install"
-                ? "Installation…"
-                : message
-                  ? "Réessayer"
-                  : "Mettre à jour"}
-          </Button>
+          <div className="wrap">
+            <Button disabled={busy} onClick={dismiss}>
+              Plus tard
+            </Button>
+            <Button disabled={busy} className="primary" onClick={install}>
+              <Download />
+              {phase === "download"
+                ? percent === undefined
+                  ? "Téléchargement…"
+                  : percent + " %"
+                : phase === "install"
+                  ? "Installation…"
+                  : message
+                    ? "Réessayer"
+                    : "Mettre à jour"}
+            </Button>
+          </div>
         </Modal>
       )}
     </>

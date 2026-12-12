@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Roomify",
-  "version": "0.3.1-rc.1",
+  "version": "0.4.0-rc.1",
   "identifier": "com.alln13k.roomify",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -14,10 +14,10 @@
       {
         "label": "main",
         "title": "Roomify",
-        "width": 1220,
+        "width": 1280,
         "height": 800,
-        "minWidth": 840,
-        "minHeight": 590,
+        "minWidth": 960,
+        "minHeight": 600,
         "decorations": false,
         "transparent": true
       }

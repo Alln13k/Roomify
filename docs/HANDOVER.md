@@ -1,10 +1,20 @@
+# Jalon 5 en cours
+
+Départ sur main 41209d9. GitHub désigne v0.3.0 comme stable et v0.3.1-rc.1 comme pré-release. Aucun essai complet confirmé pour ces deux installations. Les observations sur rc.3 concernent uniquement cette candidate. Nouvelle feuille de route prioritaire, aucune publication stable autorisée.
+
+## Développement de 0.4.0-rc.1
+
+Interface graphite, comptes, conversation, panneau redimensionnable, palette, préférences, son et scène différée sur feat/jalon-5-refonte. Schéma SQLite 5 inchangé. Premiers contrôles Linux réussis avec 52 tests Rust et 30 frontend. Refaire les contrôles sur le commit final, vérifier CI Windows, puis intégrer par avance rapide seulement si tout est vert. Aucune publication de ce jalon à ce stade. [Guide visuel](design-system.md) et [essais Windows](test-0.4.0.md).
+
+## Archives
+
 # Correctif 0.3.1-rc.1 publié en pré-release le 13 décembre 2026
 
 Hors jalon 5. Sélection par conversation via model/list, affichage des fenêtres de quota à la dernière vérification, retrait des réglages de volume. 51 tests Rust Linux et 25 frontend réussis. CLI officielles Linux 0.173.0 et 0.177.4 sondées sans compte. Voir [protocole](providers.md) et [validation Windows restante](test-0.3.1.md). [CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49038000166) réussie sur 397f2d5 avec 43 tests Rust et 25 frontend. [Compilation signée](https://github.com/Alln13k/Roomify/actions/runs/49037999910) et [pré-release](https://github.com/Alln13k/Roomify/releases/tag/v0.3.1-rc.1) vérifiées. Installateur et signature publics uniquement. Signature valide et manifeste stable toujours en 0.3.0. Aucun test utilisateur de ce correctif confirmé.
 
 # Jalon 4 validé — v0.3.0 stable publiée
 
-Allan a confirmé le 12 décembre 2026 le succès du test réel de la rc.3 sous Windows et autorisé la publication stable. La validation est globale. Les exemples de scénarios ne constituent pas une liste de résultats individuels. Le passage par l’updater de 0.2.0 à 0.3.0 reste à tester sur son PC. Attendre une nouvelle consigne pour le jalon 5.
+Allan a confirmé le 12 décembre 2026 le succès du test réel de la rc.3 sous Windows et autorisé la publication stable. La validation est globale. Les exemples de scénarios ne constituent pas une liste de résultats individuels. Le passage par l’updater de 0.2.0 à 0.3.0 reste à tester sur son PC.
 
 [Stable v0.3.0](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0) publiée sur 2a641cb, avec le code de la rc.3. [CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49029043358) réussie avec 39 tests Rust et 22 frontend. [Publication Windows](https://github.com/Alln13k/Roomify/actions/runs/49029754107) réussie. GitHub désigne v0.3.0 comme dernière stable. Les trois fichiers répondent en HTTP 200. Le manifeste latest est identique au manifeste versionné et référence Roomify_0.3.0_x64-setup.exe. Signature Tauri vérifiée avec la clé inchangée de 0.2.0. SHA-256 de l’installateur `8015fb0d9cbc99740f7c1144cd002d9fd9f20965b72101064cadf476cd0f4613`.
 
