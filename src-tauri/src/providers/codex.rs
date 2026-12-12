@@ -140,4 +140,31 @@ mod tests {
             ConnectionState::Unknown
         );
     }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn status_uses_a_generated_account_directory_and_limits_claims() -> anyhow::Result<()> {
+        use std::{fs, os::unix::fs::PermissionsExt};
+        let root = std::env::temp_dir().join(format!("roomify-codex-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&root)?;
+        let script = root.join("test-codex");
+        fs::write(&script,"#!/bin/sh\nprintf '%s' \"$CODEX_HOME\" >&1\nprintf '%s\\n' 'Logged in using ChatGPT' >&2\n")?;
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o700))?;
+        let provider = CodexProvider::new(script, root.clone(), None)?;
+        let a = uuid::Uuid::new_v4().to_string();
+        let b = uuid::Uuid::new_v4().to_string();
+        let (first, second) = tokio::join!(provider.status(&a), provider.status(&b));
+        assert_eq!(first?, ConnectionState::CredentialsStored);
+        assert_eq!(second?, ConnectionState::CredentialsStored);
+        assert!(root
+            .join("providers/openai.codex/accounts")
+            .join(a)
+            .is_dir());
+        assert!(root
+            .join("providers/openai.codex/accounts")
+            .join(b)
+            .is_dir());
+        assert!(provider.status("../outside").await.is_err());
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
 }

@@ -137,4 +137,32 @@ mod tests {
         assert_eq!(output.stdout, b"ROOMIFY_ACCOUNT=account-a\n");
         assert!(output.stderr.is_empty());
     }
+    #[tokio::test]
+    async fn concurrent_processes_receive_separate_environments() {
+        let env_a = [("ACCOUNT_HOME", std::ffi::OsStr::new("/account/a"))];
+        let env_b = [("ACCOUNT_HOME", std::ffi::OsStr::new("/account/b"))];
+        let first = run(
+            Path::new("/usr/bin/env"),
+            &[],
+            &env_a,
+            None,
+            Duration::from_secs(2),
+        );
+        let second = run(
+            Path::new("/usr/bin/env"),
+            &[],
+            &env_b,
+            None,
+            Duration::from_secs(2),
+        );
+        let (a, b) = tokio::join!(first, second);
+        assert_eq!(
+            a.expect("first process").stdout,
+            b"ACCOUNT_HOME=/account/a\n"
+        );
+        assert_eq!(
+            b.expect("second process").stdout,
+            b"ACCOUNT_HOME=/account/b\n"
+        );
+    }
 }
