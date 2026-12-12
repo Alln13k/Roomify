@@ -13,10 +13,42 @@ use std::{
 
 pub struct CodexProvider {
     executable: PathBuf,
+    fingerprint: [u8; 32],
     data_root: PathBuf,
     system_root: Option<PathBuf>,
     running: Arc<Mutex<HashMap<String, Option<tokio::sync::watch::Sender<bool>>>>>,
     process_limit: tokio::sync::Semaphore,
+}
+fn locked_fingerprint(path: &Path) -> Result<(std::fs::File, [u8; 32]), ProviderError> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        options.share_mode(1);
+    }
+    let mut file = options.open(path).map_err(|_| ProviderError::ToolMissing)?;
+    if !file
+        .metadata()
+        .map_err(|_| ProviderError::OperationFailed)?
+        .is_file()
+    {
+        return Err(ProviderError::OperationFailed);
+    }
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let count = file
+            .read(&mut buffer)
+            .map_err(|_| ProviderError::OperationFailed)?;
+        if count == 0 {
+            break;
+        }
+        hasher.update(&buffer[..count]);
+    }
+    Ok((file, hasher.finalize().into()))
 }
 impl CodexProvider {
     /// `executable` et `data_root` sont résolus par le backend, jamais fournis par la WebView.
@@ -28,13 +60,29 @@ impl CodexProvider {
         if !executable.is_absolute() || !data_root.is_absolute() {
             return Err(ProviderError::OperationFailed);
         }
+        let executable = executable
+            .canonicalize()
+            .map_err(|_| ProviderError::ToolMissing)?;
+        let (_, fingerprint) = locked_fingerprint(&executable)?;
         Ok(Self {
             executable,
+            fingerprint,
             data_root,
             system_root,
             running: Arc::new(Mutex::new(HashMap::new())),
             process_limit: tokio::sync::Semaphore::new(3),
         })
+    }
+    async fn verify_executable(&self) -> Result<std::fs::File, ProviderError> {
+        let path = self.executable.clone();
+        let expected = self.fingerprint;
+        let (file, actual) = tokio::task::spawn_blocking(move || locked_fingerprint(&path))
+            .await
+            .map_err(|_| ProviderError::OperationFailed)??;
+        if actual != expected {
+            return Err(ProviderError::OperationFailed);
+        }
+        Ok(file)
     }
     fn execution_environment(&self, home: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
         let mut env = vec![("CODEX_HOME", home.as_os_str().to_os_string())];
@@ -68,6 +116,7 @@ impl CodexProvider {
             .acquire()
             .await
             .map_err(|_| ProviderError::OperationFailed)?;
+        let _executable_guard = self.verify_executable().await?;
         let values = self.execution_environment(home);
         let env: Vec<_> = values
             .iter()
@@ -87,6 +136,7 @@ impl CodexProvider {
             .acquire()
             .await
             .map_err(|_| ProviderError::OperationFailed)?;
+        let _executable_guard = self.verify_executable().await?;
         let values = self.execution_environment(home);
         let env: Vec<_> = values
             .iter()
@@ -119,6 +169,7 @@ impl CodexProvider {
             result=self.process_limit.acquire()=>result.map_err(|_|ProviderError::OperationFailed)?,
             _=cancel.changed()=>return Err(ProviderError::Cancelled),
         };
+        let _executable_guard = self.verify_executable().await?;
         let values = self.execution_environment(home);
         let env: Vec<_> = values
             .iter()
@@ -311,6 +362,7 @@ impl Provider for CodexProvider {
                 .acquire()
                 .await
                 .map_err(|_| ProviderError::OperationFailed)?;
+            let _executable_guard = self.verify_executable().await?;
             let values = self.execution_environment(&home);
             let env: Vec<_> = values
                 .iter()
@@ -530,6 +582,21 @@ exit 1
             provider.status(&b).await?,
             ConnectionState::CredentialsStored
         );
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn refuses_changed_binary_before_starting_it() -> anyhow::Result<()> {
+        use std::{fs, os::unix::fs::PermissionsExt};
+        let root = std::env::temp_dir().join(format!("roomify-binary-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&root)?;
+        let executable = root.join("test-codex");
+        fs::write(&executable, "#!/bin/sh\necho 'codex-cli 0.177.3'\n")?;
+        fs::set_permissions(&executable, fs::Permissions::from_mode(0o700))?;
+        let provider = CodexProvider::new(executable.clone(), root.clone(), None)?;
+        fs::write(&executable, "#!/bin/sh\ntouch should-not-run\n")?;
+        assert!(provider.detect().await.is_err());
         fs::remove_dir_all(root)?;
         Ok(())
     }
