@@ -42,11 +42,13 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg1NzE5OTU2MDUzMUU5MDcKUldRSDZURUZWcGx4aFpmMWhlazdJOFdIK1lGTHBWN1lmVHhxTkxyR2ljRGNFeFB6RDV6MFZURTEK",
       "endpoints": [
         "https://github.com/Alln13k/Roomify/releases/latest/download/latest.json"
       ],
-      "windows": { "installMode": "passive" }
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }
