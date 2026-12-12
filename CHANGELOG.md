@@ -1,10 +1,14 @@
 # Journal des changements
 
-## 0.3.0-rc.3 — pré-release publiée le 12 décembre 2026
+## 0.3.0 — stable
+
+- Jalon 4 validé par Allan sur Windows avec la rc.3. Projets, historique SQLite, contexte et conversations Codex avec streaming, Markdown, approbations et arrêt. Code applicatif identique à la rc.3.
+
+### 0.3.0-rc.3 — pré-release publiée le 12 décembre 2026
 
 - Filtre stable pendant les vérifications, contrôles au lancement, erreurs précises, contexte configurable avec confirmation côté Rust, demandes lisibles, modèle mémorisé et version exacte.
 
-## 0.3.0 — en test
+### Pré-releases précédentes
 
 - rc.2 — client Codex app-server, flux, reprise, arrêt, approbations, Markdown et code, diff et sorties. Test utilisateur requis.
 - rc.1 — projets et historique SQLite, instructions, références de contexte et palette Ctrl+K. Envoi désactivé.
