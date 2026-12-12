@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 0.3.0-rc.3 — pré-release
+## 0.3.0-rc.3 — pré-release publiée le 12 décembre 2026
 
 - Filtre stable pendant les vérifications, contrôles au lancement, erreurs précises, contexte configurable avec confirmation côté Rust, demandes lisibles, modèle mémorisé et version exacte.
 

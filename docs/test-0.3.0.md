@@ -1,6 +1,6 @@
 # Test Windows rc.3
 
-Installer manuellement la rc.3 sous le même utilisateur après sauvegarde de la base, application fermée. Vérifier le badge, la conservation des données et la vérification des comptes au démarrage. Contrôler le filtre Activé pendant et après vérification. Vérifier les dates locales, les chemins, les erreurs par cause et les limites en modifiant le seuil. Contrôler le modèle après réouverture et la restauration du brouillon après échec.
+Installer manuellement [la rc.3](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0-rc.3) depuis Roomify_0.3.0-rc.3_x64-setup.exe (SHA-256 `cd5e10e005f101374dea46ae63b9a0d4814c98630ebc2a39f07f998499323c53`) sous le même utilisateur après sauvegarde de la base, application fermée. Vérifier le badge, la conservation des données et la vérification des comptes au démarrage. Contrôler le filtre Activé pendant et après vérification. Vérifier les dates locales, les chemins, les erreurs par cause et les limites en modifiant le seuil. Contrôler le modèle après réouverture et la restauration du brouillon après échec.
 
 Allan confirme la conversation, le streaming, Markdown, la copie du code et l’apparition d’une autorisation. Les vérifications restantes ne sont pas réputées validées.
 
