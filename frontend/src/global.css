@@ -447,3 +447,65 @@ dialog button {
 .switch[aria-checked="true"]:after {
   background: #161616;
 }
+aside h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 12px;
+}
+aside small {
+  display: block;
+  padding: 0 6px 24px;
+  border-bottom: 1px solid var(--edge);
+}
+aside > .button,
+.composer button {
+  background: #ffffff12;
+  color: white;
+}
+.workspace {
+  display: flex;
+  flex-direction: column;
+}
+.empty {
+  margin: auto;
+  text-align: center;
+  padding: 24px;
+}
+.empty svg {
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+}
+.empty h2 {
+  margin: 18px auto 10px;
+  font-weight: 550;
+}
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  flex-shrink: 0;
+}
+.composer textarea {
+  border: 0;
+  resize: none;
+  flex: 1;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 8px;
+}
+.composer button:disabled {
+  cursor: not-allowed;
+}
+progress {
+  width: 100%;
+  accent-color: white;
+  margin-top: 18px;
+}
+dialog p {
+  max-height: 42vh;
+  overflow: auto;
+}

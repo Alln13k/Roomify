@@ -1,6 +1,6 @@
 # Roomify
 
-Client Windows 10 récent et Windows 11 x64 pour travailler avec plusieurs comptes d’IA. Le jalon 1 fournit l’interface de base et la chaîne de distribution. La connexion à une IA et les projets restent en développement.
+Client Windows 10 récent et Windows 11 x64 pour travailler avec plusieurs comptes d’IA. Le jalon 2 ajoute les mises à jour intégrées et un espace de conversation pour les brouillons. La connexion à une IA et les projets restent en développement.
 
 ## Installation
 
@@ -33,7 +33,7 @@ cargo test --locked
 
 ## Architecture
 
-- `frontend/src` contient React, Zustand pour les préférences visuelles persistées localement, Motion et les tokens CSS. Thème sombre monochrome et police Inter embarquée. Les thèmes supplémentaires sont prévus ultérieurement. La page À propos donne accès à la vérification manuelle des mises à jour.
+- `frontend/src` contient React, Zustand pour les préférences visuelles persistées localement, Motion et les tokens CSS. Thème sombre monochrome et police Inter embarquée. Les thèmes supplémentaires sont prévus ultérieurement. Paramètres regroupe les préférences et la recherche manuelle de mises à jour.
 - `src-tauri/src` initialise Windows, Mica si disponible et SQLite dans le dossier local de l’application. Les migrations SQL numérotées sont appliquées dans une transaction. Ajouter chaque nouveau fichier à la fin de MIGRATIONS, sans modifier les versions publiées.
 - `src-tauri/capabilities` limite les commandes WebView à la fenêtre locale et à la mise à jour. Le manifeste de production utilise un point d’accès HTTPS fixe.
 - [Ajouter un fournisseur](docs/providers.md) explique le contrat à implémenter, la priorité aux comptes et les limites de la configuration déclarative.

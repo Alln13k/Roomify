@@ -1,4 +1,4 @@
-#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(any(windows, test))]
 mod database;
@@ -28,4 +28,14 @@ fn main() -> anyhow::Result<()> {
 #[cfg(not(windows))]
 fn main() {
     eprintln!("Le client de bureau Roomify cible Windows x64.");
+}
+
+// Les CLI de console doivent démarrer sans créer de fenêtre Windows.
+#[cfg(windows)]
+pub fn background_command(program: &std::path::Path) -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    let mut command = std::process::Command::new(program);
+    command.creation_flags(CREATE_NO_WINDOW);
+    command
 }

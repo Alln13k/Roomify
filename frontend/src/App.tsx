@@ -1,34 +1,27 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { motion, MotionConfig, useReducedMotion } from "motion/react";
+import { MotionConfig, useReducedMotion } from "motion/react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
-  House,
-  SlidersHorizontal,
-  Info,
+  Settings,
+  MessageSquare,
+  Folder,
+  Users,
+  ArrowUp,
   Minus,
   Square,
   X,
-  ArrowUpRight,
   Layers,
   Wind,
-  ChevronRight,
-  Monitor,
-  Palette,
 } from "lucide-react";
 import logo from "../../assets/branding/roomify.svg";
-import { Art } from "./Art";
+
 import { Button, Badge, Menu, Panel, Toast } from "./ui";
-import { UpdateButton } from "./Update";
+import { Updates } from "./Update";
 declare const __VERSION__: string;
 
-const pages = [
-  ["Accueil", House],
-  ["Apparence", Palette],
-  ["À propos", Info],
-] as const;
 const levels = ["Minimale", "Équilibrée", "Élevée"];
 const usePreferences = create(
   persist(
@@ -108,7 +101,8 @@ function Appearance() {
 }
 
 export function App() {
-  const [page, setPage] = useState(0);
+  const [settings, setSettings] = useState(false);
+  const [draft, setDraft] = useState("");
   const { level, reduce } = usePreferences();
   const system = useReducedMotion();
   const [hidden, setHidden] = useState(document.hidden);
@@ -124,86 +118,78 @@ export function App() {
         <TitleBar />
         <div className="layout">
           <aside className="glass">
-            <nav aria-label="Navigation principale">
-              {pages.map(([label, Icon], index) => (
-                <Button
-                  key={label}
-                  aria-current={page === index ? "page" : undefined}
-                  onClick={() => setPage(index)}
-                >
-                  <Icon />
-                  {label}
-                </Button>
-              ))}
-            </nav>
-            <div className="version">
-              <Monitor /> Windows x64 <span>v{__VERSION__}</span>
+            <div>
+              <h3>
+                <Folder /> Projets
+              </h3>
+              <small>Aucun projet</small>
+              <h3>
+                <Users /> Comptes
+              </h3>
+              <small>Aucun compte connecté</small>
             </div>
-          </aside>
-          <main>
-            <motion.div
-              key={page}
-              initial={still ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.26 }}
-            >
-              <header className="heading">
-                <h1>{pages[page][0]}</h1>
-                <Badge>v{__VERSION__}</Badge>
-              </header>
-              {page !== 2 && (
+            <Button onClick={() => setSettings(!settings)}>
+              {settings ? (
                 <>
-                  <Panel className="hero">
-                    <Art />
-                    <div className="copy">
-                      <img src={logo} alt="" />
-                      <h2>
-                        {page === 0
-                          ? "Bienvenue sur Roomify"
-                          : "Votre interface"}
-                      </h2>
-                      <p>
-                        {page === 0
-                          ? "Votre espace de travail pour les assistants IA."
-                          : "Ajustez les reflets et le mouvement à votre écran."}
-                      </p>
-                      {page === 0 && (
-                        <Button className="primary" onClick={() => setPage(2)}>
-                          Découvrir la version <ArrowUpRight />
-                        </Button>
-                      )}
-                    </div>
-                  </Panel>
-                  <h2 className="section">
-                    <SlidersHorizontal /> Préférences visuelles
-                  </h2>
-                  <Appearance />
+                  <MessageSquare />
+                  Conversation
+                </>
+              ) : (
+                <>
+                  <Settings />
+                  Paramètres
                 </>
               )}
-              {page === 2 && (
-                <Panel className="about">
-                  <img src={logo} alt="" />
-                  <h2>Roomify</h2>
-                  <p>Version {__VERSION__} · Alln13k · Licence MIT</p>
-                  <UpdateButton />
-                  <h3>Journal des changements</h3>
+            </Button>
+          </aside>
+          <main className={settings ? "preferences" : "workspace"}>
+            <header className="heading">
+              <h1>{settings ? "Paramètres" : "Conversation"}</h1>
+              <Badge>v{__VERSION__}</Badge>
+            </header>
+            {settings ? (
+              <>
+                <h2 className="section">Apparence</h2>
+                <Appearance />
+                <h2 className="section">Mises à jour</h2>
+                <p>
+                  Roomify recherche les nouvelles versions au lancement et
+                  toutes les six heures.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="empty">
+                  <MessageSquare />
+                  <h2>Nouvelle conversation</h2>
                   <p>
-                    Première version de l’interface Windows. Elle introduit la
-                    barre de titre personnalisée, le verre animé et les
-                    préférences visuelles.
+                    L’envoi sera disponible avec les comptes et les projets.
                   </p>
-                  <p>
-                    Les comptes et les projets arriveront dans les prochaines
-                    versions.
-                  </p>
+                </div>
+                <Panel className="composer">
+                  <textarea
+                    aria-label="Message"
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    placeholder="Écrire un brouillon…"
+                  />
+                  <Button disabled aria-label="Envoyer">
+                    <ArrowUp />
+                  </Button>
                 </Panel>
-              )}
-              {page === 0 && (
-                <Button className="more" onClick={() => setPage(2)}>
-                  À propos et mises à jour <ChevronRight />
-                </Button>
-              )}
-            </motion.div>
+              </>
+            )}
+            <Updates settings={settings} />
+            {settings && (
+              <>
+                <h2 className="section">À propos de Roomify</h2>
+                <p>Version {__VERSION__} · Alln13k · Licence MIT</p>
+                <p>
+                  Cette version ajoute les mises à jour intégrées et un espace
+                  de conversation.
+                </p>
+              </>
+            )}
           </main>
         </div>
       </div>

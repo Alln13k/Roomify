@@ -17,10 +17,12 @@ export function Modal({
   title,
   children,
   onClose,
+  locked = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
+  locked?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -33,11 +35,14 @@ export function Modal({
       className="glass"
       ref={ref}
       aria-labelledby="modal-title"
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!locked) onClose();
+      }}
     >
       <header>
         <h2 id="modal-title">{title}</h2>
-        <Button aria-label="Fermer" onClick={onClose}>
+        <Button disabled={locked} aria-label="Fermer" onClick={onClose}>
           <X />
         </Button>
       </header>

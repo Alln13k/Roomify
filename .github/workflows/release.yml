@@ -30,6 +30,11 @@ jobs:
           $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
           if (!$config.plugins.updater.pubkey -or !$env:TAURI_SIGNING_PRIVATE_KEY -or !$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD) { throw "Clés de mise à jour manquantes" }
           npm run tauri -- build --bundles nsis
+      - name: Check Windows GUI subsystem
+        run: |
+          $binary = [IO.File]::ReadAllBytes((Resolve-Path 'src-tauri/target/release/roomify.exe').Path)
+          $pe = [BitConverter]::ToInt32($binary, 60)
+          if ([BitConverter]::ToUInt16($binary, $pe + 92) -ne 2) { throw "Expected a Windows GUI executable" }
       - name: Publish and verify
         env:
           GH_TOKEN: ${{ github.token }}

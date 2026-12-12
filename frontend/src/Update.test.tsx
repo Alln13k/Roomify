@@ -1,0 +1,65 @@
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  render,
+  screen,
+  fireEvent,
+  act,
+} from "@testing-library/react";
+import { check, type Update } from "@tauri-apps/plugin-updater";
+import { Updates } from "./Update";
+vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }));
+vi.mock("@tauri-apps/plugin-updater", () => ({ check: vi.fn() }));
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.resetAllMocks();
+});
+it("vérifie au lancement puis après six heures et distingue le réseau", async () => {
+  vi.useFakeTimers();
+  vi.mocked(check)
+    .mockRejectedValueOnce(
+      "Could not fetch a valid release JSON from the remote",
+    )
+    .mockRejectedValueOnce("error sending request");
+  await act(async () => {
+    render(<Updates settings />);
+  });
+  expect(screen.getByRole("status").textContent).toContain(
+    "Aucune mise à jour disponible",
+  );
+  await act(() => vi.advanceTimersByTimeAsync(21600000));
+  expect(screen.getByRole("status").textContent).toContain(
+    "Connexion impossible",
+  );
+});
+it("attend le consentement, refuse une signature invalide et permet une nouvelle tentative", async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  const install = vi.fn();
+  const download = vi
+    .fn()
+    .mockRejectedValueOnce("invalid signature")
+    .mockResolvedValueOnce(undefined);
+  vi.mocked(check).mockResolvedValue({
+    version: "0.2.0",
+    body: "Notes",
+    download,
+    install,
+    close: async () => {},
+  } as unknown as Update);
+  render(<Updates settings={false} />);
+  await screen.findByText("Notes");
+  expect(download).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Mettre à jour"));
+  await screen.findByText(/Signature invalide/);
+  expect(install).not.toHaveBeenCalled();
+  await act(async () => {
+    fireEvent.click(screen.getByText("Réessayer"));
+  });
+  expect(install).toHaveBeenCalledWith({ restartAfterInstall: true });
+});

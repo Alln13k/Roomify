@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Roomify",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "com.alln13k.roomify",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -46,9 +46,7 @@
       "endpoints": [
         "https://github.com/Alln13k/Roomify/releases/latest/download/latest.json"
       ],
-      "windows": {
-        "installMode": "passive"
-      }
+      "windows": { "installMode": "passive" }
     }
   }
 }

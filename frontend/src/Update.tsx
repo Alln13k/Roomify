@@ -1,70 +1,148 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { Button, Modal, Toast } from "./ui";
-import { RefreshCw } from "lucide-react";
 
-export function UpdateButton() {
-  const [notice, setNotice] = useState("");
+const interval = 6 * 60 * 60 * 1000;
+const none = "Aucune mise à jour disponible";
+const network = "Connexion impossible. Vérifiez votre accès à Internet.";
+export function Updates({ settings }: { settings: boolean }) {
+  const active = useRef(false);
+  const pending = useRef<Update | null>(null);
   const [update, setUpdate] = useState<Update | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [phase, setPhase] = useState<
+    "idle" | "checking" | "download" | "install"
+  >("idle");
+  const [percent, setPercent] = useState<number>();
+  const busy = phase !== "idle";
+
   async function lookup() {
+    if (active.current || pending.current) return;
     if (!isTauri()) {
-      setNotice("Vérification disponible dans l’application Windows.");
+      setMessage("Vérification disponible dans l’application Windows.");
       return;
     }
-    setBusy(true);
-    setNotice("");
+    active.current = true;
+    setPhase("checking");
+    setMessage("");
     try {
       const result = await check({ timeout: 15000 });
-      if (result) setUpdate(result);
-      else setNotice("Roomify est à jour.");
-    } catch {
-      setNotice("Vérification impossible. Vérifiez la connexion et réessayez.");
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function dismiss() {
-    if (busy) return;
-    setUpdate(null);
-    await update
-      ?.close()
-      .catch(() => setNotice("Impossible de libérer la mise à jour."));
-  }
-  async function install() {
-    if (!update) return;
-    setBusy(true);
-    setNotice("");
-    try {
-      await update.downloadAndInstall();
-    } catch {
-      setNotice(
-        "Échec du téléchargement, de la signature ou de l’installation. Réessayez.",
+      pending.current = result;
+      setUpdate(result);
+      if (!result) setMessage(none);
+    } catch (error) {
+      const reason = String(error);
+      setMessage(
+        /could not fetch a valid release JSON|endpoint did not respond/i.test(
+          reason,
+        )
+          ? none
+          : /sending request|network|timeout|connect|dns|timed out/i.test(
+                reason,
+              )
+            ? network
+            : "Impossible de lire les informations de mise à jour.",
       );
     } finally {
-      setBusy(false);
+      active.current = false;
+      setPhase("idle");
+    }
+  }
+  useEffect(() => {
+    if (!isTauri()) return;
+    void lookup();
+    const timer = setInterval(lookup, interval);
+    return () => {
+      clearInterval(timer);
+      void pending.current?.close().catch(() => {});
+    };
+  }, []);
+  function dismiss() {
+    if (active.current) return;
+    void pending.current?.close().catch(() => {});
+    pending.current = null;
+    setUpdate(null);
+    setMessage("");
+  }
+  async function install() {
+    if (!update || active.current) return;
+    active.current = true;
+    setMessage("");
+    setPhase("download");
+    setPercent(undefined);
+    let received = 0,
+      total = 0,
+      installing = false;
+    try {
+      // Tauri validates the signature before download resolves.
+      await update.download(
+        (event) => {
+          if (event.event === "Started") total = event.data.contentLength ?? 0;
+          if (event.event === "Progress") {
+            received += event.data.chunkLength;
+            if (total)
+              setPercent(Math.min(100, Math.floor((100 * received) / total)));
+          }
+        },
+        { timeout: 120000 },
+      );
+      if (total && received !== total) throw Error("incomplete");
+      installing = true;
+      setPhase("install");
+      await update.install({ restartAfterInstall: true });
+    } catch (error) {
+      const reason = String(error);
+      setMessage(
+        installing
+          ? "Impossible de lancer l’installation."
+          : /signature|verify|minisign|public key/i.test(reason)
+            ? "Signature invalide. Installation annulée."
+            : /sending request|connect|dns/i.test(reason)
+              ? network
+              : "Téléchargement interrompu ou incomplet.",
+      );
+    } finally {
+      active.current = false;
+      setPhase("idle");
     }
   }
   return (
     <>
-      <Button className="primary" disabled={busy} onClick={lookup}>
-        <RefreshCw />
-        {busy ? "Vérification…" : "Rechercher des mises à jour"}
-      </Button>
-      {notice && !update && <Toast>{notice}</Toast>}
+      {settings && (
+        <div>
+          <Button className="primary" disabled={busy} onClick={lookup}>
+            {phase === "checking"
+              ? "Recherche en cours…"
+              : "Rechercher des mises à jour"}
+          </Button>
+          {message && !update && <Toast>{message}</Toast>}
+        </div>
+      )}
       {update && (
         <Modal
           title={"Nouvelle version disponible · " + update.version}
           onClose={dismiss}
+          locked={busy}
         >
           <p>{update.body}</p>
-          {notice && <Toast>{notice}</Toast>}
+          {phase === "download" && (
+            <progress aria-label="Téléchargement" max={100} value={percent} />
+          )}
+          {message && <Toast>{message}</Toast>}
           <Button disabled={busy} onClick={dismiss}>
-            Me le rappeler plus tard
+            Plus tard
           </Button>
-          <Button disabled={busy} className="primary" onClick={install}>
-            {busy ? "Installation…" : "Mettre à jour"}
+          <Button className="primary" disabled={busy} onClick={install}>
+            {phase === "download"
+              ? percent === undefined
+                ? "Téléchargement…"
+                : percent + " %"
+              : phase === "install"
+                ? "Installation…"
+                : message
+                  ? "Réessayer"
+                  : "Mettre à jour"}
           </Button>
         </Modal>
       )}

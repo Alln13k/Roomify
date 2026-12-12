@@ -4,6 +4,7 @@ import { App } from "./App";
 afterEach(cleanup);
 it("retient le profil et la réduction des animations", () => {
   render(<App />);
+  fireEvent.click(screen.getByText("Paramètres"));
   fireEvent.click(screen.getByText("Minimale"));
   expect(screen.getByText("Minimale").getAttribute("aria-pressed")).toBe(
     "true",
@@ -16,7 +17,7 @@ it("retient le profil et la réduction des animations", () => {
 });
 it("distingue la prévisualisation web de la version Windows", async () => {
   render(<App />);
-  fireEvent.click(screen.getByText("Découvrir la version"));
+  fireEvent.click(screen.getByText("Paramètres"));
   fireEvent.click(screen.getByText("Rechercher des mises à jour"));
   expect((await screen.findByRole("status")).textContent).toContain("Windows");
 });
