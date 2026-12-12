@@ -61,6 +61,45 @@ pub fn account_home(
     let accounts = ensure_child(&provider, "accounts")?;
     ensure_child(&accounts, account_id)
 }
+
+pub fn remove_home(root: &Path, provider: &str, id: &str) -> Result<(), EnvironmentError> {
+    if !valid_id(provider) || Uuid::parse_str(id).map(|v| v.to_string()).as_deref() != Ok(id) {
+        return Err(EnvironmentError::InvalidId);
+    }
+    let mut parent = root.to_path_buf();
+    #[cfg(windows)]
+    let mut locks = Vec::new();
+    for component in ["providers", provider, "accounts", id] {
+        validate_component(&parent)?;
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+            // Ouvrir le point lui-même, sans partager les suppressions/renommages.
+            let lock = fs::OpenOptions::new()
+                .read(true)
+                .share_mode(3)
+                .custom_flags(0x02200000)
+                .open(&parent)?;
+            if lock.metadata()?.file_attributes() & 0x400 != 0 {
+                return Err(EnvironmentError::UnsafePath);
+            }
+            locks.push(lock);
+        }
+        let child = parent.join(component);
+        match validate_component(&child) {
+            Err(EnvironmentError::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(())
+            }
+            other => other?,
+        }
+        if child.canonicalize()?.parent() != Some(parent.canonicalize()?.as_path()) {
+            return Err(EnvironmentError::UnsafePath);
+        }
+        parent = child;
+    }
+    fs::remove_dir_all(parent)?;
+    Ok(())
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,6 +114,13 @@ mod tests {
         assert_ne!(first, account_home(&root, "example.provider", &b)?);
         assert!(account_home(&root, "../escape", &a).is_err());
         assert!(account_home(&root, "example.provider", "../escape").is_err());
+        let second = account_home(&root, "example.provider", &b)?;
+        fs::write(second.join("marker"), "keep")?;
+        assert!(remove_home(&root, "../escape", &a).is_err());
+        remove_home(&root, "example.provider", &a)?;
+        remove_home(&root, "example.provider", &a)?;
+        assert!(!first.exists());
+        assert!(second.join("marker").is_file());
         fs::remove_dir_all(root)?;
         Ok(())
     }
@@ -86,6 +132,7 @@ mod tests {
         fs::create_dir(&root)?;
         symlink(std::env::temp_dir(), root.join("providers"))?;
         assert!(account_home(&root, "example.provider", &Uuid::new_v4().to_string()).is_err());
+        assert!(remove_home(&root, "example.provider", &Uuid::new_v4().to_string()).is_err());
         fs::remove_file(root.join("providers"))?;
         fs::remove_dir(root)?;
         Ok(())

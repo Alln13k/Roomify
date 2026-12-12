@@ -26,6 +26,10 @@ pub struct Account {
     pub position: i64,
     pub enabled: bool,
     pub created_at: String,
+    pub lifecycle: String,
+    pub updated_at: String,
+    pub last_checked_at: Option<String>,
+    pub last_used_at: Option<String>,
 }
 fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Account> {
     Ok(Account {
@@ -36,6 +40,10 @@ fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Account> {
         position: row.get(4)?,
         enabled: row.get(5)?,
         created_at: row.get(6)?,
+        lifecycle: row.get(7)?,
+        updated_at: row.get(8)?,
+        last_checked_at: row.get(9)?,
+        last_used_at: row.get(10)?,
     })
 }
 fn name(value: &str) -> Result<&str, AccountError> {
@@ -53,13 +61,13 @@ fn id(value: &str) -> Result<String, AccountError> {
     Ok(value.to_owned())
 }
 pub fn list(db: &Connection) -> Result<Vec<Account>, AccountError> {
-    let mut statement=db.prepare("SELECT id, provider_id, display_name, auth_method, position, enabled, created_at FROM accounts ORDER BY position,id")?;
+    let mut statement=db.prepare("SELECT id, provider_id, display_name, auth_method, position, enabled, created_at, lifecycle, updated_at, last_checked_at, last_used_at FROM accounts ORDER BY position,id")?;
     let rows = statement.query_map([], read)?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 pub fn get(db: &Connection, account_id: &str) -> Result<Account, AccountError> {
     let account_id = id(account_id)?;
-    db.query_row("SELECT id, provider_id, display_name, auth_method, position, enabled, created_at FROM accounts WHERE id=?1",[account_id],read).optional()?.ok_or(AccountError::NotFound)
+    db.query_row("SELECT id, provider_id, display_name, auth_method, position, enabled, created_at, lifecycle, updated_at, last_checked_at, last_used_at FROM accounts WHERE id=?1",[account_id],read).optional()?.ok_or(AccountError::NotFound)
 }
 pub fn create(
     db: &Connection,
@@ -78,7 +86,7 @@ pub fn create(
     }
     let display_name = name(display_name)?;
     let account_id = Uuid::new_v4().to_string();
-    db.execute("INSERT INTO accounts (id,provider_id,display_name,auth_method,position) VALUES (?1,?2,?3,?4,COALESCE((SELECT MAX(position)+1 FROM accounts),0))",params![account_id,provider_id,display_name,method])?;
+    db.execute("INSERT INTO accounts (id,provider_id,display_name,auth_method,position,lifecycle) VALUES (?1,?2,?3,?4,COALESCE((SELECT MAX(position)+1 FROM accounts),0),'pending')",params![account_id,provider_id,display_name,method])?;
     get(db, &account_id)
 }
 pub fn rename(db: &Connection, account_id: &str, display_name: &str) -> Result<(), AccountError> {
@@ -105,6 +113,29 @@ pub fn reorder(db: &mut Connection, ids: &[String]) -> Result<(), AccountError> 
     Ok(())
 }
 
+pub fn set_lifecycle(
+    db: &Connection,
+    account_id: &str,
+    lifecycle: &str,
+) -> Result<(), AccountError> {
+    let account_id = id(account_id)?;
+    if !matches!(lifecycle, "pending" | "active" | "cleanup_required") {
+        return Err(AccountError::InvalidId);
+    }
+    if db.execute("UPDATE accounts SET lifecycle=?1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?2",params![lifecycle,account_id])?==0{return Err(AccountError::NotFound)}
+    Ok(())
+}
+pub fn mark_checked(db: &Connection, account_id: &str) -> Result<(), AccountError> {
+    let account_id = id(account_id)?;
+    if db.execute(
+        "UPDATE accounts SET last_checked_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?1",
+        [account_id],
+    )? == 0
+    {
+        return Err(AccountError::NotFound);
+    }
+    Ok(())
+}
 /// Active ou désactive un compte sans modifier sa session fournisseur.
 pub fn set_enabled(db: &Connection, account_id: &str, enabled: bool) -> Result<(), AccountError> {
     let account_id = id(account_id)?;

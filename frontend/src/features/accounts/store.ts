@@ -5,6 +5,8 @@ import {
   type ProviderDescriptor,
 } from "./service";
 interface AccountsState {
+  statuses: Record<string, string>;
+  catalog: boolean;
   accounts: Account[];
   providers: ProviderDescriptor[];
   loading: boolean;
@@ -15,6 +17,8 @@ interface AccountsState {
 let request = 0;
 export const useAccounts = create<AccountsState>((set) => ({
   accounts: [],
+  statuses: {},
+  catalog: false,
   providers: [],
   loading: false,
   error: false,

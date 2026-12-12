@@ -1,3 +1,4 @@
+import { useAccounts } from "./features/accounts/store";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -104,6 +105,10 @@ function Appearance() {
 
 export function App() {
   const [page, setPage] = useState<"chat" | "settings" | "accounts">("chat");
+  const { accounts, statuses, refresh } = useAccounts();
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
   const settings = page === "settings";
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
@@ -133,7 +138,37 @@ export function App() {
               >
                 <Users /> {t("accounts.title")}
               </Button>
-              <small>Aucun compte connecté</small>
+              <div className="account-list">
+                {!accounts.length && <small>{t("accounts.noAccount")}</small>}
+                {accounts.map((a) => (
+                  <Button
+                    key={a.id}
+                    title={a.displayName}
+                    onClick={() => setPage("accounts")}
+                  >
+                    <Users />
+                    <span>
+                      {a.displayName}
+                      <small>
+                        {t(
+                          "accounts." +
+                            (!a.enabled
+                              ? "disabled"
+                              : (statuses[a.id] ?? a.lifecycle)),
+                        )}
+                      </small>
+                    </span>
+                  </Button>
+                ))}
+              </div>
+              <Button
+                onClick={() => {
+                  useAccounts.setState({ catalog: true });
+                  setPage("accounts");
+                }}
+              >
+                + {t("accounts.add")}
+              </Button>
             </div>
             <div className="side-bottom">
               <Button

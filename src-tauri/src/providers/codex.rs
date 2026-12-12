@@ -84,6 +84,14 @@ impl CodexProvider {
         }
         Ok(file)
     }
+    pub fn identity(&self) -> (PathBuf, String) {
+        let fingerprint = self
+            .fingerprint
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        (self.executable.clone(), fingerprint)
+    }
     fn execution_environment(&self, home: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
         let mut env = vec![("CODEX_HOME", home.as_os_str().to_os_string())];
         if let Some(path) = &self.system_root {
@@ -281,9 +289,17 @@ impl Provider for CodexProvider {
             description: "Assistant de développement OpenAI".into(),
             icon: "terminal".into(),
             integration_version: "0.1.0".into(),
-            available: false,
-            availability: "inDevelopment".into(),
-            capabilities: Capabilities::default(),
+            available: true,
+            availability: "available".into(),
+            capabilities: Capabilities {
+                tool_detection: true,
+                account_login: true,
+                api_key: true,
+                status: true,
+                logout: true,
+                isolated_config: true,
+                ..Capabilities::default()
+            },
             installation_url: Some("https://developers.openai.com/codex/cli/".into()),
         }
     }
@@ -295,10 +311,10 @@ impl Provider for CodexProvider {
             let version = String::from_utf8_lossy(&output.stdout).trim().to_owned();
             let candidate = output.success && compatible(&version);
             Ok(Detection {
-                available: false,
+                available: candidate,
                 version: Some(version),
                 message: if candidate {
-                    "Outil détecté, intégration en cours de validation"
+                    "Version détectée"
                 } else {
                     "Version non vérifiée"
                 }
@@ -329,7 +345,10 @@ impl Provider for CodexProvider {
             if *cancelled.borrow() {
                 return Err(ProviderError::Cancelled);
             }
-            self.local_status(account).await
+            match self.local_status(account).await? {
+                ConnectionState::CredentialsStored => Ok(ConnectionState::Connected),
+                _ => Err(ProviderError::OperationFailed),
+            }
         })
     }
     fn login_with_api_key<'a>(
@@ -572,8 +591,8 @@ exit 1
         let a = uuid::Uuid::new_v4().to_string();
         let b = uuid::Uuid::new_v4().to_string();
         let (first, second) = tokio::join!(provider.login(&a), provider.login(&b));
-        assert_eq!(first?, ConnectionState::CredentialsStored);
-        assert_eq!(second?, ConnectionState::CredentialsStored);
+        assert_eq!(first?, ConnectionState::Connected);
+        assert_eq!(second?, ConnectionState::Connected);
         provider.logout(&a).await?;
         assert_eq!(
             provider.status(&a).await?,

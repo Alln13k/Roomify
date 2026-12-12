@@ -1,0 +1,61 @@
+//! Fabrique des détecteurs et adaptateurs intégrés.
+use super::{
+    codex::CodexProvider,
+    codex_discovery::{self, Discovered},
+    Provider, ProviderError,
+};
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ToolIdentity {
+    pub provider_id: String,
+    pub path: String,
+    pub fingerprint: String,
+}
+
+pub fn discover(
+    provider_id: &str,
+    directories: &[PathBuf],
+) -> Result<Vec<Discovered>, ProviderError> {
+    match provider_id {
+        "openai.codex" => Ok(codex_discovery::discover(directories)),
+        _ => Err(ProviderError::Unsupported),
+    }
+}
+/// Ne pas appeler avec un chemin fourni directement par la WebView.
+pub async fn initialize(
+    provider_id: &str,
+    path: PathBuf,
+    root: PathBuf,
+    system_root: Option<PathBuf>,
+    expected: Option<String>,
+) -> Result<(Box<dyn Provider>, ToolIdentity), ProviderError> {
+    if provider_id != "openai.codex" {
+        return Err(ProviderError::Unsupported);
+    }
+    let provider = tokio::task::spawn_blocking(move || CodexProvider::new(path, root, system_root))
+        .await
+        .map_err(|_| ProviderError::OperationFailed)??;
+    let (path, fingerprint) = provider.identity();
+    if expected.as_ref().is_some_and(|value| value != &fingerprint) {
+        return Err(ProviderError::OperationFailed);
+    }
+    let detection = provider.detect().await?;
+    if !detection.available {
+        return Err(ProviderError::OperationFailed);
+    }
+    let path = path
+        .to_str()
+        .ok_or(ProviderError::OperationFailed)?
+        .to_owned();
+    Ok((
+        Box::new(provider),
+        ToolIdentity {
+            provider_id: provider_id.into(),
+            path,
+            fingerprint,
+        },
+    ))
+}

@@ -1,26 +1,89 @@
 //! Commandes limitées aux données gérées par Roomify.
 use crate::{
     accounts::{self, Account},
-    providers::{self, Descriptor, Registry},
+    providers::{
+        self,
+        codex_discovery::Candidate,
+        tooling::{self, ToolIdentity},
+        Descriptor, Registry,
+    },
 };
-use rusqlite::Connection;
-use std::sync::Mutex;
+use rusqlite::{params, Connection};
+use std::{
+    collections::{HashMap, HashSet},
+    path::PathBuf,
+    sync::{Mutex, RwLock},
+};
 
 pub struct AppState {
     pub db: Mutex<Connection>,
-    pub providers: Registry,
+    pub providers: RwLock<Registry>,
+    pub root: PathBuf,
+    candidates: Mutex<HashMap<String, (String, PathBuf)>>,
+    authenticating: Mutex<HashSet<String>>,
+    restore: tokio::sync::OnceCell<()>,
 }
 impl AppState {
-    pub fn new(db: Connection) -> Result<Self, providers::RegistryError> {
+    pub fn new(db: Connection, root: PathBuf) -> Result<Self, providers::RegistryError> {
         Ok(Self {
             db: Mutex::new(db),
-            providers: providers::builtins()?,
+            providers: RwLock::new(providers::builtins()?),
+            root,
+            candidates: Mutex::new(HashMap::new()),
+            authenticating: Mutex::new(HashSet::new()),
+            restore: tokio::sync::OnceCell::new(),
         })
+    }
+    async fn restore_tools(&self) {
+        self.restore
+            .get_or_init(|| async {
+                let saved: Vec<String> = match self.db.lock() {
+                    Ok(db) => {
+                        match db
+                            .prepare("SELECT value FROM settings WHERE name LIKE 'trusted_tool:%'")
+                        {
+                            Ok(mut statement) => statement
+                                .query_map([], |row| row.get(0))
+                                .ok()
+                                .map(|rows| rows.filter_map(Result::ok).collect())
+                                .unwrap_or_default(),
+                            Err(_) => Vec::new(),
+                        }
+                    }
+                    Err(_) => Vec::new(),
+                };
+                for value in saved {
+                    let Ok(identity) = serde_json::from_str::<ToolIdentity>(&value) else {
+                        continue;
+                    };
+                    let root = self.root.clone();
+                    let system_root = std::env::var_os("SystemRoot").map(PathBuf::from);
+                    if let Ok((provider, _)) = tooling::initialize(
+                        &identity.provider_id,
+                        PathBuf::from(&identity.path),
+                        root,
+                        system_root,
+                        Some(identity.fingerprint),
+                    )
+                    .await
+                    {
+                        if let Ok(mut registry) = self.providers.write() {
+                            let _ = registry.replace(provider);
+                        }
+                    }
+                }
+            })
+            .await;
     }
 }
 #[tauri::command]
-pub fn list_providers(state: tauri::State<'_, AppState>) -> Vec<Descriptor> {
-    state.providers.list()
+pub async fn list_providers(state: tauri::State<'_, AppState>) -> Result<Vec<Descriptor>, String> {
+    state.restore_tools().await;
+    state
+        .providers
+        .read()
+        .map(|registry| registry.list())
+        .map_err(|_| "Le registre est indisponible.".to_owned())
 }
 #[tauri::command]
 pub fn list_accounts(state: tauri::State<'_, AppState>) -> Result<Vec<Account>, String> {
@@ -29,4 +92,382 @@ pub fn list_accounts(state: tauri::State<'_, AppState>) -> Result<Vec<Account>, 
         .lock()
         .map_err(|_| "Le stockage des comptes est indisponible.".to_owned())?;
     accounts::list(&db).map_err(|_| "Impossible de lire les comptes.".to_owned())
+}
+#[tauri::command]
+pub async fn discover_provider_tools(
+    provider_id: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<Vec<Candidate>, String> {
+    if !providers::valid_id(&provider_id) {
+        return Err("Fournisseur invalide.".into());
+    }
+    let mut directories: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|value| std::env::split_paths(&value).take(128).collect())
+        .unwrap_or_default();
+    if let Some(appdata) = std::env::var_os("APPDATA") {
+        directories.push(PathBuf::from(appdata).join("npm"));
+    }
+    let provider = provider_id.clone();
+    let discovered =
+        tokio::task::spawn_blocking(move || tooling::discover(&provider, &directories))
+            .await
+            .map_err(|_| "Recherche interrompue.".to_owned())?
+            .map_err(|_| "Recherche indisponible pour ce fournisseur.".to_owned())?;
+    let mut candidates = state
+        .candidates
+        .lock()
+        .map_err(|_| "Recherche indisponible.".to_owned())?;
+    candidates.retain(|_, (id, _)| id != &provider_id);
+    let result = discovered
+        .into_iter()
+        .take(50)
+        .map(|item| {
+            candidates.insert(
+                item.public.id.clone(),
+                (provider_id.clone(), item.executable),
+            );
+            item.public
+        })
+        .collect();
+    Ok(result)
+}
+#[tauri::command]
+pub async fn approve_provider_tool(
+    provider_id: String,
+    candidate_id: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<Descriptor, String> {
+    if !providers::valid_id(&provider_id) || uuid::Uuid::parse_str(&candidate_id).is_err() {
+        return Err("Sélection invalide.".into());
+    }
+    let path = {
+        let mut candidates = state
+            .candidates
+            .lock()
+            .map_err(|_| "Sélection indisponible.".to_owned())?;
+        let (id, path) = candidates
+            .remove(&candidate_id)
+            .ok_or("Cette sélection a expiré.")?;
+        if id != provider_id {
+            return Err("Sélection invalide.".into());
+        }
+        path
+    };
+    let system_root = std::env::var_os("SystemRoot").map(PathBuf::from);
+    let (provider, identity) =
+        tooling::initialize(&provider_id, path, state.root.clone(), system_root, None)
+            .await
+            .map_err(|_| {
+                "Outil inaccessible ou version incompatible avec cette intégration.".to_owned()
+            })?;
+    let descriptor = provider.descriptor();
+    let value = serde_json::to_string(&identity)
+        .map_err(|_| "Impossible d’enregistrer l’outil.".to_owned())?;
+    {
+        let db = state
+            .db
+            .lock()
+            .map_err(|_| "Stockage indisponible.".to_owned())?;
+        db.execute("INSERT INTO settings (name,value) VALUES (?1,?2) ON CONFLICT(name) DO UPDATE SET value=excluded.value",params![format!("trusted_tool:{provider_id}"),value]).map_err(|_|"Impossible d’enregistrer l’outil.".to_owned())?;
+    }
+    state
+        .providers
+        .write()
+        .map_err(|_| "Registre indisponible.".to_owned())?
+        .replace(provider)
+        .map_err(|_| "Fournisseur inconnu.".to_owned())?;
+    Ok(descriptor)
+}
+
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommandError {
+    code: &'static str,
+    message: &'static str,
+}
+fn error(code: &'static str, message: &'static str) -> CommandError {
+    CommandError { code, message }
+}
+fn provider_for_account(
+    state: &AppState,
+    id: &str,
+) -> Result<(Account, std::sync::Arc<dyn providers::Provider>), CommandError> {
+    let account = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|_| error("storage", "Stockage indisponible."))?;
+        accounts::get(&db, id).map_err(|_| error("accountNotFound", "Compte introuvable."))?
+    };
+    let provider = state
+        .providers
+        .read()
+        .map_err(|_| error("providerUnavailable", "Fournisseur indisponible."))?
+        .get(&account.provider_id)
+        .map_err(|_| error("providerUnavailable", "Fournisseur indisponible."))?;
+    if !provider.descriptor().available {
+        return Err(error("toolMissing", "Outil indisponible ou à vérifier."));
+    }
+    Ok((account, provider))
+}
+struct AuthenticationGuard<'a> {
+    set: &'a Mutex<HashSet<String>>,
+    account: String,
+}
+impl Drop for AuthenticationGuard<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut set) = self.set.lock() {
+            set.remove(&self.account);
+        }
+    }
+}
+fn begin_authentication<'a>(
+    state: &'a AppState,
+    account: &str,
+) -> Result<AuthenticationGuard<'a>, CommandError> {
+    let mut set = state
+        .authenticating
+        .lock()
+        .map_err(|_| error("busy", "Opération indisponible."))?;
+    if !set.insert(account.to_owned()) {
+        return Err(error(
+            "busy",
+            "Une opération est déjà en cours pour ce compte.",
+        ));
+    }
+    Ok(AuthenticationGuard {
+        set: &state.authenticating,
+        account: account.to_owned(),
+    })
+}
+fn provider_error(error_value: providers::ProviderError) -> CommandError {
+    match error_value {
+        providers::ProviderError::Busy => {
+            error("busy", "Une opération est déjà en cours pour ce compte.")
+        }
+        providers::ProviderError::Cancelled => error("cancelled", "Connexion annulée."),
+        providers::ProviderError::Unsupported => {
+            error("unsupported", "Cette opération n’est pas disponible.")
+        }
+        providers::ProviderError::ToolMissing => error("toolMissing", "Outil introuvable."),
+        providers::ProviderError::OperationFailed => error(
+            "operationFailed",
+            "L’opération a échoué. Vérifiez l’outil et réessayez.",
+        ),
+    }
+}
+#[tauri::command]
+pub async fn create_account(
+    provider_id: String,
+    display_name: String,
+    method: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<Account, CommandError> {
+    state.restore_tools().await;
+    let registry = state
+        .providers
+        .read()
+        .map_err(|_| error("providerUnavailable", "Fournisseur indisponible."))?;
+    let db = state
+        .db
+        .lock()
+        .map_err(|_| error("storage", "Stockage indisponible."))?;
+    accounts::create(&db, &registry, &provider_id, &display_name, &method).map_err(|e| match e {
+        accounts::AccountError::InvalidName => {
+            error("invalidName", "Saisissez un nom de 1 à 100 caractères.")
+        }
+        _ => error("createFailed", "Impossible de préparer ce compte."),
+    })
+}
+#[tauri::command]
+pub fn rename_account(
+    account_id: String,
+    display_name: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<(), CommandError> {
+    let _guard = begin_authentication(&state, &account_id)?;
+    let db = state
+        .db
+        .lock()
+        .map_err(|_| error("storage", "Stockage indisponible."))?;
+    accounts::rename(&db, &account_id, &display_name).map_err(|e| match e {
+        accounts::AccountError::InvalidName => {
+            error("invalidName", "Saisissez un nom de 1 à 100 caractères.")
+        }
+        _ => error("renameFailed", "Impossible de renommer ce compte."),
+    })
+}
+#[tauri::command]
+pub fn reorder_accounts(
+    ids: Vec<String>,
+    state: tauri::State<'_, AppState>,
+) -> Result<(), CommandError> {
+    let mut db = state
+        .db
+        .lock()
+        .map_err(|_| error("storage", "Stockage indisponible."))?;
+    accounts::reorder(&mut db, &ids)
+        .map_err(|_| error("reorderFailed", "Impossible de réorganiser les comptes."))
+}
+#[tauri::command]
+pub fn set_account_enabled(
+    account_id: String,
+    enabled: bool,
+    state: tauri::State<'_, AppState>,
+) -> Result<(), CommandError> {
+    let _guard = begin_authentication(&state, &account_id)?;
+    let db = state
+        .db
+        .lock()
+        .map_err(|_| error("storage", "Stockage indisponible."))?;
+    accounts::set_enabled(&db, &account_id, enabled)
+        .map_err(|_| error("updateFailed", "Impossible de modifier ce compte."))
+}
+#[tauri::command]
+pub async fn authenticate_account(
+    account_id: String,
+    api_key: Option<String>,
+    state: tauri::State<'_, AppState>,
+) -> Result<providers::ConnectionState, CommandError> {
+    let _guard = begin_authentication(&state, &account_id)?;
+    state.restore_tools().await;
+    let (account, provider) = provider_for_account(&state, &account_id)?;
+    if !account.enabled || account.lifecycle == "cleanup_required" {
+        return Err(error("disabled", "Ce compte est désactivé."));
+    }
+
+    let provided = api_key.map(zeroize::Zeroizing::new);
+    let result = if account.auth_method == "api_key" {
+        let secret_account = account.id.clone();
+        let secret = tokio::task::spawn_blocking(move || {
+            if let Some(value) = provided {
+                crate::secrets::store(&secret_account, value.as_bytes())?;
+                Ok(zeroize::Zeroizing::new(value.as_bytes().to_vec()))
+            } else {
+                crate::secrets::retrieve(&secret_account)
+            }
+        })
+        .await
+        .map_err(|_| error("keyring", "Trousseau Windows indisponible."))?
+        .map_err(|_| {
+            error(
+                "keyring",
+                "Clé indisponible ou trousseau Windows inaccessible.",
+            )
+        })?;
+        provider.login_with_api_key(&account.id, &secret).await
+    } else {
+        if provided.is_some() {
+            return Err(error(
+                "invalidMethod",
+                "Méthode d’authentification invalide.",
+            ));
+        }
+        provider.login(&account.id).await
+    }
+    .map_err(provider_error)?;
+    if !matches!(
+        result,
+        providers::ConnectionState::Connected | providers::ConnectionState::CredentialsStored
+    ) {
+        return Err(error(
+            "verificationFailed",
+            "La connexion n’a pas pu être confirmée.",
+        ));
+    }
+    let db = state.db.lock().map_err(|_| {
+        error(
+            "storage",
+            "Connexion effectuée, mais enregistrement impossible.",
+        )
+    })?;
+    accounts::set_lifecycle(&db, &account.id, "active").map_err(|_| {
+        error(
+            "storage",
+            "Connexion effectuée, mais enregistrement impossible.",
+        )
+    })?;
+    accounts::mark_checked(&db, &account.id).map_err(|_| {
+        error(
+            "storage",
+            "Connexion effectuée, mais mise à jour impossible.",
+        )
+    })?;
+    Ok(result)
+}
+#[tauri::command]
+pub async fn cancel_authentication(
+    account_id: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<(), CommandError> {
+    let (_, provider) = provider_for_account(&state, &account_id)?;
+    provider.cancel(&account_id).await.map_err(provider_error)
+}
+#[tauri::command]
+pub async fn check_account_status(
+    account_id: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<providers::ConnectionState, CommandError> {
+    let _guard = begin_authentication(&state, &account_id)?;
+    state.restore_tools().await;
+    let (account, provider) = provider_for_account(&state, &account_id)?;
+
+    let status = provider.verify(&account.id).await.map_err(provider_error)?;
+    let db = state
+        .db
+        .lock()
+        .map_err(|_| error("storage", "Stockage indisponible."))?;
+    accounts::mark_checked(&db, &account.id)
+        .map_err(|_| error("storage", "Impossible d’enregistrer la vérification."))?;
+    Ok(status)
+}
+#[tauri::command]
+pub async fn disconnect_account(
+    account_id: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<(), CommandError> {
+    let _guard = begin_authentication(&state, &account_id)?;
+    state.restore_tools().await;
+    let (account, provider) = provider_for_account(&state, &account_id)?;
+
+    provider.logout(&account.id).await.map_err(provider_error)?;
+    let db = state
+        .db
+        .lock()
+        .map_err(|_| error("storage", "Stockage indisponible."))?;
+    accounts::mark_checked(&db, &account.id)
+        .map_err(|_| error("storage", "Impossible d’enregistrer la déconnexion."))?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn remove_account(
+    account_id: String,
+    erase_home: bool,
+    state: tauri::State<'_, AppState>,
+) -> Result<(), CommandError> {
+    let _guard = begin_authentication(&state, &account_id)?;
+    state.restore_tools().await;
+    let (account, provider) = provider_for_account(&state, &account_id)?;
+    let cleanup = || error("cleanup", "Nettoyage incomplet. Réessayez la suppression.");
+    {
+        let db = state.db.lock().map_err(|_| cleanup())?;
+        accounts::set_lifecycle(&db, &account_id, "cleanup_required").map_err(|_| cleanup())?;
+    }
+    provider.logout(&account_id).await.map_err(|_| cleanup())?;
+    let root = state.root.clone();
+    tokio::task::spawn_blocking(move || {
+        if account.auth_method == "api_key" {
+            crate::secrets::delete(&account.id).map_err(|_| cleanup())?;
+        }
+        if erase_home {
+            crate::environment::remove_home(&root, &account.provider_id, &account.id)
+                .map_err(|_| cleanup())?;
+        }
+        Ok::<(), CommandError>(())
+    })
+    .await
+    .map_err(|_| cleanup())??;
+    let db = state.db.lock().map_err(|_| cleanup())?;
+    accounts::remove_metadata(&db, &account_id).map_err(|_| cleanup())
 }

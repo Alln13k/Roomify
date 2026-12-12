@@ -10,6 +10,8 @@ vi.mock("./service", () => ({
     available: vi.fn(() => true),
     listProviders: vi.fn(),
     listAccounts: vi.fn(),
+    discover: vi.fn(),
+    approve: vi.fn(),
   },
 }));
 beforeEach(() => {
@@ -32,6 +34,7 @@ beforeEach(() => {
       availability: "planned",
       installationUrl: null,
       capabilities: {
+        toolDetection: false,
         accountLogin: false,
         apiKey: false,
         status: false,
@@ -63,4 +66,57 @@ it("permet de relancer après une erreur de chargement", async () => {
   await screen.findByRole("alert");
   fireEvent.click(screen.getByText("Réessayer"));
   expect(await screen.findByText("Aucun compte configuré")).toBeTruthy();
+});
+it("ne vérifie l’exécutable qu’après sélection et confirmation", async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  const provider = {
+    id: "example.tool",
+    name: "Outil",
+    description: "Assistant",
+    icon: "terminal",
+    integrationVersion: "1",
+    available: false,
+    availability: "inDevelopment",
+    installationUrl: null,
+    capabilities: {
+      toolDetection: true,
+      accountLogin: false,
+      apiKey: false,
+      status: false,
+      logout: false,
+      isolatedConfig: false,
+      quota: false,
+      streaming: false,
+    },
+  };
+  vi.mocked(accountService.listProviders).mockResolvedValue([provider]);
+  vi.mocked(accountService.discover).mockResolvedValue([
+    { id: "candidate-1", path: "C:\\Tools\\codex.exe" },
+  ]);
+  vi.mocked(accountService.approve).mockResolvedValue({
+    ...provider,
+    available: true,
+  });
+  render(<AccountsPage />);
+  await screen.findByText("Aucun compte configuré");
+  fireEvent.click(screen.getAllByText("Ajouter un compte")[0]);
+  fireEvent.click(screen.getByText("Chercher l’outil"));
+  expect(await screen.findByText("C:\\Tools\\codex.exe")).toBeTruthy();
+  expect(accountService.approve).not.toHaveBeenCalled();
+  expect(
+    screen.getByText("Vérifier cet outil").closest("button")?.disabled,
+  ).toBe(true);
+  fireEvent.click(screen.getByRole("radio"));
+  fireEvent.click(screen.getByText("Vérifier cet outil"));
+  await vi.waitFor(() =>
+    expect(accountService.approve).toHaveBeenCalledWith(
+      "example.tool",
+      "candidate-1",
+    ),
+  );
 });

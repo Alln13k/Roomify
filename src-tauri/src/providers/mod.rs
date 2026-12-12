@@ -1,6 +1,8 @@
 pub mod codex;
+pub mod codex_discovery;
 pub mod codex_rpc;
 pub mod custom;
+pub mod tooling;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use thiserror::Error;
@@ -29,6 +31,7 @@ pub fn valid_id(id: &str) -> bool {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Capabilities {
+    pub tool_detection: bool,
     pub account_login: bool,
     pub api_key: bool,
     pub status: bool,
@@ -126,7 +129,7 @@ pub trait Provider: Send + Sync {
 
 #[derive(Default)]
 pub struct Registry {
-    entries: BTreeMap<String, Box<dyn Provider>>,
+    entries: BTreeMap<String, std::sync::Arc<dyn Provider>>,
 }
 impl Registry {
     pub fn register(&mut self, provider: Box<dyn Provider>) -> Result<(), RegistryError> {
@@ -137,17 +140,22 @@ impl Registry {
         if self.entries.contains_key(&d.id) {
             return Err(RegistryError::Duplicate);
         }
-        self.entries.insert(d.id, provider);
+        self.entries.insert(d.id, std::sync::Arc::from(provider));
         Ok(())
     }
-    pub fn get(&self, id: &str) -> Result<&dyn Provider, RegistryError> {
+    pub fn get(&self, id: &str) -> Result<std::sync::Arc<dyn Provider>, RegistryError> {
         if !valid_id(id) {
             return Err(RegistryError::InvalidId);
         }
-        self.entries
-            .get(id)
-            .map(Box::as_ref)
-            .ok_or(RegistryError::Unknown)
+        self.entries.get(id).cloned().ok_or(RegistryError::Unknown)
+    }
+    pub fn replace(&mut self, provider: Box<dyn Provider>) -> Result<(), RegistryError> {
+        let d = provider.descriptor();
+        if !valid_id(&d.id) || !self.entries.contains_key(&d.id) {
+            return Err(RegistryError::Unknown);
+        }
+        self.entries.insert(d.id, std::sync::Arc::from(provider));
+        Ok(())
     }
     pub fn list(&self) -> Vec<Descriptor> {
         self.entries.values().map(|p| p.descriptor()).collect()
@@ -167,8 +175,8 @@ pub fn builtins() -> Result<Registry, RegistryError> {
         (
             "openai.codex",
             "OpenAI Codex",
-            "Assistant de développement OpenAI",
-            "inDevelopment",
+            "Codex CLI 0.177.3 · npm install -g @openai/codex@0.177.3",
+            "toolMissing",
             Some("https://developers.openai.com/codex/cli/"),
         ),
         (
@@ -208,7 +216,10 @@ pub fn builtins() -> Result<Registry, RegistryError> {
             integration_version: "0.1.0".into(),
             available: false,
             availability: availability.into(),
-            capabilities: Capabilities::default(),
+            capabilities: Capabilities {
+                tool_detection: id == "openai.codex",
+                ..Capabilities::default()
+            },
             installation_url: installation_url.map(str::to_owned),
         })))?;
     }

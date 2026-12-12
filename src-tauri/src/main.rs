@@ -29,13 +29,24 @@ fn main() -> anyhow::Result<()> {
         .invoke_handler(tauri::generate_handler![
             update_diagnostics::diagnose_update_server,
             commands::list_providers,
-            commands::list_accounts
+            commands::list_accounts,
+            commands::discover_provider_tools,
+            commands::approve_provider_tool,
+            commands::create_account,
+            commands::rename_account,
+            commands::reorder_accounts,
+            commands::set_account_enabled,
+            commands::authenticate_account,
+            commands::cancel_authentication,
+            commands::check_account_status,
+            commands::remove_account,
+            commands::disconnect_account
         ])
         .setup(|app| {
             let previous = app.path().app_local_data_dir()?.join("roomify.sqlite3");
             let root = app.path().local_data_dir()?.join("Roomify");
             let db = database::open_data(&root, &previous)?;
-            app.manage(commands::AppState::new(db)?);
+            app.manage(commands::AppState::new(db, root)?);
             if let Some(window) = app.get_webview_window("main") {
                 if window_vibrancy::apply_mica(&window, Some(true)).is_err() {
                     tracing::debug!("Mica indisponible");

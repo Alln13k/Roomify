@@ -616,3 +616,79 @@ dialog p {
   justify-content: flex-end;
   padding-bottom: 0;
 }
+.tool-candidates {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+  max-height: 30vh;
+  overflow: auto;
+}
+.tool-candidates label {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--control);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.tool-candidates input {
+  flex-shrink: 0;
+  accent-color: white;
+}
+.provider-row > button {
+  border: 1px solid var(--edge);
+  white-space: nowrap;
+}
+.account-row,
+.account-url {
+  overflow-wrap: anywhere;
+}
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border: none;
+  padding: 12px 0 0;
+  margin: 0;
+  min-width: 0;
+}
+.account-actions button,
+.account-list button {
+  font-size: 12px;
+  padding: 7px;
+}
+.account-form,
+.account-list {
+  display: grid;
+  gap: 10px;
+}
+.account-list {
+  max-height: 35vh;
+  overflow: auto;
+}
+.account-list span,
+.account-list small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.account-form input:not([type="checkbox"]),
+.account-form select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  background: #161616;
+  color: white;
+  border: 1px solid #666;
+  padding: 10px;
+  border-radius: 8px;
+}
+.account-row details {
+  font-size: 13px;
+  margin-top: 8px;
+}
+.account-row summary {
+  cursor: pointer;
+}
