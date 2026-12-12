@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 0.2.0 — en test, non publiée
+## 0.2.0 — pré-release en test, stable non publiée
 
 - Catalogue de fournisseurs, détection et approbation explicite de Codex CLI 0.177.3.
 - Profils isolés, connexion officielle, clé API facultative, déconnexion et nettoyage récupérable.

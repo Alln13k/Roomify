@@ -23,6 +23,12 @@ Dans [Settings → Secrets and variables → Actions](https://github.com/Alln13k
 
 Le workflow fournit ces secrets seulement à la compilation signée. Les installateurs publiés sont produits par le workflow Release sur un runner Windows. La CI seule ne publie aucun fichier. Pour Authenticode, ajouter plus tard une étape de provisionnement du certificat sur le runner et renseigner `bundle.windows.certificateThumbprint`, `digestAlgorithm` et `timestampUrl` ou un `signCommand` compatible avec le prestataire choisi.
 
+## Pré-release 0.2.0
+
+[v0.2.0-rc.1](https://github.com/Alln13k/Roomify/releases/tag/v0.2.0-rc.1) est une pré-release publiée via `preview-release.yml` sur Windows. Elle contient l’installateur et sa signature, sans latest.json. Le canal stable reste 0.1.1 ; installer manuellement pour le test. Le workflow est actuellement spécifique au tag RC. Ne pas le relancer sans vérifier l’existence du tag et de la release. Le workflow `preview.yml` fournit aussi un artefact Actions avec un manifeste préparatoire visant la future release stable.
+
+La release stable 0.2.0 attend le test réel à deux comptes et l’autorisation de l’utilisateur. Après validation, vérifier la mise à jour et les données depuis 0.1.1. Avant une diffusion large, consulter [sécurité](SECURITY.md) au sujet de la sauvegarde et de la rotation des clés.
+
 ## Chaque version
 
 1. Vérifier l’identité Git et les droits sur les workflows. Mettre à jour CHANGELOG.md et exécuter `npm run version:sync -- 0.1.0` avec la version SemVer voulue.

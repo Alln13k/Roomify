@@ -1,6 +1,6 @@
 # Critères de validation
 
-Le [plan des huit jalons](../README.md#jalons) fixe les versions.
+La [roadmap](ROADMAP.md) fixe les versions et l’état des jalons.
 
 ## Distribution et mises à jour
 

@@ -1,0 +1,7 @@
+# Instructions pour les assistants
+
+Les instructions explicites les plus récentes de l’utilisateur sont prioritaires. Avant de modifier le projet, lire [l’index](docs/README.md), [l’état](docs/PROJECT_STATUS.md), [la passation](docs/HANDOVER.md), [la roadmap](docs/ROADMAP.md), [les spécifications](docs/SPECIFICATIONS.md), [l’architecture](docs/ARCHITECTURE.md) et [les décisions](docs/DECISIONS.md). Vérifier `git status`, la branche, les commits et les releases réelles. Identifier le jalon en cours et réconcilier la documentation si la session précédente a été interrompue.
+
+Ne pas repartir de zéro ni modifier une décision validée sans justification et autorisation. Attendre les instructions de l’utilisateur avant de commencer un nouveau jalon. Respecter les règles de [sécurité](docs/SECURITY.md), la licence MIT et l’identité Git configurée Alln13k <chaumetallan@gmail.com>. Aucun secret dans le dépôt ou les journaux.
+
+Mettre à jour la documentation après toute modification importante, décision technique, correction importante ou modification de roadmap, avant la fin d’une session et avant chaque commit important, puis après chaque publication ou validation utilisateur. Tenir particulièrement à jour PROJECT_STATUS et HANDOVER. Distinguer travail développé, tests automatiques, compilation Windows, publication et validation réelle. Après un changement hors dépôt, vérifier et consigner son résultat sans inventer de validation.
