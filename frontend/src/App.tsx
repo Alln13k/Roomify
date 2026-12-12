@@ -1,3 +1,4 @@
+import { Protection } from "./Conversation";
 import { useProjects } from "./Projects";
 import { useAccounts } from "./features/accounts/store";
 import { useEffect, useState } from "react";
@@ -202,6 +203,7 @@ export function App() {
               <>
                 <h2 className="section">Apparence</h2>
                 <Appearance />
+                <Protection />
                 <h2 className="section">Mises à jour</h2>
                 <p>
                   Roomify recherche les nouvelles versions au lancement et

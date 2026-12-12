@@ -1,0 +1,381 @@
+//! Protocole app-server v2. Les erreurs brutes et les trames ne sortent jamais du client.
+use crate::workspace::clean;
+use serde_json::{json, Value};
+use std::time::Duration;
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
+use tokio::sync::mpsc;
+type Result<T> = std::result::Result<T, &'static str>;
+const LOST: &str = "Codex ne répond plus. Vérifiez la CLI puis réessayez.";
+const INVALID: &str =
+    "Protocole ou protections incompatibles. Vérifiez la version de Codex et son bac à sable.";
+pub const STOP: &str = "Réponse interrompue.";
+pub struct Request {
+    pub cwd: String,
+    pub instructions: String,
+    pub input: String,
+    pub thread: Option<String>,
+    pub write: bool,
+}
+pub enum Control {
+    Stop,
+    Reply(String, bool),
+}
+async fn send(w: &mut (impl AsyncWrite + Unpin), value: Value) -> Result<()> {
+    let mut bytes = value.to_string().into_bytes();
+    bytes.push(b'\n');
+    w.write_all(&bytes).await.map_err(|_| LOST)?;
+    w.flush().await.map_err(|_| LOST)
+}
+async fn packet(r: &mut BufReader<impl AsyncRead + Unpin>) -> Result<Value> {
+    let mut bytes = Vec::new();
+    let n = r
+        .take(2_097_153)
+        .read_until(b'\n', &mut bytes)
+        .await
+        .map_err(|_| LOST)?;
+    if n == 0 || n > 2097152 {
+        return Err(LOST);
+    }
+    serde_json::from_slice(&bytes).map_err(|_| INVALID)
+}
+fn failure(value: &Value) -> &'static str {
+    let s = value.to_string().to_ascii_lowercase();
+    if [
+        "ratelimit",
+        "usage_limit",
+        "usagelimit",
+        "usage limit",
+        "quota",
+        "429",
+    ]
+    .iter()
+    .any(|k| s.contains(k))
+    {
+        "Codex indique une limite d’utilisation. Réessayez plus tard."
+    } else if ["unauthorized", "401", "login", "authentication"]
+        .iter()
+        .any(|k| s.contains(k))
+    {
+        "Compte déconnecté. Reconnectez-le puis réessayez."
+    } else {
+        "Codex a échoué. Vérifiez le compte et le bac à sable puis réessayez."
+    }
+}
+pub async fn exchange(
+    r: impl AsyncRead + Unpin,
+    mut w: impl AsyncWrite + Unpin,
+    req: Request,
+    mut controls: mpsc::Receiver<Control>,
+    mut emit: impl FnMut(Value) -> Result<()>,
+) -> Result<String> {
+    let mut reader = BufReader::new(r);
+    send(&mut w,json!({"id":1,"method":"initialize","params":{"clientInfo":{"name":"roomify","version":"0.3.0"}}})).await?;
+    let mut thread = String::new();
+    let mut turn = String::new();
+    let mut text = String::new();
+    let mut output = String::new();
+    let mut last = tokio::time::Instant::now();
+    let mut files = std::collections::HashMap::new();
+    let mut phase = 1;
+    loop {
+        let read = packet(&mut reader);
+        let v = tokio::select! {
+        c=controls.recv()=>match c{Some(Control::Reply(..))=>return Err(INVALID),_=>{
+        if !turn.is_empty(){
+        let _=send(&mut w,json!({"method":"turn/interrupt","id":4,"params":{"threadId":thread,"turnId":turn}})).await;
+        let _=tokio::time::timeout(Duration::from_secs(2),async{while let Ok(done)=packet(&mut reader).await{if done["method"]=="turn/completed"{break}}}).await;
+        }
+        return Err(STOP)
+        }},
+        v=tokio::time::timeout(Duration::from_secs(if phase<4{45}else{300}),read)=>v.map_err(|_|LOST)??};
+        let p = &v["params"];
+        let method = v["method"].as_str().unwrap_or("");
+        if method.is_empty() {
+            if v["id"] != phase {
+                return Err(INVALID);
+            }
+            if !v["error"].is_null() {
+                return Err(if phase == 2 && req.thread.is_some() {
+                    "Reprise Codex impossible. L’historique local reste disponible. Créez une nouvelle conversation."
+                } else {
+                    failure(&v["error"])
+                });
+            }
+            let result = &v["result"];
+            match phase {
+                1 => {
+                    send(&mut w, json!({"method":"initialized","params":{}})).await?;
+                    let mut params = json!({"cwd":req.cwd,"developerInstructions":req.instructions,"approvalPolicy":"untrusted","approvalsReviewer":"user","sandbox":if req.write{"workspace-write"}else{"read-only"}});
+                    let name = if let Some(id) = &req.thread {
+                        params["threadId"] = json!(id);
+                        "thread/resume"
+                    } else {
+                        "thread/start"
+                    };
+                    send(&mut w, json!({"method":name,"id":2,"params":params})).await?;
+                }
+                2 => {
+                    let mode = if req.write {
+                        "workspaceWrite"
+                    } else {
+                        "readOnly"
+                    };
+                    if result["approvalPolicy"] != "untrusted"
+                        || result["approvalsReviewer"] != "user"
+                        || result["sandbox"]["type"] != mode
+                        || result["sandbox"]["networkAccess"] != false
+                        || result["cwd"] != req.cwd
+                        || result["sandbox"]["writableRoots"]
+                            .as_array()
+                            .is_some_and(|r| !r.is_empty())
+                    {
+                        return Err(INVALID);
+                    }
+                    thread = result["thread"]["id"].as_str().ok_or(INVALID)?.to_owned();
+                    if uuid::Uuid::parse_str(&thread).is_err()
+                        || req.thread.as_ref().is_some_and(|id| *id != thread)
+                    {
+                        return Err(INVALID);
+                    }
+                    emit(json!({"model":result["model"].as_str().ok_or(INVALID)?}))?;
+                    send(&mut w,json!({"id":3,"method":"turn/start","params":{"threadId":thread,"input":[{"type":"text","text":req.input}],"approvalPolicy":"untrusted","approvalsReviewer":"user"}})).await?;
+                }
+                3 => {
+                    turn = result["turn"]["id"].as_str().ok_or(INVALID)?.into();
+                    emit(json!({"thread":thread}))?;
+                }
+                _ => return Err(INVALID),
+            }
+            phase += 1;
+            continue;
+        }
+        if p["threadId"].as_str().is_some_and(|id| id != thread)
+            || (!turn.is_empty() && p["turnId"].as_str().is_some_and(|id| id != turn))
+        {
+            continue;
+        }
+        if !v["id"].is_null() {
+            let ticket = uuid::Uuid::new_v4().to_string();
+            let permission = method == "item/permissions/requestApproval";
+            let info = match method {
+                "item/commandExecution/requestApproval" => {
+                    json!({"commande":p["command"],"dossier":p["cwd"],"motif":p["reason"],"réseau":p["networkApprovalContext"]})
+                }
+                "item/fileChange/requestApproval" => {
+                    json!({"changements":files.get(p["itemId"].as_str().unwrap_or("")),"motif":p["reason"],"dossier":p["grantRoot"]})
+                }
+                "item/permissions/requestApproval" => {
+                    json!({"permissions":p["permissions"],"motif":p["reason"]})
+                }
+                _ => return Err("Requête Codex non prise en charge. Opération arrêtée."),
+            };
+            let detail = serde_json::to_string_pretty(&info).map_err(|_| INVALID)?;
+            if detail.len() > 65536 || !clean(&detail) {
+                return Err("Demande sensible ou trop longue. Opération arrêtée.");
+            }
+            emit(json!({"approval":ticket,"detail":detail}))?;
+            let ok = match controls.recv().await {
+                Some(Control::Reply(id, ok)) if id == ticket => ok,
+                _ => return Err(STOP),
+            };
+            let decision = if permission {
+                json!({"permissions":if ok{p["permissions"].clone()}else{json!({})},"scope":"turn"})
+            } else {
+                json!({"decision":if ok{"accept"}else{"decline"}})
+            };
+            send(&mut w, json!({"id":v["id"],"result":decision})).await?;
+            continue;
+        }
+        match method {
+            "item/started" if p["item"]["type"] == "fileChange" => {
+                if files.len() >= 32 {
+                    return Err(INVALID);
+                }
+                files.insert(
+                    p["item"]["id"].as_str().ok_or(INVALID)?.to_owned(),
+                    p["item"]["changes"].clone(),
+                );
+            }
+            "item/agentMessage/delta" => {
+                let delta = p["delta"].as_str().ok_or(INVALID)?;
+                text.push_str(delta);
+                if text.len() > 512 * 1024 {
+                    return Err("Réponse trop longue.");
+                }
+                emit(json!({"delta":delta}))?;
+            }
+            "turn/diff/updated" => {
+                if let Some(diff) = p["diff"]
+                    .as_str()
+                    .filter(|s| s.len() <= 256 * 1024 && clean(s))
+                {
+                    emit(json!({"diff":diff}))?
+                }
+            }
+            "item/commandExecution/outputDelta" => {
+                if output.len() < 65536 {
+                    output.push_str(p["delta"].as_str().unwrap_or(""));
+                    output.truncate(output.floor_char_boundary(65536));
+                    if last.elapsed() >= Duration::from_millis(150) && clean(&output) {
+                        emit(json!({"output":output}))?;
+                        last = tokio::time::Instant::now()
+                    }
+                }
+            }
+            "error" if p["willRetry"] != true => return Err(failure(p)),
+            "turn/completed" => {
+                if !output.is_empty() && clean(&output) {
+                    emit(json!({"output":output}))?
+                }
+                return match p["turn"]["status"].as_str() {
+                    Some("completed") if !text.is_empty() => Ok(text),
+                    Some("interrupted") => Err(STOP),
+                    _ => Err(failure(p)),
+                };
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn request() -> Request {
+        Request {
+            cwd: "project".into(),
+            instructions: "fr".into(),
+            input: "Salut".into(),
+            thread: None,
+            write: false,
+        }
+    }
+    async fn handshake(io: tokio::io::DuplexStream) -> BufReader<tokio::io::DuplexStream> {
+        let mut client = BufReader::new(io);
+        assert_eq!(packet(&mut client).await.unwrap()["method"], "initialize");
+        send(client.get_mut(), json!({"id":1,"result":{}}))
+            .await
+            .unwrap();
+        packet(&mut client).await.unwrap();
+        let req = packet(&mut client).await.unwrap();
+        assert_eq!(req["params"]["sandbox"], "read-only");
+        send(client.get_mut(),json!({"id":2,"result":{"model":"test","thread":{"id":uuid::Uuid::new_v4()},"cwd":"project","sandbox":{"type":"readOnly","networkAccess":false},"approvalPolicy":"untrusted","approvalsReviewer":"user"}})).await.unwrap();
+        assert_eq!(packet(&mut client).await.unwrap()["method"], "turn/start");
+        send(
+            client.get_mut(),
+            json!({"id":3,"result":{"turn":{"id":"a"}}}),
+        )
+        .await
+        .unwrap();
+        client
+    }
+    #[tokio::test]
+    async fn split_events_and_approval() {
+        let (io, server) = tokio::io::duplex(8192);
+        let (r, w) = tokio::io::split(io);
+        let (tx, rx) = mpsc::channel(2);
+        let peer = async {
+            let mut s = handshake(server).await;
+            send(s.get_mut(),json!({"method":"item/commandExecution/requestApproval","params":{"command":"dir"},"id":12})).await.unwrap();
+            assert_eq!(
+                packet(&mut s).await.unwrap()["result"]["decision"],
+                "decline"
+            );
+            for delta in ["Bon", "jour"] {
+                let line = format!(
+                    "{}\n",
+                    json!({"method":"item/agentMessage/delta","params":{"delta":delta}})
+                );
+                s.get_mut().write_all(&line.as_bytes()[..8]).await.unwrap();
+                tokio::task::yield_now().await;
+                s.get_mut().write_all(&line.as_bytes()[8..]).await.unwrap();
+            }
+            send(
+                s.get_mut(),
+                json!({"method":"turn/completed","params":{"turn":{"status":"completed"}}}),
+            )
+            .await
+            .unwrap();
+        };
+        let run = exchange(r, w, request(), rx, |v| {
+            if let Some(id) = v["approval"].as_str() {
+                tx.try_send(Control::Reply(id.into(), false)).unwrap()
+            }
+            Ok(())
+        });
+        let (res, _) = tokio::join!(run, peer);
+        assert_eq!(res.unwrap(), "Bonjour");
+    }
+    #[tokio::test]
+    async fn cancel_turn() {
+        let (io, server) = tokio::io::duplex(8192);
+        let (r, w) = tokio::io::split(io);
+        let (tx, rx) = mpsc::channel(2);
+        let peer = async {
+            let mut s = handshake(server).await;
+            assert_eq!(packet(&mut s).await.unwrap()["method"], "turn/interrupt")
+        };
+        let run = exchange(r, w, request(), rx, |v| {
+            if v.get("thread").is_some() {
+                tx.try_send(Control::Stop).unwrap()
+            }
+            Ok(())
+        });
+        let (res, _) = tokio::join!(run, peer);
+        assert_eq!(res, Err(STOP));
+    }
+    #[tokio::test]
+    async fn errors_hide_remote_content() {
+        let (_tx, rx) = mpsc::channel(1);
+        let input = b"{\"id\":1,\"error\":{\"message\":\"401 private\"}}\n";
+        let err = exchange(&input[..], tokio::io::sink(), request(), rx, |_| Ok(()))
+            .await
+            .unwrap_err();
+        assert!(err.contains("déconnecté") && !err.contains("private"));
+    }
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn official_server_without_credentials() -> anyhow::Result<()> {
+        use std::process::Stdio;
+        let Some(exe) = std::env::var_os("ROOMIFY_TEST_CLI") else {
+            return Ok(());
+        };
+        let path = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        std::fs::create_dir(&path)?;
+        let mut child = tokio::process::Command::new(exe)
+            .env("CODEX_HOME", &path)
+            .current_dir(&path)
+            .args([
+                "-c",
+                r#"cli_auth_credentials_store="keyring""#,
+                "app-server",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .kill_on_drop(true)
+            .spawn()?;
+        let (tx, rx) = mpsc::channel(1);
+        let req = Request {
+            cwd: path.to_str().unwrap().into(),
+            ..request()
+        };
+        let res = exchange(
+            child.stdout.take().unwrap(),
+            child.stdin.take().unwrap(),
+            req,
+            rx,
+            |v| {
+                assert!(v["model"].is_string());
+                Err("verified")
+            },
+        )
+        .await;
+        drop(tx);
+        let _ = child.kill().await;
+        let _ = child.wait().await;
+        std::fs::remove_dir_all(path)?;
+        assert_eq!(res, Err("verified"));
+        Ok(())
+    }
+}

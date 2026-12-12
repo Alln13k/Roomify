@@ -1,4 +1,8 @@
-# Problèmes connus et limites
+# Limites du jalon 4
+
+La stable 0.2.0 a été validée à deux comptes. Les échanges avec un compte réel, la reprise et les protections de 0.3.0 restent à tester sur Windows. Les conversations nécessitent une vérification ChatGPT en ligne. Les clés API seules ne permettent pas cette vérification. La recherche SQLite est sensible à la casse sur certains caractères accentués. Les sorties et diffs temporaires dépendent des événements de la CLI. Les sessions très longues peuvent dépasser les plafonds de trames. Voir [protocole](providers.md).
+
+## Historique du jalon 3
 
 - La pré-release 0.2.0 n’a pas encore été testée avec deux vrais comptes Windows. L’isolation et la déconnexion indépendante sont des comportements à valider, pas une certification acquise.
 - Codex CLI stable 0.57.0 est le minimum de la rc.2. La provenance du binaire doit être vérifiée par l’utilisateur avant approbation ; le hachage détecte ensuite les changements, sans prouver l’origine.

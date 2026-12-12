@@ -2,6 +2,7 @@ pub mod codex;
 pub mod codex_discovery;
 pub mod codex_rpc;
 pub mod custom;
+pub mod session;
 pub mod tooling;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -103,6 +104,12 @@ pub type ProviderFuture<'a, T> =
 
 pub trait Provider: Send + Sync {
     fn descriptor(&self) -> Descriptor;
+    fn session_command<'a>(
+        &'a self,
+        _account: &'a str,
+    ) -> ProviderFuture<'a, (tokio::process::Command, std::fs::File)> {
+        Box::pin(async { Err(ProviderError::Unsupported) })
+    }
     fn detect(&self) -> ProviderFuture<'_, Detection> {
         Box::pin(async { Err(ProviderError::Unsupported) })
     }

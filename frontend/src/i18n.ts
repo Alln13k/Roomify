@@ -8,6 +8,18 @@ void i18n.use(initReactI18next).init({
   resources: {
     fr: {
       translation: {
+        conversation: {
+          send: "Envoyer",
+          retry: "Réessayer",
+          stop: "Arrêter",
+          approve: "Accepter",
+          decline: "Refuser",
+          wait: "Codex travaille…",
+          authorization: "Autorisation demandée par Codex",
+          message: "Message à Codex",
+          history: "Historique indisponible.",
+          offline: "Erreur de connexion. Réessayez.",
+        },
         projects: {
           open: "Ouvrir un dossier",
           empty: "Aucun projet ouvert",

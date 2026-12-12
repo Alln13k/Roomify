@@ -1,6 +1,6 @@
 # Roomify
 
-La stable [0.2.0](https://github.com/Alln13k/Roomify/releases/tag/v0.2.0) gère les comptes Codex validés sous Windows. La phase A de 0.3.0 ajoute les projets, les conversations locales et leur contexte. [Guide de test](docs/test-0.3.0.md).
+La stable [0.2.0](https://github.com/Alln13k/Roomify/releases/tag/v0.2.0) gère les comptes Codex validés sous Windows. La phase A de 0.3.0 ajoute les projets, les conversations locales et leur contexte. La phase B ajoute les échanges Codex via un compte ChatGPT vérifié avec la CLI 0.173.0 ou ultérieure, le flux, les approbations, le diff en lecture seule et les sorties bornées. [Guide de test](docs/test-0.3.0.md).
 
 ## Installation
 

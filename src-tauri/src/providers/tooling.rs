@@ -44,6 +44,11 @@ pub async fn initialize(
         return Err(ProviderError::Probe("Empreinte modifiée. Binaire non approuvé. Vérifiez sa provenance avant de le sélectionner à nouveau.".into()));
     }
     let detection = provider.detect().await?;
+    provider.sessions = detection
+        .version
+        .as_ref()
+        .and_then(|v| super::codex::parse_version(format!("codex-cli {v}").as_bytes()))
+        .is_some_and(|v| v >= [0, 173, 0]);
     provider.report = format!("{} · {}", detection.message, path.display());
     if !detection.available {
         return Err(ProviderError::OperationFailed);

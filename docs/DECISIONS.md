@@ -9,3 +9,5 @@
 - Commits sous Alln13k <chaumetallan@gmail.com>, identité vérifiée sur GitHub pour `83b4122` ; les instructions explicites récentes de l’utilisateur prévalent.
 
 Le jalon 4 se déroule en deux pré-releases manuelles. Aucun accès global de la WebView au disque. La migration 004 ajoute les tables sans réécrire les comptes.
+
+Conversations Codex à partir de 0.173.0 avec protections contrôlées avant envoi. Lecture seule initiale, approbations humaines du protocole et diff sans restauration automatique. Voir [fournisseurs](providers.md).

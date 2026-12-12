@@ -1,6 +1,8 @@
-# Jalon 4 — phase A en cours
+# Jalon 4 — projets et conversations
 
-Migration 004 additive et transactionnelle, sélecteur natif et références locales. Tests Linux du stockage réussis. Stable 0.2.0.
+[Phase A publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0-rc.1) sur ec4c8ae. [CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49014963908) et [compilation NSIS](https://github.com/Alln13k/Roomify/actions/runs/49014963277) réussies. Installateur public et signature Tauri vérifiés, sans latest.json.
+
+Phase B développée, en attente de CI Windows. Stable 0.2.0 inchangée. Aucun test utilisateur du jalon 4 confirmé. Suivre [le protocole Windows](test-0.3.0.md). Attendre test réel et autorisation explicite avant toute stable 0.3.0.
 
 # Jalon 3 validé — stable 0.2.0 publiée
 

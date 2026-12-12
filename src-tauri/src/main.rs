@@ -16,6 +16,8 @@ pub mod workspace;
 #[cfg(windows)]
 mod commands;
 #[cfg(windows)]
+mod conversation;
+#[cfg(windows)]
 pub mod secrets;
 #[cfg(windows)]
 mod update_diagnostics;
@@ -33,6 +35,8 @@ fn main() -> anyhow::Result<()> {
             commands::installation_help,
             commands::list_providers,
             workspace::workspace,
+            conversation::ask,
+            conversation::control,
             commands::list_accounts,
             commands::discover_provider_tools,
             commands::approve_provider_tool,
@@ -50,6 +54,7 @@ fn main() -> anyhow::Result<()> {
             let previous = app.path().app_local_data_dir()?.join("roomify.sqlite3");
             let root = app.path().local_data_dir()?.join("Roomify");
             let db = database::open_data(&root, &previous)?;
+            app.manage(conversation::Sessions::default());
             app.manage(commands::AppState::new(db, root)?);
             if let Some(window) = app.get_webview_window("main") {
                 if window_vibrancy::apply_mica(&window, Some(true)).is_err() {

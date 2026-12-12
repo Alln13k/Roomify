@@ -13,6 +13,7 @@ use std::{
 pub struct CodexProvider {
     executable: PathBuf,
     pub(crate) report: String,
+    pub(crate) sessions: bool,
     fingerprint: [u8; 32],
     data_root: PathBuf,
     system_root: Option<PathBuf>,
@@ -65,6 +66,7 @@ impl CodexProvider {
         Ok(Self {
             executable,
             report: String::new(),
+            sessions: false,
             fingerprint,
             data_root,
             system_root,
@@ -218,7 +220,7 @@ fn file_error(error: std::io::Error) -> ProviderError {
     }
 }
 const MINIMUM: [u32; 3] = [0, 57, 0];
-fn parse_version(bytes: &[u8]) -> Option<[u32; 3]> {
+pub(super) fn parse_version(bytes: &[u8]) -> Option<[u32; 3]> {
     let raw = std::str::from_utf8(bytes)
         .ok()?
         .trim()
@@ -345,6 +347,36 @@ impl CodexProvider {
     }
 }
 impl Provider for CodexProvider {
+    fn session_command<'a>(
+        &'a self,
+        account: &'a str,
+    ) -> ProviderFuture<'a, (tokio::process::Command, std::fs::File)> {
+        Box::pin(async move {
+            let version = self
+                .detect()
+                .await?
+                .version
+                .ok_or(ProviderError::Unsupported)?;
+            let parsed = parse_version(format!("codex-cli {version}").as_bytes())
+                .ok_or(ProviderError::Unsupported)?;
+            if parsed < [0, 173, 0] {
+                return Err(ProviderError::Unsupported);
+            }
+            let home = environment::account_home(&self.data_root, "openai.codex", account)
+                .map_err(|_| ProviderError::OperationFailed)?;
+            let guard = self.verify_executable().await?;
+            let mut cmd = tokio::process::Command::new(&self.executable);
+            cmd.env_clear()
+                .envs(self.execution_environment(&home))
+                .args([
+                    "-c",
+                    r#"cli_auth_credentials_store="keyring""#,
+                    "app-server",
+                ]);
+            Ok((cmd, guard))
+        })
+    }
+
     fn descriptor(&self) -> Descriptor {
         Descriptor {
             id: "openai.codex".into(),
@@ -361,6 +393,7 @@ impl Provider for CodexProvider {
                 status: true,
                 logout: true,
                 isolated_config: true,
+                streaming: self.sessions,
                 ..Capabilities::default()
             },
             install_command: Some("npm install -g @openai/codex".into()),

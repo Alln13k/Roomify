@@ -782,3 +782,28 @@ aside {
 .projects :focus-visible {
   outline: 2px solid white;
 }
+
+.chat article {
+  padding: 16px 0;
+  border-top: 1px solid var(--edge);
+}
+.chat p,
+.chat article {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.chat pre,
+dialog pre {
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 44vh;
+  background: #101010;
+  padding: 12px;
+}
+.chat article p {
+  white-space: pre-wrap;
+}
+.chat article ul,
+.chat article ol {
+  padding-left: 22px;
+}

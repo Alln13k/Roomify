@@ -1,3 +1,4 @@
+import { Conversation } from "./Conversation";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,7 +27,7 @@ export const workspace = <T,>(kind: string, args: object = {}) =>
   invoke<T>("workspace", { action: { kind, ...args } });
 export function useProjects(navigate: (page: "settings" | "chat") => void) {
   const { t } = useTranslation();
-  const { accounts, statuses } = useAccounts();
+  const { accounts, statuses, providers } = useAccounts();
   const [data, setData] = useState<Data>({ projects: [], chats: [] });
   const [pid, setPid] = useState("");
   const [cid, setCid] = useState("");
@@ -48,6 +49,15 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
   const connected = accounts.filter(
     (a) => a.enabled && statuses[a.id] === "connected",
   );
+  const owner = accounts.find(
+    (a) => a.id === (chat?.owner ?? project?.account),
+  );
+  const ready =
+    !!owner &&
+    connected.includes(owner) &&
+    providers.some(
+      (p) => p.id === owner.providerId && p.capabilities.streaming,
+    );
   async function run(kind: string, args: object = {}) {
     wait(true);
     fail("");
@@ -379,10 +389,16 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
                   </Button>
                 ))}
               </details>
-              <textarea
-                disabled
-                aria-label="Message"
-                placeholder="Envoi indisponible dans cette préversion"
+              <Conversation
+                key={cid}
+                id={cid}
+                account={owner?.displayName}
+                ready={ready}
+                refresh={() =>
+                  void workspace<Data>("list")
+                    .then(setData)
+                    .catch(() => fail(t("projects.failure")))
+                }
               />
             </>
           )}

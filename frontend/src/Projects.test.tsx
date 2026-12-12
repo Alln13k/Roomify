@@ -27,6 +27,7 @@ it("ouvre le projet, retrouve le fil et traite les erreurs de sélection", async
   call
     .mockResolvedValueOnce(data)
     .mockResolvedValueOnce({ ...data, selected: "p" })
+    .mockResolvedValueOnce([])
     .mockResolvedValueOnce(["t"])
     .mockRejectedValueOnce("Dossier interdit");
   render(<View />);

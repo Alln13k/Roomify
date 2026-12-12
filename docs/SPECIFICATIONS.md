@@ -12,4 +12,4 @@ Ce document synthétise le cahier des charges initial et ses modifications. Le t
 
 ## Ordre et acceptation
 
-[Roadmap et critères](ROADMAP.md). La version 0.2.0 stable attend le test réel à deux comptes de l’utilisateur. Les intégrations futures dépendent de mécanismes officiels compatibles ; documenter les limites sans contournement. L’utilisateur a demandé une refonte complète au jalon 7 et de définir ensemble sa direction artistique.
+[Roadmap et critères](ROADMAP.md). Le test réel à deux comptes est validé. La stable 0.3.0 attend les tests du jalon 4 et une autorisation explicite. Les intégrations futures dépendent de mécanismes officiels compatibles ; documenter les limites sans contournement. L’utilisateur a demandé une refonte complète au jalon 7 et de définir ensemble sa direction artistique.

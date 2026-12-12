@@ -1,5 +1,7 @@
 # Passation
 
-Le jalon 3 est validé par le test réel utilisateur de la rc.2 sur Windows avec deux comptes Codex, y compris persistance, renommage, réorganisation, déconnexion, reconnexion et suppression ciblée. La stable 0.2.0 est publiée, sa CI Windows et ses trois fichiers publics sont vérifiés, ainsi que la signature et latest.json. Faire vérifier la mise à jour intégrée depuis 0.1.1 et la conservation des données. Phase A en cours. Les contrôles Windows et utilisateur de la 0.3.0 restent à effectuer.
+Le jalon 3 est validé par le test réel utilisateur de la rc.2 sur Windows avec deux comptes Codex, y compris persistance, renommage, réorganisation, déconnexion, reconnexion et suppression ciblée. La stable 0.2.0 est publiée, sa CI Windows et ses trois fichiers publics sont vérifiés, ainsi que la signature et latest.json. Faire vérifier la mise à jour intégrée depuis 0.1.1 et la conservation des données.
 
-Phase A développée, en attente de CI et de test Windows. Le champ reste désactivé jusqu’à la phase B.
+[Phase A publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0-rc.1) sur ec4c8ae. [CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49014963908) et [compilation NSIS](https://github.com/Alln13k/Roomify/actions/runs/49014963277) réussies. Installateur public et signature Tauri vérifiés, sans latest.json.
+
+Phase B développée, en attente de CI Windows. Stable 0.2.0 inchangée. Aucun test utilisateur du jalon 4 confirmé. Suivre [le protocole Windows](test-0.3.0.md). Attendre test réel et autorisation explicite avant toute stable 0.3.0.

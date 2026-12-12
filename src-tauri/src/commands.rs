@@ -220,7 +220,7 @@ pub struct CommandError {
 fn error(code: &'static str, message: &'static str) -> CommandError {
     CommandError { code, message }
 }
-fn provider_for_account(
+pub(crate) fn provider_for_account(
     state: &AppState,
     id: &str,
 ) -> Result<(Account, std::sync::Arc<dyn providers::Provider>), CommandError> {
@@ -242,7 +242,7 @@ fn provider_for_account(
     }
     Ok((account, provider))
 }
-struct AuthenticationGuard<'a> {
+pub(crate) struct AuthenticationGuard<'a> {
     set: &'a Mutex<HashSet<String>>,
     account: String,
 }
@@ -253,7 +253,7 @@ impl Drop for AuthenticationGuard<'_> {
         }
     }
 }
-fn begin_authentication<'a>(
+pub(crate) fn begin_authentication<'a>(
     state: &'a AppState,
     account: &str,
 ) -> Result<AuthenticationGuard<'a>, CommandError> {
