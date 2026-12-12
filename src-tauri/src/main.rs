@@ -12,6 +12,8 @@ pub mod process;
 pub mod providers;
 
 #[cfg(windows)]
+mod commands;
+#[cfg(windows)]
 pub mod secrets;
 #[cfg(windows)]
 mod update_diagnostics;
@@ -25,12 +27,15 @@ fn main() -> anyhow::Result<()> {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
-            update_diagnostics::diagnose_update_server
+            update_diagnostics::diagnose_update_server,
+            commands::list_providers,
+            commands::list_accounts
         ])
         .setup(|app| {
             let previous = app.path().app_local_data_dir()?.join("roomify.sqlite3");
             let root = app.path().local_data_dir()?.join("Roomify");
-            let _db = database::open_data(&root, &previous)?;
+            let db = database::open_data(&root, &previous)?;
+            app.manage(commands::AppState::new(db)?);
             if let Some(window) = app.get_webview_window("main") {
                 if window_vibrancy::apply_mica(&window, Some(true)).is_err() {
                     tracing::debug!("Mica indisponible");

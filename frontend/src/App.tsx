@@ -20,6 +20,8 @@ import logo from "../../assets/branding/roomify.svg";
 
 import { Button, Badge, Menu, Panel, Toast } from "./ui";
 import { Updates } from "./Update";
+import { AccountsPage } from "./features/accounts/AccountsPage";
+import { useTranslation } from "react-i18next";
 declare const __VERSION__: string;
 
 const levels = ["Minimale", "Équilibrée", "Élevée"];
@@ -101,7 +103,9 @@ function Appearance() {
 }
 
 export function App() {
-  const [settings, setSettings] = useState(false);
+  const [page, setPage] = useState<"chat" | "settings" | "accounts">("chat");
+  const settings = page === "settings";
+  const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const { level, reduce } = usePreferences();
   const system = useReducedMotion();
@@ -123,31 +127,47 @@ export function App() {
                 <Folder /> Projets
               </h3>
               <small>Aucun projet</small>
-              <h3>
-                <Users /> Comptes
-              </h3>
+              <Button
+                className="side-accounts"
+                onClick={() => setPage("accounts")}
+              >
+                <Users /> {t("accounts.title")}
+              </Button>
               <small>Aucun compte connecté</small>
             </div>
-            <Button onClick={() => setSettings(!settings)}>
-              {settings ? (
-                <>
-                  <MessageSquare />
-                  Conversation
-                </>
-              ) : (
-                <>
-                  <Settings />
-                  Paramètres
-                </>
-              )}
-            </Button>
+            <div className="side-bottom">
+              <Button
+                aria-current={page === "chat" ? "page" : undefined}
+                onClick={() => setPage("chat")}
+              >
+                <MessageSquare /> Conversation
+              </Button>
+              <Button
+                aria-current={settings ? "page" : undefined}
+                onClick={() => setPage("settings")}
+              >
+                <Settings /> Paramètres
+              </Button>
+            </div>
           </aside>
-          <main className={settings ? "preferences" : "workspace"}>
+          <main
+            className={
+              page === "accounts"
+                ? "accounts-main"
+                : settings
+                  ? "preferences"
+                  : "workspace"
+            }
+          >
             <header className="heading">
-              <h1>{settings ? "Paramètres" : "Conversation"}</h1>
+              {page !== "accounts" && (
+                <h1>{settings ? "Paramètres" : "Conversation"}</h1>
+              )}
               <Badge>v{__VERSION__}</Badge>
             </header>
-            {settings ? (
+            {page === "accounts" ? (
+              <AccountsPage />
+            ) : settings ? (
               <>
                 <h2 className="section">Apparence</h2>
                 <Appearance />

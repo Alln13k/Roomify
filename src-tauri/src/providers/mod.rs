@@ -47,6 +47,7 @@ pub struct Descriptor {
     pub icon: String,
     pub integration_version: String,
     pub available: bool,
+    pub availability: String,
     pub capabilities: Capabilities,
     pub installation_url: Option<String>,
 }
@@ -153,6 +154,67 @@ impl Registry {
     }
 }
 
+struct CatalogProvider(Descriptor);
+impl Provider for CatalogProvider {
+    fn descriptor(&self) -> Descriptor {
+        self.0.clone()
+    }
+}
+/// Les entrées non intégrées ne déclarent aucune capacité opérationnelle.
+pub fn builtins() -> Result<Registry, RegistryError> {
+    let mut registry = Registry::default();
+    for (id, name, description, availability, installation_url) in [
+        (
+            "openai.codex",
+            "OpenAI Codex",
+            "Assistant de développement OpenAI",
+            "inDevelopment",
+            Some("https://developers.openai.com/codex/cli/"),
+        ),
+        (
+            "anthropic.claude-code",
+            "Claude Code",
+            "Assistant de développement Anthropic",
+            "planned",
+            None,
+        ),
+        (
+            "google.gemini",
+            "Gemini",
+            "Assistant Google",
+            "planned",
+            None,
+        ),
+        (
+            "cursor.agent",
+            "Cursor",
+            "Assistant Cursor",
+            "planned",
+            None,
+        ),
+        (
+            "custom.provider",
+            "Fournisseur personnalisé",
+            "Déclaration personnalisée",
+            "planned",
+            None,
+        ),
+    ] {
+        registry.register(Box::new(CatalogProvider(Descriptor {
+            id: id.into(),
+            name: name.into(),
+            description: description.into(),
+            icon: "terminal".into(),
+            integration_version: "0.1.0".into(),
+            available: false,
+            availability: availability.into(),
+            capabilities: Capabilities::default(),
+            installation_url: installation_url.map(str::to_owned),
+        })))?;
+    }
+    Ok(registry)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -166,6 +228,7 @@ mod tests {
                 icon: "terminal".into(),
                 integration_version: "1".into(),
                 available: false,
+                availability: "planned".into(),
                 capabilities: Capabilities::default(),
                 installation_url: None,
             }

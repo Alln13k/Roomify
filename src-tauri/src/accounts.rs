@@ -139,6 +139,7 @@ mod tests {
                 icon: "terminal".into(),
                 integration_version: "1".into(),
                 available: true,
+                availability: "available".into(),
                 capabilities: Capabilities {
                     account_login: true,
                     ..Capabilities::default()

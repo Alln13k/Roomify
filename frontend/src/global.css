@@ -509,3 +509,110 @@ dialog p {
   max-height: 42vh;
   overflow: auto;
 }
+.side-accounts {
+  justify-content: flex-start !important;
+  width: 100%;
+  margin: 12px 0 2px;
+  padding: 8px 0;
+}
+.accounts-page {
+  width: 100%;
+  max-width: 1070px;
+  margin: 0 auto;
+}
+.accounts-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+.accounts-header h1 {
+  margin-bottom: 8px;
+}
+.account-add {
+  margin-top: 0;
+  white-space: nowrap;
+}
+.account-empty {
+  padding: 42px;
+  text-align: center;
+}
+.account-empty > svg {
+  width: 30px;
+  height: 30px;
+  color: var(--muted);
+}
+.account-empty h2 {
+  margin: 14px 0 8px;
+  font-size: 18px;
+}
+.account-empty p {
+  margin: auto;
+}
+.account-empty button {
+  margin: 16px auto 0;
+  background: #ffffff12;
+  color: white;
+}
+.provider-catalog {
+  margin-top: 24px;
+  padding: 20px 24px;
+}
+.provider-catalog h2 {
+  font-size: 18px;
+}
+.provider-row,
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+}
+.provider-row + .provider-row {
+  border-top: 1px solid var(--edge);
+}
+.provider-row > div,
+.account-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.provider-row p,
+.account-row p {
+  font-size: 13px;
+}
+.provider-row span,
+.account-row span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.account-row {
+  padding: 16px 20px;
+  margin-bottom: 8px;
+}
+@media (max-width: 850px) {
+  .accounts-header {
+    flex-wrap: wrap;
+  }
+  .provider-row {
+    flex-wrap: wrap;
+  }
+  .provider-row span {
+    margin-left: 35px;
+  }
+}
+.side-bottom {
+  display: grid;
+  gap: 4px;
+}
+.side-bottom button {
+  justify-content: flex-start;
+}
+.side-bottom [aria-current="page"] {
+  background: #ffffff12;
+  color: white;
+}
+.accounts-main > .heading {
+  justify-content: flex-end;
+  padding-bottom: 0;
+}

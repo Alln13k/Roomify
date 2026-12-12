@@ -282,6 +282,7 @@ impl Provider for CodexProvider {
             icon: "terminal".into(),
             integration_version: "0.1.0".into(),
             available: false,
+            availability: "inDevelopment".into(),
             capabilities: Capabilities::default(),
             installation_url: Some("https://developers.openai.com/codex/cli/".into()),
         }
