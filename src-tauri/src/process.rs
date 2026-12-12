@@ -166,3 +166,44 @@ mod tests {
         );
     }
 }
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::*;
+    use std::{ffi::OsStr, path::PathBuf};
+
+    #[tokio::test]
+    async fn concurrent_processes_receive_distinct_account_environments() -> anyhow::Result<()> {
+        let system_root =
+            std::env::var_os("SystemRoot").ok_or_else(|| anyhow::anyhow!("SystemRoot absent"))?;
+        let executable = PathBuf::from(&system_root).join("System32").join("cmd.exe");
+        let first_env = [
+            ("SystemRoot", system_root.as_os_str()),
+            ("ROOMIFY_ACCOUNT", OsStr::new("account-a")),
+        ];
+        let second_env = [
+            ("SystemRoot", system_root.as_os_str()),
+            ("ROOMIFY_ACCOUNT", OsStr::new("account-b")),
+        ];
+        let args = ["/D", "/C", "echo %ROOMIFY_ACCOUNT%"];
+        let (first, second) = tokio::join!(
+            run(
+                &executable,
+                &args,
+                &first_env,
+                None,
+                Duration::from_secs(10)
+            ),
+            run(
+                &executable,
+                &args,
+                &second_env,
+                None,
+                Duration::from_secs(10)
+            )
+        );
+        assert_eq!(String::from_utf8(first?.stdout)?.trim(), "account-a");
+        assert_eq!(String::from_utf8(second?.stdout)?.trim(), "account-b");
+        Ok(())
+    }
+}
