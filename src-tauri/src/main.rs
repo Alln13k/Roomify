@@ -12,11 +12,19 @@ pub mod process;
 pub mod providers;
 
 #[cfg(windows)]
+mod update_diagnostics;
+#[cfg(any(windows, test))]
+pub mod update_manifest;
+
+#[cfg(windows)]
 fn main() -> anyhow::Result<()> {
     use tauri::Manager;
     tracing_subscriber::fmt().without_time().init();
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![
+            update_diagnostics::diagnose_update_server
+        ])
         .setup(|app| {
             let dir = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&dir)?;

@@ -6,9 +6,13 @@ import {
   fireEvent,
   act,
 } from "@testing-library/react";
+import { invoke } from "@tauri-apps/api/core";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { Updates } from "./Update";
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }));
+vi.mock("@tauri-apps/api/core", () => ({
+  isTauri: () => true,
+  invoke: vi.fn(),
+}));
 vi.mock("@tauri-apps/plugin-updater", () => ({ check: vi.fn() }));
 afterEach(() => {
   cleanup();
@@ -22,11 +26,14 @@ it("vérifie au lancement puis après six heures et distingue le réseau", async
       "Could not fetch a valid release JSON from the remote",
     )
     .mockRejectedValueOnce("error sending request");
+  vi.mocked(invoke)
+    .mockResolvedValueOnce("httpError")
+    .mockResolvedValueOnce("network");
   await act(async () => {
     render(<Updates settings />);
   });
   expect(screen.getByRole("status").textContent).toContain(
-    "Impossible de vérifier les mises à jour",
+    "Le serveur de mises à jour a répondu avec une erreur.",
   );
   await act(() => vi.advanceTimersByTimeAsync(21600000));
   expect(screen.getByRole("status").textContent).toContain(
@@ -68,5 +75,13 @@ it("affiche l’absence de mise à jour seulement quand le plugin ne renvoie auc
   render(<Updates settings />);
   expect((await screen.findByRole("status")).textContent).toBe(
     "Aucune mise à jour disponible",
+  );
+});
+it("signale un manifeste invalide sans annoncer que tout est à jour", async () => {
+  vi.mocked(check).mockRejectedValueOnce("invalid response");
+  vi.mocked(invoke).mockResolvedValueOnce("invalidManifest");
+  render(<Updates settings />);
+  expect((await screen.findByRole("status")).textContent).toBe(
+    "Le manifeste de mise à jour est invalide.",
   );
 });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { isTauri } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { Button, Modal, Toast } from "./ui";
 
@@ -32,12 +32,24 @@ export function Updates({ settings }: { settings: boolean }) {
       setUpdate(result);
       if (!result) setMessage(none);
     } catch (error) {
-      const reason = String(error);
-      setMessage(
-        /sending request|network|timeout|connect|dns|timed out/i.test(reason)
-          ? network
-          : "Impossible de vérifier les mises à jour. Le serveur ou sa réponse est indisponible.",
-      );
+      void error;
+      try {
+        const diagnosis = await invoke<
+          "network" | "httpError" | "invalidManifest" | "unavailable"
+        >("diagnose_update_server");
+        const messages = {
+          network,
+          httpError: "Le serveur de mises à jour a répondu avec une erreur.",
+          invalidManifest: "Le manifeste de mise à jour est invalide.",
+          unavailable:
+            "Impossible de vérifier les informations de mise à jour.",
+        };
+        setMessage(messages[diagnosis] ?? messages.unavailable);
+      } catch {
+        setMessage(
+          "Impossible de diagnostiquer la vérification des mises à jour.",
+        );
+      }
     } finally {
       active.current = false;
       setPhase("idle");
