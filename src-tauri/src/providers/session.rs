@@ -309,6 +309,37 @@ mod tests {
         assert_eq!(res.unwrap(), "Bonjour");
     }
     #[tokio::test]
+    async fn approval_waits_for_reply() {
+        let (io, server) = tokio::io::duplex(8192);
+        let (r, w) = tokio::io::split(io);
+        let (tx, rx) = mpsc::channel(1);
+        let (notify, mut ready) = mpsc::channel(1);
+        let peer = async {
+            let mut s = handshake(server).await;
+            send(
+                s.get_mut(),
+                json!({"method":"item/fileChange/requestApproval","params":{},"id":18}),
+            )
+            .await
+            .unwrap();
+            let id = ready.recv().await.unwrap();
+            tokio::select! {biased; v=packet(&mut s)=>panic!("premature response {v:?}"),_=tokio::task::yield_now()=>{}}
+            tx.send(Control::Reply(id, false)).await.unwrap();
+            assert_eq!(
+                packet(&mut s).await.unwrap()["result"]["decision"],
+                "decline"
+            );
+        };
+        let run = exchange(r, w, request(), rx, |v| {
+            if let Some(id) = v["approval"].as_str() {
+                notify.try_send(id.to_owned()).unwrap()
+            }
+            Ok(())
+        });
+        let (res, _) = tokio::join!(run, peer);
+        assert!(res.is_err());
+    }
+    #[tokio::test]
     async fn cancel_turn() {
         let (io, server) = tokio::io::duplex(8192);
         let (r, w) = tokio::io::split(io);

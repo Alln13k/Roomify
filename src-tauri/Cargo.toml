@@ -6,6 +6,7 @@ license = "MIT"
 authors = ["Alln13k"]
 
 [dependencies]
+semver = "1"
 rusqlite = { version = "0.37", features = ["bundled", "backup"] }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }

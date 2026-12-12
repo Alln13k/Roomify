@@ -8,6 +8,7 @@ import { useAccounts } from "./store";
 
 vi.mock("./service", () => ({
   accountService: {
+    check: vi.fn(),
     available: vi.fn(() => true),
     listProviders: vi.fn(),
     listAccounts: vi.fn(),
@@ -29,6 +30,7 @@ beforeEach(() => {
   };
   useAccounts.setState({
     accounts: [],
+    checking: {},
     statuses: {},
     catalog: false,
     chosen: null,
@@ -202,15 +204,34 @@ it("privilégie le compte et permet d’annuler une connexion en cours", async (
 });
 it("filtre, valide le nom et actualise après renommage", async () => {
   supported();
+  let resolve!: () => void;
+  vi.mocked(accountService.check).mockImplementation(
+    () =>
+      new Promise((done) => {
+        resolve = () => done("connected");
+      }),
+  );
   vi.mocked(accountService.listAccounts).mockResolvedValue([
     fixture,
     { ...fixture, id: "two", enabled: false, displayName: "Perso" },
   ]);
   render(<AccountsPage />);
   await screen.findByText("Perso");
+  const select = screen.getByLabelText("Tous les états") as HTMLSelectElement;
+  await vi.waitFor(() =>
+    expect(useAccounts.getState().checking[fixture.id]).toBe(true),
+  );
+  expect(Array.from(select.options, (o) => o.value)).toContain("active");
   fireEvent.change(screen.getByLabelText("Tous les états"), {
     target: { value: "active" },
   });
+  expect(select.value).toBe("active");
+  expect(screen.queryByText("Perso")).toBeNull();
+  resolve();
+  await vi.waitFor(() =>
+    expect(useAccounts.getState().statuses[fixture.id]).toBe("connected"),
+  );
+  expect(select.value).toBe("active");
   expect(screen.queryByText("Perso")).toBeNull();
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
   expect(screen.getByText("Aucun résultat")).toBeTruthy();
@@ -270,4 +291,31 @@ it("donne accès au groupe et suggère un nom libre pour le troisième profil", 
   fireEvent.click(screen.getByText("+ Ajouter un compte"));
   expect(screen.getByDisplayValue("Exemple 4")).toBeTruthy();
   expect(screen.getByText(/2 comptes déjà/)).toBeTruthy();
+});
+
+it("vérifie plusieurs comptes au lancement sauf désactivé", async () => {
+  supported();
+  vi.mocked(accountService.check)
+    .mockClear()
+    .mockImplementation(async (id) => {
+      if (id === "err") throw Error();
+      return id === "off" ? "authenticationRequired" : "connected";
+    });
+  vi.mocked(accountService.listAccounts).mockResolvedValue(
+    ["ok", "off", "err", "disabled"].map((id) => ({
+      ...fixture,
+      id,
+      enabled: id !== "disabled",
+    })),
+  );
+  await useAccounts.getState().refresh();
+  await vi.waitFor(() =>
+    expect(useAccounts.getState().statuses).toEqual({
+      ok: "connected",
+      off: "authenticationRequired",
+      err: "unknown",
+    }),
+  );
+  expect(accountService.check).toHaveBeenCalledTimes(3);
+  expect(accountService.check).not.toHaveBeenCalledWith("disabled");
 });

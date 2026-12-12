@@ -115,3 +115,29 @@ mod migration_tests {
         Ok(())
     }
 }
+
+#[test]
+fn upgrade_rc2_model() -> Result<()> {
+    let mut db = Connection::open_in_memory()?;
+    for sql in &MIGRATIONS[..4] {
+        db.execute_batch(sql)?;
+    }
+    db.execute_batch("PRAGMA user_version=4; INSERT INTO projects(id,name,folder) VALUES('p','P','x');INSERT INTO conversations(id,project,title) VALUES('c','p','C');INSERT INTO messages(conversation,role,body) VALUES('c','user','bonjour');")?;
+    migrate(&mut db)?;
+    assert_eq!(
+        db.query_row("SELECT model FROM conversations", [], |r| r
+            .get::<_, Option<String>>(0))?,
+        None
+    );
+    db.execute("UPDATE conversations SET model='test-model'", [])?;
+    migrate(&mut db)?;
+    assert_eq!(
+        db.query_row(
+            "SELECT model||body FROM conversations JOIN messages ON conversation=conversations.id",
+            [],
+            |r| r.get::<_, String>(0)
+        )?,
+        "test-modelbonjour"
+    );
+    Ok(())
+}

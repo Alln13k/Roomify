@@ -5,6 +5,7 @@ import {
   type ProviderDescriptor,
 } from "./service";
 interface AccountsState {
+  checking: Record<string, boolean>;
   statuses: Record<string, string>;
   catalog: boolean;
   chosen: ProviderDescriptor | null;
@@ -21,6 +22,7 @@ let request = 0;
 const started = new Set<string>();
 export const useAccounts = create<AccountsState>((set) => ({
   accounts: [],
+  checking: {},
   statuses: {},
   catalog: false,
   chosen: null,
@@ -54,14 +56,20 @@ export const useAccounts = create<AccountsState>((set) => ({
           (a) => a.enabled && a.lifecycle === "active" && !started.has(a.id),
         )) {
           started.add(a.id);
-          set((s) => ({ statuses: { ...s.statuses, [a.id]: "checking" } }));
+          set((s) => ({ checking: { ...s.checking, [a.id]: true } }));
           void Promise.resolve()
-            .then(()=>accountService.check(a.id))
+            .then(() => accountService.check(a.id))
             .then((status) =>
-              set((s) => ({ statuses: { ...s.statuses, [a.id]: status } })),
+              set((s) => ({
+                checking: { ...s.checking, [a.id]: false },
+                statuses: { ...s.statuses, [a.id]: status },
+              })),
             )
             .catch(() =>
-              set((s) => ({ statuses: { ...s.statuses, [a.id]: "unknown" } })),
+              set((s) => ({
+                checking: { ...s.checking, [a.id]: false },
+                statuses: { ...s.statuses, [a.id]: "unknown" },
+              })),
             );
         }
       }

@@ -77,6 +77,7 @@ pub async fn ask(
     id: String,
     message: String,
     write: bool,
+    consent: Option<String>,
     events: Channel<Value>,
 ) -> Result<(), String> {
     if uuid::Uuid::parse_str(&id).is_err()
@@ -112,13 +113,15 @@ pub async fn ask(
     }
     let root =
         checked(Path::new(&folder), &state.root).map_err(|_| "Dossier inaccessible ou protégé.")?;
-    let context_limits = limits(&state.db.lock().map_err(|_| DB)?).map_err(|_| DB)?;
+    let context_limits = limits(&*state.db.lock().map_err(|_| DB)?).map_err(|_| DB)?;
     let files = context_with(
         &root,
         &serde_json::from_str::<Vec<String>>(&refs).map_err(|_| DB)?,
         &context_limits,
     )
     .map_err(|_| "Contexte modifié, illisible, trop volumineux ou sensible.")?;
+    crate::workspace::authorize(&files, &context_limits, consent.as_deref())
+        .map_err(|_| "Contexte modifié ou non confirmé. Vérifiez à nouveau les pièces jointes.")?;
     let cwd = dunce::simplified(&root);
     let input = if files.is_empty() {
         message.clone()

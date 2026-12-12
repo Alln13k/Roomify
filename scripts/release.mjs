@@ -47,8 +47,10 @@ const manifest = {
   pub_date: new Date().toISOString(),
   platforms: { "windows-x86_64": { signature, url } },
 };
-writeFileSync("latest.json", JSON.stringify(manifest, null, 2));
 if (preview) process.exit(0);
+if (cfg.version.includes("-")) throw Error("Version instable");
+writeFileSync("latest.json", JSON.stringify(manifest, null, 2));
+
 writeFileSync("notes.md", notes);
 gh(
   "create",

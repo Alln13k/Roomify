@@ -103,6 +103,15 @@ export function Answer({ body }: { body: string }) {
     </Markdown>
   );
 }
+function readable(v: unknown): string {
+  if (Array.isArray(v)) return v.map(readable).join("\n");
+  if (v && typeof v === "object")
+    return Object.entries(v)
+      .filter(([, x]) => x != null)
+      .map(([k, x]) => k + " · " + readable(x))
+      .join("\n");
+  return displayPath(String(v));
+}
 export function ApprovalDetail({ frame }: { frame: Frame }) {
   const info = frame.info ?? {};
   const labels: Record<string, string> = {
@@ -129,8 +138,10 @@ export function ApprovalDetail({ frame }: { frame: Frame }) {
             <strong>{labels[k] ?? k}</strong>
             <pre>
               {typeof v === "string"
-                ? displayPath(v)
-                : JSON.stringify(v, null, 2)}
+                ? k === "commande"
+                  ? v
+                  : displayPath(v)
+                : readable(v)}
             </pre>
           </div>
         ))}
@@ -246,6 +257,7 @@ export function Conversation({
   id,
   account,
   model,
+  contextKey,
   ready,
   refresh,
 }: {
@@ -253,6 +265,7 @@ export function Conversation({
   account?: string;
   model?: string;
   ready: boolean;
+  contextKey?: string;
   refresh: () => void;
 }) {
   const { t } = useTranslation();
@@ -268,20 +281,33 @@ export function Conversation({
     bytes: number;
     tokens: number;
     threshold: number;
+    digest: string;
   }>();
+  const [revision, reload] = useState(0);
   const [confirmed, confirm] = useState(false);
   const live = useRef(false);
   useEffect(() => {
-    if(!ready)return;
+    if (!ready) return;
+    let active = true;
+    confirm(false);
+    setPreview(undefined);
     void invoke<{
       files: number;
       bytes: number;
       tokens: number;
       threshold: number;
+      digest: string;
     }>("workspace", { action: { kind: "preview", id } })
-      .then(setPreview)
-      .catch(() => setPreview(undefined));
-  }, [id, ready, refresh]);
+      .then((v) => {
+        if (active) setPreview(v);
+      })
+      .catch((e) => {
+        if (active) fail(failure(e).message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, ready, contextKey, revision]);
   const write = localStorage.getItem("roomify.write") === "yes";
   function control(ticket?: string, accept = false) {
     return invoke("control", { id, ticket: ticket ?? null, accept }).catch(() =>
@@ -328,10 +354,17 @@ export function Conversation({
       else update((prev) => ({ ...prev, ...f }));
     };
     try {
-      await invoke("ask", { id, message: sent, events, write });
+      await invoke("ask", {
+        id,
+        message: sent,
+        events,
+        write,
+        consent: confirmed ? preview.digest : null,
+      });
       edit("");
     } catch (e) {
       edit(sent);
+      reload((v) => v + 1);
       fail(typeof e === "string" ? e : t("conversation.offline"));
     } finally {
       live.current = false;

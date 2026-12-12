@@ -31,7 +31,13 @@ fn main() -> anyhow::Result<()> {
     use tauri::Manager;
     tracing_subscriber::fmt().without_time().init();
     tauri::Builder::default()
-        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(
+            tauri_plugin_updater::Builder::new()
+                .default_version_comparator(|current, remote| {
+                    stable_update(&current, &remote.version)
+                })
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![
             update_diagnostics::diagnose_update_server,
             commands::installation_help,
@@ -87,4 +93,25 @@ pub fn background_command(program: &std::path::Path) -> std::process::Command {
     let mut command = std::process::Command::new(program);
     command.creation_flags(CREATE_NO_WINDOW);
     command
+}
+
+#[cfg(any(windows, test))]
+fn stable_update(current: &semver::Version, next: &semver::Version) -> bool {
+    next.pre.is_empty() && next > current
+}
+#[test]
+fn stable_replaces_rc() {
+    let rc = semver::Version::parse("0.3.0-rc.3").unwrap();
+    let stable = semver::Version::parse("0.3.0").unwrap();
+    assert!(rc < stable && stable_update(&rc, &stable));
+    assert!(!stable_update(
+        &semver::Version::parse("0.2.0").unwrap(),
+        &rc
+    ));
+    #[cfg(windows)]
+    {
+        let _plugin = tauri_plugin_updater::Builder::new()
+            .default_version_comparator(|v, r| stable_update(&v, &r.version))
+            .build::<tauri::Wry>();
+    }
 }

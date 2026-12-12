@@ -27,7 +27,7 @@ export function Manager({
   clear: () => void;
 }) {
   const { t } = useTranslation();
-  const { accounts, providers, refresh, statuses } = useAccounts();
+  const { accounts, providers, refresh, statuses, checking } = useAccounts();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [query, setQuery] = useState("");
 
@@ -44,7 +44,10 @@ export function Manager({
   function match(a: Account) {
     return (
       (!filter || filter === a.providerId) &&
-      (!state || (state==="active" ? a.enabled && a.lifecycle==="active" : badge(a) === state)) &&
+      (!state ||
+        (state === "active"
+          ? a.enabled && a.lifecycle === "active"
+          : badge(a) === state)) &&
       a.displayName
         .toLocaleLowerCase()
         .includes(query.trim().toLocaleLowerCase())
@@ -167,11 +170,22 @@ export function Manager({
             onChange={(e) => setState(e.target.value)}
           >
             <option value="">{label("states")}</option>
-            {Array.from(new Set([...accounts.map(badge), state]))
+            {[
+              "active",
+              "disabled",
+              "connected",
+              "credentialsStored",
+              "authenticationRequired",
+              "unknown",
+              "disconnected",
+              "pending",
+              "cleanup_required",
+              "toolMissing",
+            ]
               .filter(Boolean)
               .map((v) => (
                 <option key={v} value={v}>
-                  {label(v)}
+                  {v === "active" ? "Activé" : label(v)}
                 </option>
               ))}
           </select>
@@ -220,7 +234,9 @@ export function Manager({
                         ? "accountMethod"
                         : "apiMethod",
                     )}
-                    <p role="status">{label(badge(a))}</p>
+                    <p role="status">
+                      {label(checking[a.id] ? "checking" : badge(a))}
+                    </p>
                     <details>
                       <summary>{label("details")}</summary>
                       <p>
@@ -238,19 +254,31 @@ export function Manager({
                           </span>
                         ))}
                     </details>
-                    <fieldset disabled={!!busy} className="account-actions">
+                    <fieldset
+                      disabled={!!busy || checking[a.id]}
+                      className="account-actions"
+                    >
                       {usable && a.enabled && (
                         <>
                           {provider.capabilities.status && (
                             <Button
                               onClick={() =>
                                 void run(a.id, async () => {
-                                  status(a.id, "checking");
+                                  useAccounts.setState((s) => ({
+                                    checking: { ...s.checking, [a.id]: true },
+                                  }));
                                   try {
                                     status(a.id, await api.check(a.id));
                                   } catch (e) {
                                     status(a.id, "unknown");
                                     throw e;
+                                  } finally {
+                                    useAccounts.setState((s) => ({
+                                      checking: {
+                                        ...s.checking,
+                                        [a.id]: false,
+                                      },
+                                    }));
                                   }
                                 })
                               }

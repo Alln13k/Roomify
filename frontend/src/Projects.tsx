@@ -95,7 +95,7 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
     if (isTauri())
       void workspace<Data>("list")
         .then(setData)
-        .catch(() => fail(t("projects.failure")));
+        .catch(() => actionFail(t("projects.failure")));
   }, [t]);
   useEffect(() => {
     let active = true;
@@ -104,7 +104,7 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
         .then((ids) => {
           if (active) setMatches(ids);
         })
-        .catch(() => fail(t("projects.failure")));
+        .catch(() => actionFail(t("projects.failure")));
     else setMatches(null);
     return () => {
       active = false;
@@ -418,12 +418,13 @@ export function useProjects(navigate: (page: "settings" | "chat") => void) {
                 key={cid}
                 id={cid}
                 model={chat.model}
+                contextKey={JSON.stringify(chat.context)}
                 account={owner?.displayName}
                 ready={ready}
                 refresh={() =>
                   void workspace<Data>("list")
                     .then(setData)
-                    .catch(() => fail(t("projects.failure")))
+                    .catch(() => actionFail(t("projects.failure")))
                 }
               />
             </>

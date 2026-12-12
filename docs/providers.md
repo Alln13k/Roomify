@@ -80,3 +80,9 @@ La politique untrusted utilisée par Roomify peut demander un accord même pour 
 Dans [sandbox_override_for_first_attempt](https://github.com/openai/codex/blob/rust-v0.173.0/codex-rs/core/src/tools/sandboxing.rs), une escalade peut choisir BypassSandboxFirstAttempt si la politique permet l’exécution sans sandbox. Des restrictions de lecture peuvent imposer EscalatedSandboxWithRestrictions. Accepter n’implique donc pas systématiquement une exécution sous les restrictions initiales. L’effet exact reste à tester sur Windows. La rc.2 ne rend pas suffisamment cette distinction visible.
 
 Roomify répond actuellement accept ou decline, sans acceptForSession ni modification persistante de règles. Une autorisation de permissions a une portée turn. Aucun nouveau comportement n’est livré par cette investigation. Voir [étude](ETUDE_CODEX_0.173.0.md) et [passation](HANDOVER.md).
+
+## Rc.3
+
+Les vérifications des comptes activés utilisent les mêmes lectures officielles que Vérifier. Le contexte passe par défaut à 128 fichiers et 512 Kio pour permettre plusieurs petits modules. Les plafonds Rust de 512 fichiers et 2 Mio bornent les lectures et la mémoire. L’estimation approximative des fichiers seuls divise les octets par quatre et arrondit au supérieur. Elle ne prédit pas la facturation. Confirmation initiale au-delà de 16 384 jetons estimés. Rust recalcule une empreinte sur les noms et contenus avant envoi et refuse un accord absent ou périmé au-dessus du seuil.
+
+La fenêtre montre la politique et le mode transmis. Elle avertit du risque de sortie de la lecture seule. La cause du listage et le backend effectif restent non prouvés. [Test manuel d’Allan](test-0.3.0.md).

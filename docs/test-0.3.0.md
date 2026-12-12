@@ -1,8 +1,6 @@
-# Rc.3 non publiée
+# Test Windows rc.3
 
-Ne pas utiliser les changements locaux comme version validée. Les tests automatiques bloquent actuellement la publication, voir HANDOVER.md. Le test manuel de l’écriture en lecture seule reste non prouvé et ne bloque pas à lui seul les autres corrections. Après une future compilation Windows réussie, vérifier aussi les erreurs détaillées, les réglages de contexte et leur confirmation, le modèle après réouverture, les dates locales, les chemins, la version exacte et les états des comptes au lancement.
-
-# Validation réelle rc.2 et préparation rc.3
+Installer manuellement la rc.3 sous le même utilisateur après sauvegarde de la base, application fermée. Vérifier le badge, la conservation des données et la vérification des comptes au démarrage. Contrôler le filtre Activé pendant et après vérification. Vérifier les dates locales, les chemins, les erreurs par cause et les limites en modifiant le seuil. Contrôler le modèle après réouverture et la restauration du brouillon après échec.
 
 Allan confirme la conversation, le streaming, Markdown, la copie du code et l’apparition d’une autorisation. Les vérifications restantes ne sont pas réputées validées.
 
@@ -15,9 +13,9 @@ Allan confirme la conversation, le streaming, Markdown, la copie du code et l’
 7. Activer explicitement l’écriture, demander un fichier témoin et une commande de vérification. Examiner les approbations, le diff et la sortie. Revenir en lecture seule.
 8. Fermer puis rouvrir Roomify et contrôler comptes, préférences, projets, historique et reprise.
 9. Tester le retrait d’un projet et la suppression d’une conversation jetables. Vérifier la préservation des fichiers physiques.
-10. Conserver une installation de test stable pour vérifier le canal de mise à jour. La future rc.3 devra rester exclue du canal stable. Ne pas rétrograder une base migrée.
+10. Conserver une installation de test stable pour vérifier le canal de mise à jour. La rc.3 doit rester exclue du canal stable. Ne pas rétrograder une base migrée.
 
-## Procédure antérieure
+## Archives rc.1 et rc.2
 
 # Test Windows 0.3.0
 

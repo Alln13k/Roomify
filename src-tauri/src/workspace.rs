@@ -219,12 +219,12 @@ fn expand(
         .strip_prefix(root)?
         .to_str()
         .ok_or_else(|| anyhow::anyhow!("Nom invalide"))?;
-    ensure!(!relative.is_empty() && Path::new(relative).components().all(|c|matches!(c,std::path::Component::Normal(n) if !n.to_string_lossy().starts_with('.'))));
+    ensure!(!relative.is_empty() && Path::new(relative).components().all(|c|matches!(c,std::path::Component::Normal(n) if !n.to_string_lossy().starts_with('.'))),Kind::Sensitive);
     for p in path.ancestors().skip(1).take_while(|p| *p != root) {
-        crate::environment::validate_component(p)?;
+        crate::environment::validate_component(p).map_err(|_| Kind::Link)?;
     }
     if path.is_dir() {
-        crate::environment::validate_component(path)?;
+        crate::environment::validate_component(path).map_err(|_| Kind::Link)?;
         for child in fs::read_dir(path)?.take(max + 1) {
             expand(root, &child?.path(), items, depth + 1, max)?
         }
@@ -304,6 +304,25 @@ pub fn apply(
     let label = |s: &str| !s.trim().is_empty() && s.len() <= 160 && clean(s);
     let id_ok = |s: &str| Uuid::parse_str(s).is_ok();
     let mut selected = None;
+    match &action {
+        Action::Rename { id, .. } | Action::Delete { id } | Action::Pin { id } => ensure!(
+            db.query_row(
+                "SELECT EXISTS(SELECT 1 FROM conversations WHERE id=?)",
+                [id],
+                |r| r.get::<_, bool>(0)
+            )?,
+            Kind::Missing
+        ),
+        Action::New { id, .. } | Action::Forget { id } | Action::Edit { id, .. } => ensure!(
+            db.query_row(
+                "SELECT EXISTS(SELECT 1 FROM projects WHERE id=?)",
+                [id],
+                |r| r.get::<_, bool>(0)
+            )?,
+            Kind::Missing
+        ),
+        _ => {}
+    }
     match action {
         List => {}
         Limits => return Ok(serde_json::to_value(limits(db)?)?),
@@ -317,10 +336,7 @@ pub fn apply(
             let root = checked(Path::new(&folder), app)?;
             let l = limits(db)?;
             let files = context_with(&root, &serde_json::from_str::<Vec<String>>(&refs)?, &l)?;
-            let bytes: usize = files.iter().map(|(_, b)| b.len()).sum();
-            return Ok(
-                json!({"files":files.len(),"bytes":bytes,"tokens":bytes.div_ceil(4),"threshold":l.confirm_tokens}),
-            );
+            return Ok(summary(&files, &l));
         }
         Create => {
             let Some(dir) = selection else {
@@ -362,7 +378,7 @@ pub fn apply(
                 ensure!(
                     id_ok(a)
                         && db.query_row(
-                            "SELECT enabled AND lifecycle='active' FROM accounts WHERE id=?",
+                            "SELECT EXISTS(SELECT 1 FROM accounts WHERE enabled AND lifecycle='active' AND id=?)",
                             [a],
                             |r| r.get::<_, bool>(0)
                         )?,
@@ -550,10 +566,153 @@ mod tests {
             .status()?
             .success());
         assert!(checked(&dir.join("link"), &app).is_err());
+        assert!(matches!(
+            checked(&dir.join("link"), &app)
+                .unwrap_err()
+                .downcast_ref::<Kind>(),
+            Some(Kind::Link)
+        ));
         run(Action::Forget { id: pid })?;
         assert_eq!(run(Action::History { id })?, json!([]));
         assert!(dir.join("test.txt").exists());
         fs::remove_dir_all(root)?;
         Ok(())
+    }
+}
+
+pub fn summary(files: &[(String, String)], l: &Limits) -> Value {
+    use sha2::{Digest, Sha256};
+    let bytes: usize = files.iter().map(|(_, b)| b.len()).sum();
+    let digest = format!("{:x}", Sha256::digest(json!(files).to_string()));
+    json!({"files":files.len(),"bytes":bytes,"tokens":bytes.div_ceil(4),"threshold":l.confirm_tokens,"digest":digest})
+}
+pub fn authorize(files: &[(String, String)], l: &Limits, consent: Option<&str>) -> Result<()> {
+    l.validate()?;
+    let v = summary(files, l);
+    ensure!(files.len() <= l.files, Kind::Count);
+    ensure!(v["bytes"].as_u64().unwrap() <= l.bytes, Kind::Size);
+    ensure!(
+        v["tokens"].as_u64().unwrap() <= l.confirm_tokens || consent == v["digest"].as_str(),
+        "Confirmez le contexte actualisé avant envoi."
+    );
+    Ok(())
+}
+#[cfg(test)]
+mod regression {
+    use super::*;
+    fn check(result: Result<Value>, code: Kind) {
+        assert_eq!(
+            crate::workspace_error::Failure::from(result.unwrap_err()).message,
+            code.to_string()
+        )
+    }
+    fn run(action: Action, code: Kind) {
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::database::migrate(&mut db).unwrap();
+        db.execute(
+            "INSERT INTO projects(id,name,folder) VALUES(?, 'P','x')",
+            [ID],
+        )
+        .unwrap();
+        check(apply(&db, Path::new("."), action, None), code);
+    }
+    const ID: &str = "12345678-1234-1234-1234-123456789abc";
+    #[test]
+    fn invalid_name() {
+        run(
+            Action::New {
+                id: ID.into(),
+                title: " ".into(),
+            },
+            Kind::Name,
+        )
+    }
+    #[test]
+    fn unavailable_account() {
+        run(
+            Action::Edit {
+                id: ID.into(),
+                name: "ok".into(),
+                instructions: String::new(),
+                account: Some(ID.into()),
+            },
+            Kind::Account,
+        )
+    }
+    #[test]
+    fn missing_chat() {
+        run(Action::Delete { id: ID.into() }, Kind::Missing)
+    }
+    #[test]
+    fn database_error() {
+        check(
+            apply(
+                &Connection::open_in_memory().unwrap(),
+                Path::new("."),
+                Action::List,
+                None,
+            ),
+            Kind::Database,
+        )
+    }
+    #[test]
+    fn protected_folder() {
+        let p = std::env::current_dir().unwrap();
+        check(checked(&p, &p).map(|_| Value::Null), Kind::Protected)
+    }
+    fn sample(data: &[u8], name: &str, n: usize, kind: Kind) {
+        let root = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(Uuid::new_v4().to_string());
+        fs::create_dir(&root).unwrap();
+        fs::write(root.join("f"), data).unwrap();
+        check(
+            context_with(&root, &vec![name.to_string(); n], &Limits::default())
+                .map(|_| Value::Null),
+            kind,
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn count() {
+        sample(b"x", "f", 129, Kind::Count)
+    }
+    #[test]
+    fn size() {
+        sample(&vec![65; 524289], "f", 1, Kind::Size)
+    }
+    #[test]
+    fn outside() {
+        sample(b"x", "../f", 1, Kind::Outside)
+    }
+    #[test]
+    fn binary() {
+        sample(&[255], "f", 1, Kind::Binary)
+    }
+    #[test]
+    fn sensitive() {
+        sample(b"API_KEY=test", "f", 1, Kind::Sensitive)
+    }
+    #[test]
+    fn consent_boundaries() {
+        let l = Limits {
+            files: 512,
+            bytes: 2097152,
+            confirm_tokens: 16384,
+        };
+        let mut f = vec![("x".into(), "a".repeat(1024))];
+        assert!(authorize(&f, &l, None).is_ok());
+        f[0].1 = "b".repeat(65537);
+        assert!(authorize(&f, &l, None).is_err());
+        let v = summary(&f, &l);
+        assert!(authorize(&f, &l, v["digest"].as_str()).is_ok());
+        f = vec![("f".into(), "c".repeat(4096)); 512];
+        assert!(authorize(&f, &l, v["digest"].as_str()).is_err());
+        assert!(authorize(&f, &l, summary(&f, &l)["digest"].as_str()).is_ok());
+        f[0].1.push('x');
+        assert!(authorize(&f, &l, summary(&f, &l)["digest"].as_str()).is_err());
+        f.push(("z".into(), String::new()));
+        assert!(authorize(&f, &l, summary(&f, &l)["digest"].as_str()).is_err());
     }
 }
