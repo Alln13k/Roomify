@@ -29,7 +29,7 @@ Format proposé pour un fichier JSON dans le répertoire utilisateur de Roomify,
   "id": "example",
   "name": "Exemple",
   "icon": "terminal",
-  "accent": "#56E4FF",
+  "accent": "#EAEAEA",
   "executable": "C:\\Tools\\Example\\example.exe",
   "configDirEnv": "EXAMPLE_HOME",
   "args": {

@@ -1,0 +1,29 @@
+# Publier Roomify
+
+Le dépôt public Alln13k/Roomify héberge les artefacts. Avant une éventuelle privatisation, transférer la distribution vers un dépôt public et migrer le point d’accès des clients existants.
+
+## Initialisation unique sur une machine de confiance
+
+Après `npm ci`, dans PowerShell, vérifier qu’aucune clé existante ne sera remplacée.
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.tauri"
+npx tauri signer generate -w "$HOME\.tauri\roomify.key"
+```
+
+Choisir un mot de passe non vide. Sauvegarder la paire et le mot de passe dans des emplacements sûrs. Coller uniquement le contenu de roomify.key.pub dans `plugins.updater.pubkey` de `src-tauri/tauri.conf.json`, puis committer la configuration publique. Ne jamais déposer la clé privée dans le projet ou dans un message.
+
+Dans [Settings → Secrets and variables → Actions](https://github.com/Alln13k/Roomify/settings/secrets/actions), créer deux secrets de dépôt.
+
+- `TAURI_SIGNING_PRIVATE_KEY` contient le texte complet de roomify.key.
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` contient le mot de passe.
+
+Le workflow fournit ces secrets seulement à la compilation signée. Pour un build local signé, injecter les mêmes variables depuis un gestionnaire de secrets puis exécuter `npm run tauri -- build --bundles nsis`. Pour Authenticode, ajouter plus tard une étape de provisionnement du certificat sur le runner et renseigner `bundle.windows.certificateThumbprint`, `digestAlgorithm` et `timestampUrl` ou un `signCommand` compatible avec le prestataire choisi.
+
+## Chaque version
+
+1. Vérifier l’identité Git et les droits sur les workflows. Mettre à jour CHANGELOG.md et exécuter `npm run version:sync -- 0.1.0` avec la version SemVer voulue.
+2. Exécuter les contrôles du README, committer, pousser main et attendre la CI.
+3. Créer le tag correspondant, par exemple `git tag -a v0.1.0 -m "Roomify 0.1.0"`, puis `git push origin v0.1.0`.
+4. Le workflow Windows vérifie le tag et les versions, compile NSIS, contrôle l’identifiant de clé, crée latest.json et les notes depuis les commits. Il vérifie la présence des trois fichiers avant et après publication. En cas d’échec, examiner les journaux et le brouillon avant toute nouvelle tentative.
+5. Contrôler le téléchargement public de latest.json, de l’installateur et de la signature. Tester installation, lancement, raccourcis, redimensionnement et désinstallation sous Windows 10 et 11. Pour 0.1.1, installer d’abord 0.1.0, ouvrir À propos, rechercher la mise à jour et vérifier la reprise des données après redémarrage. Vérifier le refus d’une signature invalide sur un environnement de test isolé.

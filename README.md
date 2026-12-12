@@ -1,0 +1,54 @@
+# Roomify
+
+Client Windows 10 récent et Windows 11 x64 pour travailler avec plusieurs comptes d’IA. Le jalon 1 fournit l’interface de base et la chaîne de distribution. La connexion à une IA et les projets restent en développement.
+
+## Installation
+
+Une fois publiée, télécharger la version stable sur [GitHub Releases](https://github.com/Alln13k/Roomify/releases/latest). Lancer le fichier NSIS `.exe`, choisir le dossier et vérifier les raccourcis du bureau et du menu Démarrer. L’installation cible l’utilisateur courant. WebView2 est nécessaire. Désinstaller via les applications installées de Windows.
+
+La signature Tauri authentifie les mises à jour. Sans certificat Authenticode, Windows SmartScreen peut avertir que l’éditeur est inconnu. Vérifier la provenance du fichier. Ne jamais utiliser un binaire de développement pour une installation de production.
+
+## Développement
+
+Installer Node.js 24, Rust stable MSVC, les outils de compilation Visual Studio avec C++ et le SDK Windows, ainsi que WebView2. Voir les [prérequis Tauri](https://v2.tauri.app/start/prerequisites/).
+
+```powershell
+npm ci
+npm run tauri -- dev
+```
+
+La commande `npm run dev` affiche uniquement le frontend. La fenêtre native et la mise à jour requièrent Windows. Pour construire sans publier, utiliser `npm run tauri -- build --no-bundle`. Voir le [guide de publication](docs/releasing.md) pour NSIS.
+
+```powershell
+npm run version:check
+npm run format
+npm run lint
+npm test
+npm run build
+cd src-tauri
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+```
+
+## Architecture
+
+- `frontend/src` contient React, Zustand pour les préférences visuelles persistées localement, Motion et les tokens CSS. Thème sombre monochrome et police Inter embarquée. Les thèmes supplémentaires sont prévus ultérieurement. La page À propos donne accès à la vérification manuelle des mises à jour.
+- `src-tauri/src` initialise Windows, Mica si disponible et SQLite dans le dossier local de l’application. Les migrations SQL numérotées sont appliquées dans une transaction. Ajouter chaque nouveau fichier à la fin de MIGRATIONS, sans modifier les versions publiées.
+- `src-tauri/capabilities` limite les commandes WebView à la fenêtre locale et à la mise à jour. Le manifeste de production utilise un point d’accès HTTPS fixe.
+- [Ajouter un fournisseur](docs/providers.md) explique le contrat à implémenter, la priorité aux comptes et les limites de la configuration déclarative.
+- `assets/branding/roomify.svg` est le logo source. Régénérer les icônes avec `npm run tauri -- icon assets/branding/roomify.svg -o src-tauri/icons`.
+
+## Jalons
+
+| Version | Livrable                                                                                                              |
+| ------- | --------------------------------------------------------------------------------------------------------------------- |
+| 0.1.0   | Fondations Windows, Liquid Glass, CI, NSIS et vérification manuelle                                                   |
+| 0.1.1   | Mises à jour complètes, progression et test depuis 0.1.0                                                              |
+| 0.2.0   | Registre générique, catalogue, capacités, comptes isolés, trousseau, configuration personnalisée et Codex via ChatGPT |
+| 0.3.0   | Projets, historique, streaming, diff, terminal et commandes                                                           |
+| 0.4.0   | Limites, reprise entre fournisseurs et Claude Code                                                                    |
+| 0.5.0   | Gemini et Cursor après vérification de leurs mécanismes officiels                                                     |
+| 0.6.0   | 3D, optimisations, accessibilité, paramètres et documentation                                                         |
+
+[Licence MIT](LICENSE) · [Changements](CHANGELOG.md)
