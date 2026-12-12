@@ -1,0 +1,48 @@
+name: Publish Windows prerelease
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - name: Build signed NSIS
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          if (!$config.plugins.updater.pubkey -or !$env:TAURI_SIGNING_PRIVATE_KEY -or !$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD) { throw "Clés de mise à jour manquantes" }
+          npm run tauri -- build --bundles nsis
+      - name: Check Windows GUI subsystem
+        run: |
+          $binary = [IO.File]::ReadAllBytes((Resolve-Path 'src-tauri/target/release/roomify.exe').Path)
+          $pe = [BitConverter]::ToInt32($binary, 60)
+          if ([BitConverter]::ToUInt16($binary, $pe + 92) -ne 2) { throw "Expected a Windows GUI executable" }
+      - run: node scripts/release.mjs --preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Roomify-Windows-test
+          path: |
+            latest.json
+            src-tauri/target/release/bundle/nsis/*.exe*
+          if-no-files-found: error
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe*
+          if ($files.Count -ne 2) { throw "Installateur ou signature manquante" }
+          gh release create v0.2.0-rc.1 $files.FullName --target $env:GITHUB_SHA --prerelease --title "Roomify 0.2.0 — test" --notes "Version de test. Installer manuellement, puis suivre docs/test-0.2.0.md. La version stable reste 0.1.1."
+          if ($LASTEXITCODE -ne 0) { throw "Publication échouée" }
