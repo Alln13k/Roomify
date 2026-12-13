@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 0.4.0-rc.2 — candidate de test
+## 0.4.0-rc.2 — pré-release publiée le 13 décembre 2026
 
 - Titres des dialogues corrigés, catalogue et effort Codex par fil, compte au premier envoi, garde d’écriture dans Sécurité.
 - Références projet sans insertion du contenu, pièces temporaires par sélecteur, dépôt ou collage d’image, suppression du seuil configurable.

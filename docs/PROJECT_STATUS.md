@@ -1,3 +1,13 @@
+# Jalon 5 · pré-release 0.4.0-rc.2 publiée le 13 décembre 2026
+
+[Release](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-rc.2) · [tag et code 1f357e6](https://github.com/Alln13k/Roomify/tree/v0.4.0-rc.2) · [CI de branche](https://github.com/Alln13k/Roomify/actions/runs/49149955787) · [CI main](https://github.com/Alln13k/Roomify/actions/runs/49150606697) · [publication Windows](https://github.com/Alln13k/Roomify/actions/runs/49150605614). Avance rapide, sans intégration du jalon 6.
+
+Tests réussis sur le code publié, 57 Rust Linux, 49 Rust Windows et 36 frontend. Vérifications Chromium simulées dans [la revue](design-review.md). NSIS Windows signé. Téléchargements publics HTTP 200 pour Roomify_0.4.0-rc.2_x64-setup.exe et son fichier .sig. SHA-256 de l’installateur `c3ce4a458993d4bea0ea023eee2ba00943161330c0020ed3d6bf80868a9629e9`. Signature vérifiée à nouveau sur les fichiers publics avec la clé intégrée identique à la stable. Huit pré-releases inventoriées, aucune avec latest.json. Canal stable et manifeste 0.3.0 inchangés.
+
+En attente des [essais Windows](test-0.4.0-rc.2.md), notamment installation par-dessus rc.1, comptes réels, mise à jour npm ou guidage autonome, dépôt natif et collage, autorisations, audio et fluidité 3D. Aucune validation utilisateur de la rc.2. Aucun passage en stable autorisé.
+
+## Historique de préparation
+
 # Contrôle avant publication · 0.4.0-rc.2
 
 Dernière revue de la maintenance manuelle. Vérifier la compatibilité avant de remplacer une ancienne empreinte lorsqu’un compte actif est disponible, puis rafraîchir modèles et efforts. Test de réapprobation simulé ajouté. Aucune fusion avant succès de la CI du dernier commit. Après publication vérifier les deux fichiers, la signature, le canal stable et consigner les liens. Aucun test utilisateur de cette candidate.
