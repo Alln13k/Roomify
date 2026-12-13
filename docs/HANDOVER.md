@@ -1,12 +1,6 @@
-# Jalon 5 en cours
+# Jalon 5 · pré-release 0.4.0-rc.1 publiée
 
-Départ sur main 41209d9. GitHub désigne v0.3.0 comme stable et v0.3.1-rc.1 comme pré-release. Aucun essai complet confirmé pour ces deux installations. Les observations sur rc.3 concernent uniquement cette candidate. Nouvelle feuille de route prioritaire, aucune publication stable autorisée.
-
-## Développement de 0.4.0-rc.1
-
-Interface graphite, comptes, conversation, panneau redimensionnable, palette, préférences, son et scène différée sur feat/jalon-5-refonte. Schéma SQLite 5 inchangé. Premiers contrôles Linux réussis avec 52 tests Rust et 30 frontend. Refaire les contrôles sur le commit final, vérifier CI Windows, puis intégrer par avance rapide seulement si tout est vert. Aucune publication de ce jalon à ce stade. [Guide visuel](design-system.md) et [essais Windows](test-0.4.0.md).
-
-Contrôle sur d0b6546, format CSS non stabilisé et retour à la ligne entre une cible et son index refusé par ESLint. Format stabilisé et commande de fenêtre explicitée. Horodatage en mémoire à la réception de la vérification réussie, pause des squelettes hors focus. Nouveau contrôle CI requis.
+Stable 0.3.0, dernière candidate 0.4.0-rc.1 sur ee94954. [Rapport, liens de CI, signature et essais](OVERNIGHT_REPORT.md). 52 tests Rust Linux, 44 Windows, 30 frontend et matrice Chromium simulée réussis. Aucune validation complète confirmée pour 0.3.0, 0.3.1-rc.1 ou 0.4.0-rc.1. Suite autorisée sur branche séparée pour le jalon 6. Vérifier les conditions et l’isolation avant intégration. Aucune publication stable autorisée.
 
 ## Archives
 

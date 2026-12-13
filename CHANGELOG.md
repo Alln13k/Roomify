@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 0.4.0-rc.1 — préparation sur branche
+## 0.4.0-rc.1 — pré-release publiée le 13 décembre 2026
 
 - Refonte graphite des écrans, arborescence, inspecteur, palette et raccourcis. Conversations avec heure locale, diff navigable et sortie copiable.
 - Préférences de mouvement et de son, cristal chargé à la demande. Aucun changement de canal stable, de schéma SQLite ou de politique Codex.
