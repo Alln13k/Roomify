@@ -1,3 +1,7 @@
+## Résultat de la sonde Windows
+
+La sonde sans compte [49163440937](https://github.com/Alln13k/Roomify/actions/runs/49163440937) montre que Codex 0.177.4 renvoie readOnly en réponse à workspace-write avec un profil vierge sur le runner Windows. Roomify rejette cet écart. Cela reproduit une cause possible du message, sans établir la configuration du PC d’Allan. Une sonde du réglage officiel MXC suit. Ne pas modifier les protections pour forcer Build.
+
 ## Diagnostic Windows 0.177.4
 
 Une sonde officielle sans compte a été ajoutée pour comparer les protections et la normalisation du dossier sur Windows. Aucun message, jeton ou chemin réel n’est journalisé. Le diagnostic reste en cours. Ne pas publier de correctif comme validé avant les résultats.

@@ -17,3 +17,7 @@ jobs:
         run: npm install --prefix "$env:RUNNER_TEMP/roomify-codex" --ignore-scripts @openai/codex@0.177.4
       - name: Test protocol without accounts
         run: node scripts/codex-probe.mjs
+      - name: Test protocol with official MXC selection
+        run: node scripts/codex-probe.mjs
+        env:
+          ROOMIFY_PROBE_MXC: "1"

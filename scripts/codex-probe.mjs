@@ -1,5 +1,5 @@
 import { spawn, execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readdirSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -30,6 +30,8 @@ const project = join(temp, "Projet Test");
 const home = join(temp, "codex");
 mkdirSync(project);
 mkdirSync(home);
+if (process.env.ROOMIFY_PROBE_MXC)
+  writeFileSync(join(home, "config.toml"), '[windows]\nsandbox = "mxc"\n');
 const processChild = spawn(exe, ["app-server"], {
   env: { ...process.env, CODEX_HOME: home },
   stdio: ["pipe", "pipe", "ignore"],
