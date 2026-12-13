@@ -158,7 +158,7 @@ export function Choice({
           }}
         >
           <CardMenu>
-            {items.length > 6 && (
+            {items.length > 20 && (
               <input
                 type="search"
                 aria-label={uiText("filtrer") + label}

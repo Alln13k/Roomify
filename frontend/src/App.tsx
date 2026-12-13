@@ -181,7 +181,7 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
 export function App() {
   const useLoaded = useAccounts((s) => s.loaded);
   const theme = useTheme();
-  const { accent, compact: dense } = appearance();
+  const { accent, compact: dense, customBase, customAccent } = appearance();
   const [page, go] = useState<"chat" | "accounts" | "settings" | "about">(
     "chat",
   );
@@ -333,8 +333,30 @@ export function App() {
     >
       <div
         className="app"
-        data-theme={theme}
-        style={{ "--accent": tone(accent, theme) } as React.CSSProperties}
+        data-theme={
+          theme === "Personnalisé"
+            ? parseInt(customBase.slice(1, 3), 16) * 0.299 +
+                parseInt(customBase.slice(3, 5), 16) * 0.587 +
+                parseInt(customBase.slice(5, 7), 16) * 0.114 >
+              150
+              ? "Ciel"
+              : "Nuit"
+            : theme
+        }
+        style={
+          {
+            "--accent":
+              theme === "Personnalisé" ? customAccent : tone(accent, theme),
+            ...(theme === "Personnalisé"
+              ? {
+                  "--base": customBase,
+                  "--raised": customBase,
+                  "--rail": customBase,
+                  "--sky": customBase,
+                }
+              : {}),
+          } as React.CSSProperties
+        }
         data-mini={mini}
         data-level={profile}
         data-compact={dense}

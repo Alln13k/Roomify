@@ -11,6 +11,8 @@ export const appearance = create(
       theme: uiText("windows") as string,
       accent: uiText("glacier") as string,
       compact: false,
+      customBase: "#151e30",
+      customAccent: "#a4cdff",
     }),
     {
       name: "roomify.surface.1",
@@ -36,7 +38,11 @@ const tones: Record<string, string[]> = {
   Lagune: ["#006273", "#85e1ee"],
 };
 export function tone(accent: string, theme: string) {
-  return (tones[accent] ?? tones.Glacier)[Number(theme === uiText("nuit"))];
+  return (tones[accent] ?? tones.Glacier)[
+    Number(
+      theme === uiText("nuit") || theme === "Black" || theme === "Personnalisé",
+    )
+  ];
 }
 const windows =
   typeof matchMedia === "function"
@@ -56,7 +62,7 @@ export function useTheme() {
     : theme;
 }
 export function Appearance() {
-  const { theme, accent, compact } = appearance(),
+  const { theme, accent, compact, customBase, customAccent } = appearance(),
     active = useTheme();
   return (
     <div className="themePick">
@@ -64,7 +70,13 @@ export function Appearance() {
         <strong>{uiText("theme")}</strong>
         <Vertical
           label={uiText("theme")}
-          options={[uiText("windows"), uiText("ciel"), uiText("nuit")]}
+          options={[
+            uiText("windows"),
+            uiText("ciel"),
+            uiText("nuit"),
+            "Black",
+            "Personnalisé",
+          ]}
           value={theme}
           choose={(theme) => appearance.setState({ theme })}
         />
@@ -76,6 +88,35 @@ export function Appearance() {
           }
         />
       </div>
+      {theme === "Personnalisé" && (
+        <div className="stack">
+          <strong>Thème personnalisé</strong>
+          <label>
+            Couleur du fond{" "}
+            <input
+              type="color"
+              value={customBase}
+              onChange={(e) =>
+                appearance.setState({ customBase: e.target.value })
+              }
+            />
+          </label>
+          <label>
+            Couleur d’accent{" "}
+            <input
+              type="color"
+              value={customAccent}
+              onChange={(e) =>
+                appearance.setState({ customAccent: e.target.value })
+              }
+            />
+          </label>
+          <small>
+            Choisissez un fond sombre et un accent clair pour préserver la
+            lisibilité.
+          </small>
+        </div>
+      )}
       <div className="stack">
         <strong>{uiText("accent")}</strong>
         <Vertical

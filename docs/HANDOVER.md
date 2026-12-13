@@ -1,3 +1,7 @@
+## Corrections des sélecteurs et thèmes en cours
+
+Branche feat/themes-selecteurs issue de a717451. Menus élargis, recherche réservée aux longues listes, interrupteurs centrés, thème Black et une palette personnalisée locale. Vérification visuelle native Windows et contraste des couleurs personnalisées à compléter avant diffusion. Aucune nouvelle publication.
+
 # Jalon 5 · pré-release 0.4.0-rc.3 publiée le 13 décembre 2026
 
 [Pré-release](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-rc.3) · [tag et code f5c5bd7](https://github.com/Alln13k/Roomify/tree/v0.4.0-rc.3) · [CI de branche](https://github.com/Alln13k/Roomify/actions/runs/49160191615) · [CI main](https://github.com/Alln13k/Roomify/actions/runs/49160874670) · [publication Windows](https://github.com/Alln13k/Roomify/actions/runs/49160874122). Intégration de feat/rc3 en avance rapide après CI verte. La branche feat/jalon-6-reprise n’a pas été intégrée.

@@ -98,6 +98,8 @@ it("applique Ciel, Jade et la densité compacte et les conserve", () => {
   expect(root.getAttribute("data-compact")).toBe("true");
   expect(JSON.parse(localStorage.getItem("roomify.surface.1")!).state).toEqual({
     theme: "Ciel",
+    customBase: "#151e30",
+    customAccent: "#a4cdff",
     accent: "Jade",
     compact: true,
   });

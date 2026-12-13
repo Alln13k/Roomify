@@ -1831,3 +1831,59 @@ main > .toastStack:empty {
     padding: 0 10px;
   }
 }
+
+/* Options occupy the full menu width, including their labels and badges. */
+.choices [role="listbox"] > div {
+  width: 100%;
+  min-width: 0;
+}
+.choices [role="listbox"] .btn {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 38px;
+}
+.choices [role="listbox"] .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.choices [role="listbox"] .btn > svg {
+  flex: none;
+}
+.rmx-Toggle .check {
+  vertical-align: middle;
+  height: 25px;
+}
+.rmx-Toggle .check input[type="checkbox"] {
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+}
+.rmx-Toggle .check label {
+  display: block;
+}
+.app[data-theme="Black"] {
+  --base: #080808;
+  --raised: #171717;
+  --rail: #101010;
+  --hover: #292929;
+  --fg: #f7f7f7;
+  --muted: #c8c8c8;
+  --good: #84e7be;
+  --bad: #ffacbc;
+  --warn: #ffd48b;
+  --ink: #f7f7f7;
+  --on: #111;
+  --sky: #000;
+  --mist: #222;
+  --edge: #ffffff30;
+  --rim: #ffffff20;
+  --veil: #171717f5;
+  color-scheme: dark;
+}
