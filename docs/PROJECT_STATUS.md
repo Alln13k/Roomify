@@ -1,44 +1,23 @@
-# Jalon 5 · 0.4.0-rc.3 prête pour le contrôle Windows final
+# Jalon 5 · pré-release 0.4.0-rc.3 publiée le 13 décembre 2026
 
-La branche feat/rc3 part de 8abce29 et laisse feat/jalon-6-reprise séparée. Développé en deux phases, cache des comptes, Plan et Build, quotas officiels, pièces par référence en flux, puis Ciel et Nuit et 17 composants MIT. Les réponses aux dossiers, références persistantes ou documents sensibles restent visibles temporairement et sont remplacées par une mention dans SQLite.
+[Pré-release](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-rc.3) · [tag et code f5c5bd7](https://github.com/Alln13k/Roomify/tree/v0.4.0-rc.3) · [CI de branche](https://github.com/Alln13k/Roomify/actions/runs/49160191615) · [CI main](https://github.com/Alln13k/Roomify/actions/runs/49160874670) · [publication Windows](https://github.com/Alln13k/Roomify/actions/runs/49160874122). Intégration de feat/rc3 en avance rapide après CI verte. La branche feat/jalon-6-reprise n’a pas été intégrée.
 
-Contrôles locaux réussis, 62 tests Rust Linux, 58 frontend, Clippy, TypeScript, ESLint, version et compilation web. Une première matrice Chromium simulée a réussi, avec une seconde passe après les finitions sur les profils. Consulter la [revue](design-review.md), le [contrat fournisseur](providers.md) et les [essais Windows](test-0.4.0-rc.3.md). Aucun test réel de cette version par Allan. Aucune conclusion sur le matériel, le son, les comptes réels ou les interactions natives.
+- Développé en deux phases. Cache des comptes, Plan et Build, quota officiel, pièces jointes par référence en flux, puis Ciel et Nuit et 17 adaptations Uiverse MIT. Le schéma SQLite 5 est conservé. Les références persistantes et les dossiers demandent un nouvel accord à l’envoi. Les réponses aux dossiers, aux références conservées et aux pièces sensibles restent temporaires à l’écran. Voir le [contrat fournisseur](providers.md).
+- Tests automatiques réussis sur le code publié. 62 tests Rust Linux, 54 Rust Windows et 58 frontend. Contrôles de version, TypeScript, ESLint, Prettier, rustfmt et Clippy réussis. Deux passages Chromium avec données simulées, 30 configurations chacun. Un contrôle complémentaire de huit fragments par configuration sur la compilation web finale vérifie la position de la saisie, l’unicité de l’indicateur et l’absence de nouvelle vérification à trois ouvertures du sélecteur. Voir la [revue](design-review.md). Mesure du ciel animé à 54 i/s, objectif de 60 non garanti.
+- Compilé et signé sur GitHub Actions Windows x64. Deux fichiers publics, HTTP 200. La signature Tauri des téléchargements a été vérifiée avec la clé intégrée, identique à la stable. Les empreintes SHA-256 correspondent à celles de l’API GitHub.
+  - Roomify_0.4.0-rc.3_x64-setup.exe — `1b67e41a39af1b1b5c4783891b364f48c53b4d349d2e27739182311250c64336`
+  - Roomify_0.4.0-rc.3_x64-setup.exe.sig — `bef0e847ec5165d8579ec939ed4a329f51e013186bb5e2fad0f645f953dd6f0a`
+- Publié en pré-release, hors brouillon. Aucune des neuf pré-releases ne contient latest.json. La dernière stable est toujours v0.3.0. Son [manifeste](https://github.com/Alln13k/Roomify/releases/latest/download/latest.json) est identique octet par octet avant et après publication, SHA-256 `1ce03cdc346d42797607ded0835aedae71ecfff676ccbf9fe0e7f024ac26c75d`.
 
-Attendre la CI Windows du dernier commit sur feat/rc3. Si elle réussit, intégrer en avance rapide et déclencher preview-release.yml depuis main. Vérifier la pré-release, les empreintes, la signature publique, l’absence de manifeste de candidate et le canal stable 0.3.0. Consigner les liens après publication. Aucune nouvelle stable autorisée.
+**Aucune validation par Allan de cette candidate.** Attendre le [test Windows par-dessus la rc.2](test-0.4.0-rc.3.md). Vérifier notamment profils et conversations existants, comportement réel de Codex et des permissions, quotas, dépôt, collage, fichiers volumineux, installation npm, sons, rendu WebView2, effets 3D et cadence GPU. Le choix du mode de collaboration repose sur une interface officielle expérimentale. La compilation ne valide pas ces parcours. Aucune stable ni intégration du jalon suivant autorisée.
 
-## Historique de préparation de la rc.3
-
-## Phase 2 · vérifications de la rc.3
-
-CI [49159038647](https://github.com/Alln13k/Roomify/actions/runs/49159038647) verte pour 4511dcd. Depuis, contrôle supplémentaire des références vivantes et des confirmations avant envoi, limite du modèle signalée quand le serveur l’indique, détails des comptes, textes i18next et mesures des 17 composants. Localement, 62 tests Rust Linux, 57 frontend et première matrice Chromium simulée réussis. Une seconde passe tourne après les finitions sur les profils. Mesure du ciel animé à 54 i/s, p95 de 17 ms sur Chromium, sans mesure du GPU Windows.
-
-Finaliser la galerie et les guides, contrôler la CI de tête de feat/rc3 avant avance rapide, publier exclusivement la pré-release depuis main, contrôler la signature publique et le canal stable 0.3.0. Aucun essai Windows réel de la rc.3 par Allan. La branche de reprise du jalon 6 reste séparée.
-
-## Phase 2 · branche feat/rc3 en chantier
-
-Brief rédigé, ciel SVG, navigation, thèmes, contrôles et crédits en place. La version d’application est 0.4.0-rc.3, aucun tag publié. La progression npm indique la proportion des deux paquets effectivement mis en cache avant installation hors ligne. Essai local npm 11.19.1 dans un préfixe temporaire Linux avec @openai/codex 0.177.4, sans exécuter de script d’installation. L’installation Windows reste à tester. Les 39 tests frontend passent localement. Premiers relevés Chromium simulés à 960 et 1 280 px, corrections du dimensionnement des boutons et des notifications.
-
-À terminer avant publication : textes i18next et revue des contrôles, tests des 17 composants et des parcours, matrices Chromium complètes, mesures, documentation de test et revue, CI Windows finale. Aucun accord utilisateur pour une stable.
-
-## Contrôle Windows intermédiaire rc.3
-
-CI [49157782965](https://github.com/Alln13k/Roomify/actions/runs/49157782965) verte pour 81e7d8b. Sur 1d1f1e8, 62 tests Rust Linux et 39 frontend réussis localement. [49158156749](https://github.com/Alln13k/Roomify/actions/runs/49158156749) a trouvé un import fs inutilisé dans la cible Windows hors tests. Import limité aux tests, sans désactiver de contrôle. Continuer la phase 2 suivant le brief en préparation, vérifier la nouvelle CI avant toute fusion.
-
-# rc.3 · phase 1 sur feat/rc3
-
-Développé en branche, sans publication. Le cache de connexion est distinct de la sonde de compatibilité des binaires (quotas et catalogue). Les contrôles locaux couvrent le sélecteur, les politiques Plan/Build et les trames de quota simulées, la réouverture d’une base de schéma 5 avec données, le dépôt simulé, un fichier temporaire de 2 Gio + 1 octet, un dossier de 4 097 fichiers et l’annulation du traitement. Les essais du protocole ne prouvent pas le comportement réel du modèle. La CI Windows est à consulter sur la branche.
-
-Suite dans l’ordre demandé : rédiger le brief, remplacer la présentation, contrôler les deux thèmes, les composants et les performances, documenter et vérifier la CI Windows finale. Aucune fusion avant CI verte, aucune stable. Ne pas intégrer feat/jalon-6-reprise. Tester sur Windows le dépôt et le collage natifs, la copie externe, les comptes, les modes et les quotas. Dernière publication rc.2, stable 0.3.0, aucune validation d’Allan pour la rc.3.
-
-# Jalon 5 · préparation rc.3 sur feat/rc3
-
-Phase 1 en cours. Cache de connexion, catalogue séparé, Plan et Build natifs, questions de Codex, approbations et jauge de quota en développement. Dernière publication rc.2, stable 0.3.0. Pas de validation réelle de la rc.3 ni de fusion autorisée avant CI Windows verte. Continuer avec les pièces jointes par référence en flux, puis le brief et la phase 2. Ne pas intégrer feat/jalon-6-reprise. Les essais du protocole par trames simulées ne démontrent ni les permissions natives ni le comportement avec de vrais comptes.
+## Historique des versions précédentes
 
 # Jalon 5 · pré-release 0.4.0-rc.2 publiée le 13 décembre 2026
 
 [Release](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-rc.2) · [tag et code 1f357e6](https://github.com/Alln13k/Roomify/tree/v0.4.0-rc.2) · [CI de branche](https://github.com/Alln13k/Roomify/actions/runs/49149955787) · [CI main](https://github.com/Alln13k/Roomify/actions/runs/49150606697) · [publication Windows](https://github.com/Alln13k/Roomify/actions/runs/49150605614). Avance rapide, sans intégration du jalon 6.
 
-Tests réussis sur le code publié, 57 Rust Linux, 49 Rust Windows et 36 frontend. Vérifications Chromium simulées dans [la revue](design-review.md). NSIS Windows signé. Téléchargements publics HTTP 200 pour Roomify_0.4.0-rc.2_x64-setup.exe et son fichier .sig. SHA-256 de l’installateur `c3ce4a458993d4bea0ea023eee2ba00943161330c0020ed3d6bf80868a9629e9`. Signature vérifiée à nouveau sur les fichiers publics avec la clé intégrée identique à la stable. Huit pré-releases inventoriées, aucune avec latest.json. Canal stable et manifeste 0.3.0 inchangés.
+Tests réussis sur le code publié, 57 Rust Linux, 49 Rust Windows et 36 frontend. Vérifications Chromium simulées dans [la revue rc.2](design-review-rc2.md). NSIS Windows signé. Téléchargements publics HTTP 200 pour Roomify_0.4.0-rc.2_x64-setup.exe et son fichier .sig. SHA-256 de l’installateur `c3ce4a458993d4bea0ea023eee2ba00943161330c0020ed3d6bf80868a9629e9`. Signature vérifiée à nouveau sur les fichiers publics avec la clé intégrée identique à la stable. Huit pré-releases inventoriées, aucune avec latest.json. Canal stable et manifeste 0.3.0 inchangés.
 
 En attente des [essais Windows](test-0.4.0-rc.2.md), notamment installation par-dessus rc.1, comptes réels, mise à jour npm ou guidage autonome, dépôt natif et collage, autorisations, audio et fluidité 3D. Aucune validation utilisateur de la rc.2. Aucun passage en stable autorisé.
 

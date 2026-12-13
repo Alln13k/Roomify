@@ -1,5 +1,7 @@
 # Essai Windows · 0.4.0-rc.3
 
+[Télécharger l’installateur signé](https://github.com/Alln13k/Roomify/releases/download/v0.4.0-rc.3/Roomify_0.4.0-rc.3_x64-setup.exe). SHA-256 attendu `1b67e41a39af1b1b5c4783891b364f48c53b4d349d2e27739182311250c64336`.
+
 Tous ces essais restent à faire sur un PC Windows. Utiliser un dossier jetable et des documents sans secrets. En cas d’écart, relever la version, le thème, la taille et la dernière action, sans identifiants ni contenu privé.
 
 1. Fermer Roomify. Sauvegarder en privé `%LOCALAPPDATA%\Roomify\roomify.sqlite3` et les éventuels fichiers associés -wal et -shm, sans copier les identifiants. Vérifier le SHA-256 de l’installateur avec Get-FileHash puis installer par-dessus la rc.2, sans désinstallation. Vérifier le badge, la liste des comptes, un projet existant, un modèle, l’historique et les références conservées.

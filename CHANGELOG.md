@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 0.4.0-rc.3 — pré-release en préparation
+## 0.4.0-rc.3 — pré-release publiée le 13 décembre 2026
 
 - Vérification initiale des comptes actifs puis cache horodaté, action explicite ou erreur de connexion ciblée. Quota officiel par fenêtre et actualisation de fin de tour.
 - Plan natif par défaut et Build confirmé par projet. Politique distincte dans Sécurité. Aucun élargissement automatique du bac à sable.
