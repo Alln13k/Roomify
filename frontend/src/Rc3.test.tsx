@@ -4,7 +4,11 @@ import "./i18n";
 import { ApprovalDetail, Conversation } from "./Conversation";
 import { displayPath, localDate, channel } from "./display";
 const invoke = vi.hoisted(() => vi.fn());
-vi.mock("@tauri-apps/api/core", () => ({ invoke, Channel: class {} }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke,
+  isTauri: () => true,
+  Channel: class {},
+}));
 afterEach(cleanup);
 it("chemins, heure locale et canal", () => {
   expect(displayPath(String.raw`\\?\C:\Projet`)).toBe(String.raw`C:\Projet`);

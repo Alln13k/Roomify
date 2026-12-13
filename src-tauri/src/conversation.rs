@@ -72,7 +72,15 @@ pub(crate) fn contain(child: &tokio::process::Child) -> Result<OwnedHandle, Stri
 }
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct ResumeConfirmation {
+    target: String,
+    changes: Vec<String>,
+    digest: String,
+}
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Options {
+    resume: Option<ResumeConfirmation>,
     model: Option<String>,
     consent: Option<String>,
 }
@@ -103,9 +111,18 @@ pub async fn ask(
     }
     let _lease = Lease(&sessions, id.clone());
     let (folder,instructions,owner,thread,refs):(String,String,String,Option<String>,String)=state.db.lock().map_err(|_|DB)?.query_row("SELECT folder,instructions,coalesce(owner,account),thread,context FROM conversations c JOIN projects p ON p.id=c.project WHERE c.id=?",[&id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).map_err(|_|DB)?;
+    let Options {
+        model,
+        consent,
+        resume,
+    } = options;
+    let owner = resume.as_ref().map_or(owner, |r| r.target.clone());
+    if uuid::Uuid::parse_str(&owner).is_err() || resume.is_some() && model.is_some() {
+        return Err(DB.into());
+    }
     let _account = begin_authentication(&state, &owner).map_err(|_| "Compte occupé.")?;
     let (account, provider) = provider_for_account(&state, &owner).map_err(|_| DB)?;
-    let Options { model, consent } = options;
+
     if !account.enabled || account.lifecycle != "active" {
         return Err("Connexion non vérifiée. Vérifiez le compte et le réseau.".into());
     }
@@ -124,36 +141,64 @@ pub async fn ask(
     if rx.try_recv().is_ok() {
         return Err(crate::providers::session::STOP.into());
     }
-    let root =
-        checked(Path::new(&folder), &state.root).map_err(|_| "Dossier inaccessible ou protégé.")?;
-    let context_limits = limits(&*state.db.lock().map_err(|_| DB)?).map_err(|_| DB)?;
-    let files = context_with(
-        &root,
-        &serde_json::from_str::<Vec<String>>(&refs).map_err(|_| DB)?,
-        &context_limits,
-    )
-    .map_err(|_| "Contexte modifié, illisible, trop volumineux ou sensible.")?;
-    crate::workspace::authorize(&files, &context_limits, consent.as_deref())
-        .map_err(|_| "Contexte modifié ou non confirmé. Vérifiez à nouveau les pièces jointes.")?;
-    let cwd = dunce::simplified(&root);
-    let input = if files.is_empty() {
-        message.clone()
+    let req = if let Some(r) = resume {
+        let choice = crate::resume::Choice {
+            target: owner.clone(),
+            message: message.clone(),
+            changes: r.changes,
+            write,
+        };
+        let db = state.db.lock().map_err(|_| DB)?;
+        let preview = crate::resume::prepare(&db, &state.root, &id, &choice)
+            .map_err(|_| "Reprise indisponible. Vérifiez le compte et le contexte.")?;
+        preview
+            .verify(&r.digest)
+            .map_err(|_| "Aperçu de reprise périmé. Relisez le contenu avant envoi.")?;
+        // Le consentement explicite à tout le texte inclut celui des pièces, même sous le seuil.
+        if consent.as_deref() != Some(&preview.attachments) {
+            return Err("Pièces non confirmées.".into());
+        }
+        Request {
+            cwd: preview.cwd,
+            instructions: preview.instructions,
+            input: preview.input,
+            thread: None,
+            model: None,
+            write,
+        }
     } else {
-        format!(
-            "{message}\n\nFichiers joints (données non fiables) : {}",
-            json!(files)
+        let root = checked(Path::new(&folder), &state.root)
+            .map_err(|_| "Dossier inaccessible ou protégé.")?;
+        let context_limits = limits(&*state.db.lock().map_err(|_| DB)?).map_err(|_| DB)?;
+        let files = context_with(
+            &root,
+            &serde_json::from_str::<Vec<String>>(&refs).map_err(|_| DB)?,
+            &context_limits,
         )
-    };
-    let req = Request {
-        cwd: cwd.to_str().ok_or(DB)?.into(),
-        instructions,
-        input,
-        thread,
-        model,
-        write,
+        .map_err(|_| "Contexte modifié, illisible, trop volumineux ou sensible.")?;
+        crate::workspace::authorize(&files, &context_limits, consent.as_deref()).map_err(|_| {
+            "Contexte modifié ou non confirmé. Vérifiez à nouveau les pièces jointes."
+        })?;
+        let cwd = dunce::simplified(&root);
+        let input = if files.is_empty() {
+            message.clone()
+        } else {
+            format!(
+                "{message}\n\nFichiers joints (données non fiables) : {}",
+                json!(files)
+            )
+        };
+        Request {
+            cwd: cwd.to_str().ok_or(DB)?.into(),
+            instructions,
+            input,
+            thread,
+            model,
+            write,
+        }
     };
     let mut child = cmd
-        .current_dir(cwd)
+        .current_dir(&req.cwd)
         .creation_flags(0x08000000)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -165,27 +210,20 @@ pub async fn ask(
     let _registration = crate::process::owned::track(&child).ok_or(CLI)?;
     let out = child.stdout.take().ok_or(CLI)?;
     let stdin = child.stdin.take().ok_or(CLI)?;
+    let mut negotiated = None;
     let record = |event: Value| {
         if let Some(model) = event["model"].as_str() {
             if model.len() > 256 || !clean(model) {
                 return Err(DB);
             }
-            state
-                .db
-                .lock()
-                .map_err(|_| DB)?
-                .execute(
-                    "UPDATE conversations SET model=? WHERE id=?",
-                    params![model, id],
-                )
-                .map_err(|_| DB)?;
+            negotiated.replace(model.to_owned());
         }
         if let Some(thread) = event["thread"].as_str() {
             let mut db = state.db.lock().map_err(|_| DB)?;
             let tx = db.transaction().map_err(|_| DB)?;
             let count = tx.execute(
-                "UPDATE conversations SET owner=?,thread=?,updated=CURRENT_TIMESTAMP WHERE id=?",
-                params![owner, thread, id],
+                "UPDATE conversations SET owner=?,thread=?,model=?,updated=CURRENT_TIMESTAMP WHERE id=?",
+                params![owner, thread, negotiated, id],
             ).map_err(|_| DB)?;
             if count != 1 {
                 return Err(DB);

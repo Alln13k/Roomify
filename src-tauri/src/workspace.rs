@@ -244,6 +244,10 @@ pub enum Action {
     SaveLimits {
         limits: Limits,
     },
+    Resume {
+        id: String,
+        choice: crate::resume::Choice,
+    },
     Preview {
         id: String,
     },
@@ -333,6 +337,11 @@ pub fn apply(
             v.validate()?;
             db.execute("INSERT INTO settings(name,value) VALUES('context_limits',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",[serde_json::to_string(&v)?])?;
             return Ok(serde_json::to_value(v)?);
+        }
+        Resume { id, choice } => {
+            return Ok(serde_json::to_value(crate::resume::prepare(
+                db, app, &id, &choice,
+            )?)?)
         }
         Preview { id } => {
             let (folder,refs):(String,String)=db.query_row("SELECT folder,context FROM conversations JOIN projects ON project=projects.id WHERE conversations.id=?",[id],|r|Ok((r.get(0)?,r.get(1)?)))?;

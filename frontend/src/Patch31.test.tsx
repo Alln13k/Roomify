@@ -4,7 +4,11 @@ import "./i18n";
 import { Conversation, ContextSettings } from "./Conversation";
 import { remaining, useMetadata } from "./features/accounts/metadata";
 const invoke = vi.hoisted(() => vi.fn());
-vi.mock("@tauri-apps/api/core", () => ({ invoke, Channel: class {} }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke,
+  isTauri: () => true,
+  Channel: class {},
+}));
 afterEach(cleanup);
 it("isole le modèle par fil et utilise le catalogue du compte", async () => {
   useMetadata.setState({

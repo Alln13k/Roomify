@@ -1,5 +1,9 @@
 # Journal des changements
 
+## 0.5.0 — branche de travail non publiée
+
+- Reprise volontaire entre comptes Codex avec aperçu et validation côté Rust. Indication des fenêtres à zéro. Claude Code non activé.
+
 ## 0.4.0-rc.1 — pré-release publiée le 13 décembre 2026
 
 - Refonte graphite des écrans, arborescence, inspecteur, palette et raccourcis. Conversations avec heure locale, diff navigable et sortie copiable.

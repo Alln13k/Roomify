@@ -605,6 +605,7 @@ export function useProjects(
           model={chat.model}
           account={owner?.displayName}
           accountId={owner?.id}
+          linked={!!chat.owner}
           ready={ready}
           contextKey={JSON.stringify(chat.context)}
           attach={(folder) => void run("attach", { id: cid, folder })}

@@ -43,3 +43,21 @@ jobs:
           if ($process.ExitCode -ne 0) { throw "NSIS installation failed" }
           $entry = Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*' | Where-Object DisplayName -eq 'Roomify'
           if ($entry.DisplayVersion -ne '0.3.0-rc.3') { throw "Incorrect installed version" }
+      - name: Probe official Claude Code without login on the study branch
+        if: github.ref == 'refs/heads/feat/jalon-6-reprise'
+        shell: pwsh
+        run: |
+          $base = Join-Path $env:RUNNER_TEMP 'claude-compat'
+          npm install --prefix $base --ignore-scripts --no-audit --no-fund @anthropic-ai/claude-code-win32-x64@2.1.346
+          if ($LASTEXITCODE -ne 0) { throw 'Installation impossible' }
+          $exe = @(Get-ChildItem "$base/node_modules/@anthropic-ai" -Filter claude.exe -Recurse -File)
+          if ($exe.Count -ne 1) { throw 'Exécutable absent ou ambigu' }
+          Set-Location $base
+          foreach ($profileName in 'one','two') {
+            $env:CLAUDE_CONFIG_DIR = (New-Item -ItemType Directory -Path "$base/$profileName").FullName
+            $version = & $exe[0].FullName --version
+            if ($LASTEXITCODE -ne 0 -or $version -notmatch '^2\.1\.346 ') { throw 'Version inattendue' }
+            $status = & $exe[0].FullName auth status 2>$null | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 1 -or $status.loggedIn -ne $false -or $status.authMethod -ne 'none' -or $status.configDirectory -ne $env:CLAUDE_CONFIG_DIR) { throw 'Profil non isolé ou état inattendu' }
+          }
+          exit 0

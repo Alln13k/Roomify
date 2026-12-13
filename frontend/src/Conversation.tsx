@@ -1,3 +1,4 @@
+import { Resume, Limit, type Transfer } from "./Resume";
 import { Inspector } from "./Inspector";
 import { Crystal } from "./Art";
 import { sound } from "./sound";
@@ -275,6 +276,7 @@ export function Conversation({
   id,
   account,
   accountId,
+  linked,
   model,
   contextKey,
   ready,
@@ -286,6 +288,7 @@ export function Conversation({
   id: string;
   account?: string;
   accountId?: string;
+  linked?: boolean;
   model?: string;
   ready: boolean;
   contextKey?: string;
@@ -390,17 +393,22 @@ export function Conversation({
         );
     };
   }, [id, t]);
-  async function send() {
-    if (unavailable || !ready || live.current || !text.trim()) return;
-    if (!preview) {
-      fail("Vérifiez le contexte avant l’envoi.");
-      return;
+  const [recipient, setRecipient] = useState("");
+  async function send(transfer?: Transfer) {
+    if (live.current) return;
+    if (!transfer) {
+      if (unavailable || !ready || live.current || !text.trim()) return;
+      if (!preview) {
+        fail("Vérifiez le contexte avant l’envoi.");
+        return;
+      }
+      if (preview.tokens > preview.threshold && !confirmed) {
+        fail("Confirmez l’envoi du contexte volumineux.");
+        return;
+      }
     }
-    if (preview.tokens > preview.threshold && !confirmed) {
-      fail("Confirmez l’envoi du contexte volumineux.");
-      return;
-    }
-    const sent = text;
+    const sent = transfer?.message ?? text;
+    setRecipient(transfer?.name ?? "");
     edit("");
     confirm(false);
     live.current = true;
@@ -431,18 +439,39 @@ export function Conversation({
         events,
         write,
         options: {
-          model: choice || null,
-          consent: confirmed ? preview.digest : null,
+          model: transfer ? null : choice || null,
+          consent:
+            transfer?.attachments ?? (confirmed ? preview?.digest : null),
+          ...(transfer
+            ? {
+                resume: {
+                  target: transfer.target,
+                  digest: transfer.digest,
+                  changes: transfer.changes,
+                },
+              }
+            : {}),
         },
       });
+      if (transfer) sound("compte");
       sound("fin");
       edit("");
     } catch (e) {
       sound("erreur");
-      edit(sent);
+      if (!transfer) edit(sent);
+      else update({});
       reload((v) => v + 1);
-      fail(typeof e === "string" ? e : t("conversation.offline"));
+      const reason = typeof e === "string" ? e : t("conversation.offline");
+      fail(
+        transfer
+          ? "Reprise interrompue avec " +
+              transfer.name +
+              ". Vérifiez l’historique avant une nouvelle demande. " +
+              reason
+          : reason,
+      );
     } finally {
+      setRecipient("");
       live.current = false;
       ask(undefined);
       start("");
@@ -480,6 +509,15 @@ export function Conversation({
             }
           />
           <span className="grow" />
+          {linked && accountId && !pending && !text && (
+            <Resume
+              id={id}
+              source={accountId}
+              write={write}
+              diff={frame.diff}
+              submit={(v) => void send(v)}
+            />
+          )}
           <Button
             aria-pressed={panel}
             title="Fichiers, commandes et contexte"
@@ -489,6 +527,14 @@ export function Conversation({
             {frame.diff ? "Diff" : frame.output ? "Sortie" : "Inspecter"}
           </Button>
         </header>
+        {recipient ? (
+          <div className="row">
+            <Crystal small />
+            Reprise avec {recipient}
+          </div>
+        ) : (
+          accountId && account && <Limit id={accountId} name={account} />
+        )}
         <div
           className="messages"
           ref={scroll}

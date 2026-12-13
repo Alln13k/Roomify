@@ -11,6 +11,8 @@ pub mod process;
 #[cfg(any(windows, test))]
 pub mod providers;
 #[cfg(any(windows, test))]
+pub mod resume;
+#[cfg(any(windows, test))]
 pub mod workspace;
 #[cfg(any(windows, test))]
 pub mod workspace_error;
