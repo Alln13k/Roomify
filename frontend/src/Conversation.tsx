@@ -2,6 +2,8 @@ import { Choice } from "./Choice";
 import { RefreshCw, FilePlus } from "lucide-react";
 import { useAttachments } from "./Attachments";
 import { recheck, useAccounts } from "./features/accounts/store";
+import { Fragment } from "react";
+import { WrapText, RotateCcw } from "lucide-react";
 import { Inspector } from "./Inspector";
 import { Crystal } from "./Art";
 import { sound } from "./sound";
@@ -52,6 +54,7 @@ type Frame = {
 };
 function Code({ source, language }: { source: string; language: string }) {
   const [lines, set] = useState<{ content: string; color?: string }[][]>();
+  const [wrap, wrapLines] = useState(false);
   const [copied, copy] = useState(false);
   useEffect(() => {
     let active = true;
@@ -83,6 +86,14 @@ function Code({ source, language }: { source: string; language: string }) {
       <div className="row">
         <small className="grow">{language || "Texte"}</small>
         <Button
+          title="Retour à la ligne"
+          aria-label="Retour à la ligne"
+          aria-pressed={wrap}
+          onClick={() => wrapLines(!wrap)}
+        >
+          <WrapText />
+        </Button>
+        <Button
           onClick={() =>
             void navigator.clipboard
               .writeText(source)
@@ -94,7 +105,7 @@ function Code({ source, language }: { source: string; language: string }) {
           {copied ? "Copié" : "Copier"}
         </Button>
       </div>
-      <pre>
+      <pre className={wrap ? "wrapCode" : ""}>
         <code>
           {(
             lines ??
@@ -283,6 +294,7 @@ export function Conversation({
   const [history, set] = useState<Message[]>([]);
   const [text, edit] = useState("");
   const [pending, start] = useState("");
+  const [pulse, setPulse] = useState<"success" | "error">();
   const [answer, append] = useState("");
   const [error, fail] = useState("");
   const [frame, update] = useState<Frame>({});
@@ -291,8 +303,6 @@ export function Conversation({
     files: number;
     bytes: number;
     tokens: number;
-    threshold: number;
-    digest: string;
   }>();
   const [revision, reload] = useState(0);
   const files = useAttachments(id, !!pending, fail);
@@ -306,8 +316,6 @@ export function Conversation({
       files: number;
       bytes: number;
       tokens: number;
-      threshold: number;
-      digest: string;
     }>("workspace", { action: { kind: "preview", id } })
       .then((v) => {
         if (active) setPreview(v);
@@ -327,6 +335,7 @@ export function Conversation({
     () => innerWidth >= 1200 && localStorage.getItem("roomify.open") === "yes",
   );
   const [tab, select] = useState(2);
+  const [copied, mark] = useState(-1);
   const [up, setUp] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
   const current =
@@ -423,9 +432,11 @@ export function Conversation({
       });
       files.clear();
       if (accountId) localStorage.setItem("roomify.recent", accountId);
+      setPulse("success");
       sound("fin");
       edit("");
     } catch (e) {
+      setPulse("error");
       sound("erreur");
       edit(sent);
       reload((v) => v + 1);
@@ -501,34 +512,76 @@ export function Conversation({
             </div>
           )}
           {history.map((m, i) => (
-            <article key={i} className={m.role}>
-              <h3 className="row">
-                {m.role === "user" ? (
-                  <>
-                    <UserRound />
-                    Vous
-                  </>
-                ) : (
-                  <>
-                    <Bot />
-                    Codex
-                  </>
+            <Fragment key={i}>
+              {m.created &&
+                (!i ||
+                  !history[i - 1].created ||
+                  localDate(history[i - 1].created!).slice(0, 10) !==
+                    localDate(m.created).slice(0, 10)) && (
+                  <div className="dateRule">
+                    {localDate(m.created).slice(0, 10)}
+                  </div>
                 )}
-                <small>{m.created && localDate(m.created)}</small>
-              </h3>
-              {m.role === "assistant" ? (
-                <Answer body={m.body} />
-              ) : (
-                <div className="prose">{m.body}</div>
-              )}
-            </article>
+              <article className={m.role}>
+                <h3 className="row">
+                  {m.role === "user" ? (
+                    <>
+                      <UserRound />
+                      Vous
+                    </>
+                  ) : (
+                    <>
+                      <Bot />
+                      <Clip text={account || "Codex"} />
+                    </>
+                  )}
+                  <small>{m.created && localDate(m.created).slice(11)}</small>
+                  <span className="messageActions row">
+                    <Button
+                      title="Copier le message"
+                      aria-label="Copier le message"
+                      onClick={() =>
+                        void navigator.clipboard
+                          .writeText(m.body)
+                          .then(() => mark(i))
+                          .catch(() => fail("Copie impossible."))
+                      }
+                    >
+                      {copied === i ? "Copié" : <Copy />}
+                    </Button>
+                    {m.role === "user" && (
+                      <Button
+                        title="Réessayer · reprendre dans le brouillon"
+                        aria-label="Réessayer"
+                        disabled={!!pending || !!text}
+                        onClick={() => {
+                          edit(m.body);
+                          document
+                            .querySelector<HTMLTextAreaElement>(
+                              ".composer textarea",
+                            )
+                            ?.focus();
+                        }}
+                      >
+                        <RotateCcw />
+                      </Button>
+                    )}
+                  </span>
+                </h3>
+                {m.role === "assistant" ? (
+                  <Answer body={m.body} />
+                ) : (
+                  <div className="prose">{m.body}</div>
+                )}
+              </article>
+            </Fragment>
           ))}
           {pending && (
             <>
               <article className="user prose">{pending}</article>
-              <article className="prose">
+              <article className="prose typing">
                 <div className="row">
-                  <Crystal small />
+                  <Crystal small state="thinking" />
                   {t("conversation.wait")}
                 </div>
                 {answer}
@@ -634,13 +687,16 @@ export function Conversation({
             </small>
           )}
           {error && <div role="alert">{error}</div>}
-          {summary}
+          <div className="row">
+            {pulse && !pending && <Crystal small state={pulse} />}
+            {summary}
+          </div>
           {files.strip}
           <textarea
             disabled={!ready || !!pending}
             aria-label="Message"
             value={text}
-            placeholder={t("conversation.message")}
+            placeholder={t("conversation.message") + " · Ctrl + Entrée"}
             onKeyDown={(e) => {
               if (e.ctrlKey && e.key === "Enter") void send();
             }}

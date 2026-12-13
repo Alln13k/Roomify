@@ -104,6 +104,7 @@ export function Choice({
         className="choice"
         ref={anchor}
         role="combobox"
+        value={value}
         aria-label={label}
         aria-controls={id}
         aria-expanded={open}
@@ -178,6 +179,7 @@ export function Choice({
                 <Button
                   tabIndex={-1}
                   role="option"
+                  value={i.value}
                   aria-selected={value === i.value}
                   id={id + n}
                   disabled={i.disabled}

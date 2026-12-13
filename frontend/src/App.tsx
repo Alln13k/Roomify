@@ -1,3 +1,4 @@
+import { Appearance, appearance, tone } from "./Appearance";
 import { Tools, ToolMonitor } from "./Tools";
 import { Crystal } from "./Art";
 import { useEffect, useState, type ReactNode } from "react";
@@ -5,7 +6,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { useReducedMotion } from "motion/react";
+import { MotionConfig, useReducedMotion } from "motion/react";
 import {
   Minus,
   Square,
@@ -90,11 +91,11 @@ function Audio() {
 }
 function Preferences({ go, query }: { go: () => void; query: string }) {
   const { level, reduce } = display(),
-    { off, compact, lines } = options();
+    { off, lines } = options();
   function section(title: string, children: ReactNode) {
     return (
       title.toLowerCase().includes(query) && (
-        <section className="stack">
+        <section id={"pref-" + title} className="stack">
           <h2>{title}</h2>
           {children}
         </section>
@@ -103,17 +104,7 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
   }
   return (
     <>
-      {section(
-        "Général",
-        <label>
-          <input
-            type="checkbox"
-            checked={compact}
-            onChange={() => options.setState({ compact: !compact })}
-          />
-          Espacement compact des messages
-        </label>,
-      )}
+      {section("Thèmes et densité", <Appearance />)}
       {section(
         "Apparence",
         <label>
@@ -177,6 +168,7 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
   );
 }
 export function App() {
+  const { theme, accent, compact: dense } = appearance();
   const [page, go] = useState<"chat" | "accounts" | "settings" | "about">(
     "chat",
   );
@@ -213,7 +205,7 @@ export function App() {
       ? remaining(meta[a.id])
       : "Quota non disponible";
   const { level, reduce } = display(),
-    { off, compact, lines } = options(),
+    { off, lines } = options(),
     system = useReducedMotion();
   const profile =
     level === "Automatique"
@@ -259,6 +251,8 @@ export function App() {
   return (
     <div
       className="app"
+      data-theme={theme}
+      style={{ "--accent": tone(accent, theme) } as React.CSSProperties}
       onPointerMove={(e) => {
         if (e.currentTarget.dataset.still === "true") return;
         const el = (e.target as Element).closest<HTMLElement>(".empty");
@@ -275,7 +269,7 @@ export function App() {
       }}
       data-mini={mini}
       data-level={profile}
-      data-compact={compact}
+      data-compact={dense}
       data-lines={lines}
       data-still={!!(off || system || reduce || profile === "Minimale")}
       data-off={off}
@@ -302,6 +296,18 @@ export function App() {
         </Button>
         <Layers />
         <b>Roomify</b>
+        {projects.path && (
+          <div className="row trail">
+            <span>/</span>
+            <Clip text={projects.path} />
+            {active && (
+              <>
+                <span>/</span>
+                <Clip text={active.displayName} />
+              </>
+            )}
+          </div>
+        )}
         <div className="drag grow" data-tauri-drag-region="" />
         <Button title="Raccourcis · Ctrl+/" onClick={projects.help}>
           <Keyboard />
@@ -328,7 +334,15 @@ export function App() {
           ))}
       </header>
       <aside className="rail">
-        {projects.sidebar}
+        <MotionConfig
+          reducedMotion={
+            off || system || reduce || profile === "Minimale"
+              ? "always"
+              : "user"
+          }
+        >
+          {projects.sidebar}
+        </MotionConfig>
         <nav className="stack">
           <Button
             title="Conversation"
@@ -357,7 +371,17 @@ export function App() {
             {transition ? <Crystal small /> : <CircleUserRound />}
             <span className="grow">
               <Clip text={active?.displayName ?? "Comptes"} />
-              <small>{status}</small>
+              <small>
+                {status}
+                {active &&
+                  meta[active.id]?.windows[0] &&
+                  statuses[active.id] === "connected" && (
+                    <span className="quota">
+                      {" "}
+                      · {meta[active.id].windows[0].remaining} %
+                    </span>
+                  )}
+              </small>
             </span>
             <ChevronsUpDown />
           </Button>
@@ -370,11 +394,40 @@ export function App() {
         ) : page === "accounts" ? (
           <AccountsPage />
         ) : (
-          <div className="page stack">
+          <div className={settings ? "page stack preferences" : "page stack"}>
             <h1>{about ? "À propos et mises à jour" : "Paramètres"}</h1>
             {settings && (
               <>
-                <p>Personnalisez cet espace de travail.</p>
+                <nav className="stack prefNav" aria-label="Sections">
+                  {[
+                    "Thèmes et densité",
+                    "Apparence",
+                    "Sons",
+                    "Animations et performances",
+                    "Comptes",
+                    "Outils · Codex",
+                    "Projets et contexte",
+                    "Sécurité et autorisations",
+                    "Mises à jour",
+                  ]
+                    .filter((t) => t.toLowerCase().includes(q))
+                    .map((t) => (
+                      <Button
+                        key={t}
+                        onClick={() =>
+                          document
+                            .getElementById(
+                              t === "Mises à jour"
+                                ? "update-host"
+                                : "pref-" + t,
+                            )
+                            ?.scrollIntoView({ block: "start" })
+                        }
+                      >
+                        {t}
+                      </Button>
+                    ))}
+                </nav>
                 <input
                   type="search"
                   placeholder="Rechercher une section"
@@ -403,6 +456,7 @@ export function App() {
         )}
         <Updates settings={(settings || about) && "mises à jour".includes(q)} />
       </main>
+      <div className="stack toastStack" id="notices" />
       <ToolMonitor />
       <footer className="row">
         <ShieldCheck />

@@ -1,6 +1,6 @@
 [package]
 name = "roomify"
-version = "0.4.0-rc.1"
+version = "0.4.0-rc.2"
 edition = "2021"
 license = "MIT"
 authors = ["Alln13k"]
@@ -20,8 +20,7 @@ base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["png","jpeg","webp","gif"] }
 
 [target.'cfg(windows)'.dependencies]
-rustls = { version = "0.23", default-features = false, features = ["ring"] }
-reqwest = { version = "0.13", default-features = false, features = ["json"] }
+reqwest = { version = "0.13", default-features = false, features = ["json","native-tls"] }
 keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
 zeroize = "1"
 tauri = { version = "2", features = [] }

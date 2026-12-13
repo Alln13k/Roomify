@@ -1,9 +1,9 @@
 use serde::Serialize;
 #[derive(Debug, Clone, Copy, thiserror::Error, Serialize)]
 pub enum Kind {
-    #[error("Nombre maximal de fichiers dépassé.")]
+    #[error("Plafond technique de 4 096 références dépassé.")]
     Count,
-    #[error("Taille maximale du contexte dépassée.")]
+    #[error("Plafond technique de 32 Mio dépassé.")]
     Size,
     #[error("Fichier non texte ou binaire.")]
     Binary,

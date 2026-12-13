@@ -33,7 +33,6 @@ pub mod update_manifest;
 #[cfg(windows)]
 fn main() -> anyhow::Result<()> {
     use tauri::Manager;
-    let _ = rustls::crypto::ring::default_provider().install_default();
     tracing_subscriber::fmt().without_time().init();
     tauri::Builder::default()
         .plugin(

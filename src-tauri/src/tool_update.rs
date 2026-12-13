@@ -77,6 +77,7 @@ struct Asset {
 }
 async fn release(channel: &Channel) -> Option<(semver::Version, String)> {
     let r = reqwest::Client::builder()
+        .tls_backend_native()
         .user_agent("Roomify")
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(18))

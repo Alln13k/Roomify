@@ -82,7 +82,7 @@ export function ToolMonitor() {
   }, [scheduled]);
   return notice ? (
     <Toast>
-      {notice}
+      <span data-update>{notice}</span>
       <Button onClick={() => tools.setState({ notice: "" })}>Fermer</Button>
     </Toast>
   ) : null;

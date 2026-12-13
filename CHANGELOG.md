@@ -1,5 +1,12 @@
 # Journal des changements
 
+## 0.4.0-rc.2 — candidate de test
+
+- Titres des dialogues corrigés, catalogue et effort Codex par fil, compte au premier envoi, garde d’écriture dans Sécurité.
+- Références projet sans insertion du contenu, pièces temporaires par sélecteur, dépôt ou collage d’image, suppression du seuil configurable.
+- Contrôle de version des outils et installation assistée pour npm global standard avec empreinte officielle et auto-test.
+- Graphite, Minuit et Givre, six accents, densités, listes clavier, orbe et inspecteur. Aucune migration destructive ni modification du canal stable.
+
 ## 0.4.0-rc.1 — pré-release publiée le 13 décembre 2026
 
 - Refonte graphite des écrans, arborescence, inspecteur, palette et raccourcis. Conversations avec heure locale, diff navigable et sortie copiable.

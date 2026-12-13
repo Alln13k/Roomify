@@ -17,7 +17,13 @@ class Boundary extends Component<{ children: ReactNode }> {
     return this.state.broken ? null : this.props.children;
   }
 }
-export function Crystal({ small = false }: { small?: boolean }) {
+export function Crystal({
+  small = false,
+  state = "idle",
+}: {
+  small?: boolean;
+  state?: "idle" | "success" | "error" | "thinking";
+}) {
   const host = useRef<HTMLDivElement>(null);
   const [active, set] = useState(false),
     [slow, stop] = useState(false);
@@ -60,7 +66,7 @@ export function Crystal({ small = false }: { small?: boolean }) {
       {active && !slow && (
         <Boundary>
           <Suspense fallback={null}>
-            <Scene stop={() => stop(true)} />
+            <Scene state={state} stop={() => stop(true)} />
           </Suspense>
         </Boundary>
       )}

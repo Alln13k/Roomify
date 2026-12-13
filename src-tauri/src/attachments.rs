@@ -276,12 +276,16 @@ pub async fn attachment(
 }
 #[test]
 fn explicit_files_only() {
-    let d = std::env::temp_dir().join(Uuid::new_v4().to_string());
+    let d = std::env::current_dir()
+        .unwrap()
+        .join(Uuid::new_v4().to_string());
     let app = d.join("app");
     let dir = d.join("docs");
     std::fs::create_dir_all(&app).unwrap();
     std::fs::create_dir(&dir).unwrap();
     let p = dir.join(".env");
+    std::fs::write(app.join("hidden.txt"), "private").unwrap();
+    assert!(read("a", &app.join("hidden.txt"), &app).is_err());
     std::fs::write(&p, "EXAMPLE=demo").unwrap();
     assert!(serde_json::from_str::<Source>(r#"{"kind":"pick","path":"a"}"#).is_err());
     assert!(store(vec![read("a", &p, &app).unwrap()], |_| false).is_err());

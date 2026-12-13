@@ -1,3 +1,4 @@
+import { Choice } from "./Choice";
 import { useState, type ReactNode } from "react";
 import { Button } from "./ui";
 import { Files, Terminal, Paperclip, Info, X, Copy } from "lucide-react";
@@ -10,17 +11,15 @@ export function Diff({ text }: { text: string }) {
   );
   return (
     <>
-      <select
-        aria-label="Fichier modifié"
-        value={index}
-        onChange={(e) => set(+e.target.value)}
-      >
-        {files.map((f, i) => (
-          <option key={i} value={i}>
-            {f.split("\n")[0].split(" b/").at(-1)}
-          </option>
-        ))}
-      </select>
+      <Choice
+        label="Fichier modifié"
+        value={String(index)}
+        onChange={(v) => set(+v)}
+        items={files.map((f, i) => ({
+          value: String(i),
+          label: f.split("\n")[0].split(" b/").at(-1) ?? f,
+        }))}
+      />
       <small>
         +{changes.filter((x) => x === "add").length} / −
         {changes.filter((x) => x === "del").length} · lecture seule

@@ -1,3 +1,7 @@
+# Jalon 5 · phase 3 · candidate 0.4.0-rc.2
+
+Développé sur feat/rc2. Composants, thèmes, conversation, son et orbe documentés dans design-system.md. 35 tests frontend, contrôle Chromium de charge réussi sur 15 formats, 585 captures étendues contrôlées, 57 tests Rust Linux réussis et 10 répétitions de l’annulation réussies. Les premières CI de branche ont détecté un test créant sa fixture en zone protégée et un appel TLS déprécié, corrigés sans levée de protection. Sous Linux, correction d’une course dans le test d’annulation (marqueur PID vide). Voir design-review.md. Attendre la CI Windows verte avant fusion. Aucune publication rc.2 ni validation sur PC utilisateur.
+
 # Jalon 5 · phase 2 · branche feat/rc2
 
 Maintenance Codex développée, automatisation limitée à npm global standard avec vérification SHA-256. Procédure manuelle pour standalone. 56 tests Rust Linux, 33 frontend, essais simulés de la politique et du refus de compatibilité. Aucun essai de remplacement réel. Les 450 captures après correction des titres passent le contrôle Chromium. À suivre : phase visuelle, CI et publication conditionnelle. Aucune validation utilisateur ni publication rc.2.

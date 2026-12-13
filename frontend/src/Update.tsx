@@ -145,7 +145,9 @@ export function Updates({ settings }: { settings: boolean }) {
           onClose={dismiss}
         >
           <h3>Notes de version</h3>
-          <div className="prose">{update.body}</div>
+          <div className="prose" data-update>
+            {update.body}
+          </div>
           {phase === "download" && (
             <progress aria-label="Téléchargement" value={percent} max={100} />
           )}

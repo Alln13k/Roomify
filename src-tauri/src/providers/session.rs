@@ -19,6 +19,20 @@ pub struct Request {
     pub effort: Option<String>,
     pub images: Vec<String>,
 }
+fn turn_params(req: &Request, thread: &str) -> Value {
+    let mut input = vec![json!({"type":"text","text":req.input})];
+    input.extend(
+        req.images
+            .iter()
+            .map(|url| json!({"type":"image","url":url})),
+    );
+    let mut params = json!({"threadId":thread,"input":input,"approvalPolicy":"untrusted","approvalsReviewer":"user"});
+    if let Some(e) = &req.effort {
+        params["effort"] = json!(e)
+    }
+
+    params
+}
 pub enum Control {
     Stop,
     Reply(String, bool),
@@ -151,16 +165,7 @@ pub async fn exchange(
                         return Err("Codex n’a pas confirmé le modèle sélectionné. Envoi annulé.");
                     }
                     emit(json!({"model":result["model"].as_str().ok_or(INVALID)?}))?;
-                    let mut input = vec![json!({"type":"text","text":req.input})];
-                    input.extend(
-                        req.images
-                            .iter()
-                            .map(|url| json!({"type":"image","url":url})),
-                    );
-                    let mut params = json!({"threadId":thread,"input":input,"approvalPolicy":"untrusted","approvalsReviewer":"user"});
-                    if let Some(e) = &req.effort {
-                        params["effort"] = json!(e)
-                    }
+                    let params = turn_params(&req, &thread);
                     send(
                         &mut w,
                         json!({"id":3,"method":"turn/start","params":params}),
@@ -281,6 +286,19 @@ mod tests {
             effort: None,
             images: vec![],
         }
+    }
+    #[test]
+    fn image_effort_and_unchanged_review_policy() {
+        let mut req = request();
+        req.effort = Some("high".into());
+        req.images = vec!["data:image/png;base64,AAAA".into()];
+        let p = turn_params(&req, "id");
+        assert_eq!(p["input"][1]["type"], "image");
+        assert_eq!(p["input"][1]["url"], req.images[0]);
+        assert_eq!(p["effort"], "high");
+        assert_eq!(p["approvalPolicy"], "untrusted");
+        assert_eq!(p["approvalsReviewer"], "user");
+        assert!(turn_params(&request(), "id").get("effort").is_none());
     }
     async fn handshake(io: tokio::io::DuplexStream) -> BufReader<tokio::io::DuplexStream> {
         let mut client = BufReader::new(io);

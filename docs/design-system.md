@@ -1,6 +1,6 @@
 # Interface graphite
 
-Les valeurs communes de couleur, contraste, corps, espacements, rayons et temps sont dans frontend/src/tokens.css. Le fond est #0b0c0f, le rail #111317, les contrôles #191c22. Accent glacier pour le choix et l’action principale. Les états ont aussi du texte ou des signes. Boutons de 32 px, 28 dans la barre d’état. Les variantes dépendent de .btn, .primary et .danger. Clip tronque avec titre complet. Toast annonce un état. Modal utilise dialog.showModal pour la modalité et le focus, avec data-initial pour le refus. Le verre est limité aux surfaces flottantes. Graphite.test.tsx vérifie le gris secondaire sur la composition la plus claire du fond et du reflet du verre, pas le rendu de chaque pixel.
+Les valeurs communes de couleur, contraste, corps, espacements, rayons et temps sont dans frontend/src/tokens.css. Graphite utilise #101115, #16181d et #1e2128. Minuit et Givre redéfinissent les surfaces sémantiques. Accent glacier pour le choix et l’action principale. Les états ont aussi du texte ou des signes. Boutons de 32 px, 28 dans la barre d’état. Les variantes dépendent de .btn, .primary et .danger. Clip tronque avec titre complet. Toast annonce un état. Modal utilise dialog.showModal pour la modalité et le focus, avec data-initial pour le refus. Le verre est limité aux surfaces flottantes. Graphite.test.tsx vérifie le gris secondaire sur la composition la plus claire du fond et du reflet du verre, pas le rendu de chaque pixel.
 
 Inter Variable et JetBrains Mono Variable sont chargées depuis les paquets Fontsource locaux, sous SIL OFL 1.1. Voir [Inter](licenses/Inter.txt) et [JetBrains Mono](licenses/JetBrainsMono.txt). Icônes Lucide. Pas de chargement distant de ressources graphiques. Markdown sans HTML, images ou navigation externe. Shiki et la scène Three.js sont fractionnés à la compilation.
 
@@ -13,3 +13,11 @@ Le mélangeur Web Audio est ouvert après interaction. Notes sinusoïdales filtr
 ## Contrôle visuel
 
 Après npm run build, lancer npx vite preview --host 127.0.0.1. Avec Chromium Playwright installé ou CHROMIUM pointant vers l’exécutable, lancer node scripts/visual.mjs. CAPTURES choisit le dossier de sortie. Données exclusivement simulées dans le navigateur de test, tailles logiques et facteurs de pixels de Chromium. Le script compare les largeurs et les rectangles des enfants des principaux conteneurs. Il ne valide ni le DPI de Windows ni toutes les combinaisons possibles.
+
+## Candidate 2
+
+Échelle 11, 12, 13, 14, 16, 20, 28 px et nombres tabulaires. Pas de 4 et 8 px. Plan de travail opaque, cartes légèrement élevées, saisie et fenêtres flottantes utilisent les niveaux 0 à 3. Reflet, texture CSS, flou et ombre sur les couches flottantes. Les teintes Glacier, Jade, Lavande, Rose, Ambre et Lagune ont une variante claire et sombre. Préférences locales dans roomify.surface.1. La densité compacte réduit les marges, sans réduire la taille des cibles.
+
+Choice remplace les listes natives. Popover dans la couche supérieure, option sélectionnée, Entrée, Échap, flèches, Début et Fin, recherche au-delà de six options. Les formulaires conservent les entrées HTML accessibles avec apparence personnalisée. Rail et dialogues ont des règles séparées. La carte de saisie affiche les puces en grille et grandit avec le texte. Les notifications ont une rangée dédiée. Les blocs de code ont un fond sombre indépendant du thème. Les actions de message sont visibles au survol et au focus clavier. Réessayer reprend le texte en brouillon pour éviter une seconde génération involontaire.
+
+Motion anime la position des fils. Le verre Three.js utilise RoomEnvironment procédural, réfraction 1,45, transmission 0,72 et dispersion 0,12. Respiration, rotation accélérée pendant le flux, pulsation ou secousse de résultat. Les boutons utilisent la palette commune, sans son par fragment. Voir aussi scripts/dialogs.mjs et scripts/surfaces.mjs.

@@ -50,7 +50,8 @@ it("navigue dans le diff sans compter ses en-têtes", () => {
     />,
   );
   expect(screen.getByText(/\+1 \/ −1/)).toBeTruthy();
-  fireEvent.change(screen.getByRole("combobox"), { target: { value: "1" } });
+  fireEvent.click(screen.getByRole("combobox"));
+  fireEvent.click(screen.getByRole("option", { name: "b" }));
   expect(screen.getByText("+new")).toBeTruthy();
   expect(screen.queryByText("+ok")).toBeNull();
 });
@@ -86,4 +87,18 @@ it("conserve un contraste AA sur le verre au-dessus du blanc", () => {
   expect((lum([168, 177, 192]) + 0.05) / (lum(glass) + 0.05)).toBeGreaterThan(
     4.5,
   );
+});
+it("applique Givre, Jade et la densité compacte et les conserve", () => {
+  const view = render(<App />);
+  fireEvent.click(screen.getByText("Paramètres"));
+  for (const title of ["Givre", "Jade", "Compacte"])
+    fireEvent.click(screen.getByRole("button", { name: title }));
+  const root = view.container.querySelector(".app")!;
+  expect(root.getAttribute("data-theme")).toBe("Givre");
+  expect(root.getAttribute("data-compact")).toBe("true");
+  expect(JSON.parse(localStorage.getItem("roomify.surface.1")!).state).toEqual({
+    theme: "Givre",
+    accent: "Jade",
+    compact: true,
+  });
 });

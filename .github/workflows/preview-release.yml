@@ -48,5 +48,5 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "CI non validée" }
           $files = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe*
           if ($files.Count -ne 2) { throw "Installateur ou signature manquante" }
-          gh release create v0.4.0-rc.1 $files.FullName --target $env:GITHUB_SHA --prerelease --latest=false --title "Roomify 0.4.0-rc.1 — test" --notes "Version de test. Installer manuellement, puis suivre docs/test-0.4.0.md. La version stable reste 0.3.0."
+          gh release create v0.4.0-rc.2 $files.FullName --target $env:GITHUB_SHA --prerelease --latest=false --title "Roomify 0.4.0-rc.2 — test" --notes "Version de test. Installer manuellement, puis suivre docs/test-0.4.0-rc.2.md. La version stable reste 0.3.0."
           if ($LASTEXITCODE -ne 0) { throw "Publication échouée" }

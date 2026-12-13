@@ -50,3 +50,40 @@ it("ouvre le projet, retrouve le fil et traite les erreurs de sélection", async
   expect((await screen.findByRole("alert")).textContent).toContain("interdit");
   cleanup();
 });
+it("choisit automatiquement le compte disponible, puis respecte le projet", async () => {
+  const { useAccounts } = await import("./features/accounts/store");
+  const data = {
+    projects: [{ id: "p", name: "Dossier", account: "b" }],
+    chats: [],
+  };
+  call.mockResolvedValue({ ...data, selected: "p" });
+  const a = {
+    enabled: true,
+    lifecycle: "active",
+    providerId: "openai.codex",
+    id: "a",
+    displayName: "Alpha",
+  } as import("./features/accounts/service").Account;
+  useAccounts.setState({
+    accounts: [a, { ...a, id: "b", displayName: "Beta" }],
+    statuses: { a: "connected", b: "disconnected" },
+  });
+  function Projet() {
+    const { owner, sidebar } = useProjects(() => {});
+    return (
+      <>
+        {sidebar}
+        <output>{owner?.displayName}</output>
+      </>
+    );
+  }
+  render(<Projet />);
+  fireEvent.click(await screen.findByText("Dossier"));
+  expect(await screen.findByText("Alpha")).toBeTruthy();
+  const { act } = await import("@testing-library/react");
+  act(() =>
+    useAccounts.setState({ statuses: { a: "connected", b: "connected" } }),
+  );
+  expect(await screen.findByText("Beta")).toBeTruthy();
+  cleanup();
+});

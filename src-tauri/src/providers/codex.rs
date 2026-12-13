@@ -593,7 +593,7 @@ mod tests {
         let script = root.join("test-codex");
         fs::write(
             &script,
-            "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'codex-cli 0.177.3'; exit 0; fi\nprintf '%s' $$ > \"$CODEX_HOME/started\"\nexec /bin/sleep 30\n",
+            "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'codex-cli 0.177.3'; exit 0; fi\nprintf '%s' $$ > \"$CODEX_HOME/starting\" && /bin/mv \"$CODEX_HOME/starting\" \"$CODEX_HOME/started\"\nexec /bin/sleep 30\n",
         )?;
         fs::set_permissions(&script, fs::Permissions::from_mode(0o700))?;
         let provider = std::sync::Arc::new(CodexProvider::new(script, root.clone(), None)?);
@@ -624,6 +624,7 @@ mod tests {
                 .join(&account)
                 .join("started"),
         )?;
+        assert!(pid.parse::<u32>()? > 0);
         provider.cancel(&account).await?;
         assert!(matches!(login.await?, Err(ProviderError::Cancelled)));
         assert!(!Path::new("/proc").join(pid).exists());

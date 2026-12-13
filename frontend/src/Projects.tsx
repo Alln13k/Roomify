@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import { useInspection } from "./features/accounts/store";
 import { Crystal } from "./Art";
 import { Clip } from "./ui";
@@ -6,6 +7,7 @@ import { recheck } from "./features/accounts/store";
 import { useMetadata } from "./features/accounts/metadata";
 import { useMode } from "./Conversation";
 import {
+  X,
   Folder,
   FolderPlus,
   FolderOpen,
@@ -65,11 +67,14 @@ export function useProjects(
   const [pid, setPid] = useState("");
   const [cid, setCid] = useState("");
   const [modal, open] = useState("");
+  const [guide, guideSet] = useState(
+    () => !localStorage.getItem("roomify.guide"),
+  );
   const [proposed, propose] = useState("");
   const [pattern, setPattern] = useState("");
   function show(title: string) {
     setPattern("");
-    propose("");
+    propose(project?.account ?? "");
     fail("");
     open(title);
   }
@@ -301,6 +306,9 @@ export function useProjects(
             >
               {p === project ? <FolderOpen /> : <Folder />}
               <Clip text={p.name} />
+              <small className="count">
+                {data.chats.filter((c) => c.project === p.id).length}
+              </small>
             </Button>
             {p === project && modal !== "Changer de projet" && (
               <div className="tree stack">
@@ -322,18 +330,41 @@ export function useProjects(
                     <ArrowDownAZ />
                   </Button>
                 </div>
-                {chats.map((c) => (
-                  <Button
+                {chats.map((c, i) => (
+                  <motion.div
                     key={c.id}
-                    aria-pressed={chat === c}
-                    onClick={() => {
-                      navigate("chat");
-                      setCid(c.id);
-                    }}
+                    layout="position"
+                    transition={{ duration: 0.18 }}
+                    className="twig"
                   >
-                    {c.pinned ? <Pin /> : <MessageSquare />}
-                    <Clip text={c.title} />
-                  </Button>
+                    {(!i || !!chats[i - 1].pinned !== !!c.pinned) && (
+                      <small>{c.pinned ? "Épinglées" : "Conversations"}</small>
+                    )}
+                    <div className="row">
+                      <Button
+                        aria-pressed={chat === c}
+                        onClick={() => {
+                          navigate("chat");
+                          setCid(c.id);
+                        }}
+                      >
+                        {c.pinned ? <Pin /> : <MessageSquare />}
+                        <Clip text={c.title} />
+                      </Button>
+                      <Button
+                        className="pin"
+                        title={
+                          c.pinned ? "Désépingler le fil" : "Épingler le fil"
+                        }
+                        aria-label={
+                          c.pinned ? "Désépingler le fil" : "Épingler le fil"
+                        }
+                        onClick={() => void run("pin", { id: c.id })}
+                      >
+                        <Pin />
+                      </Button>
+                    </div>
+                  </motion.div>
                 ))}
                 {!chats.length && <small>Aucune conversation</small>}
               </div>
@@ -490,23 +521,27 @@ export function useProjects(
                   </label>
                   <label>
                     Compte par défaut
-                    <select
-                      name="account"
-                      defaultValue={proposed || project?.account || ""}
-                    >
-                      <option value="">Aucun</option>
-                      {accounts
-                        .filter(
-                          (a) =>
-                            connected.includes(a) || a.id === project?.account,
-                        )
-                        .map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.displayName}
-                            {connected.includes(a) ? "" : " (à vérifier)"}
-                          </option>
-                        ))}
-                    </select>
+                    <input type="hidden" name="account" value={proposed} />
+                    <Choice
+                      label="Compte par défaut"
+                      value={proposed}
+                      onChange={propose}
+                      items={[
+                        { value: "", label: "Aucun" },
+                        ...accounts
+                          .filter(
+                            (a) =>
+                              connected.includes(a) ||
+                              a.id === project?.account,
+                          )
+                          .map((a) => ({
+                            value: a.id,
+                            label:
+                              a.displayName +
+                              (connected.includes(a) ? "" : " (à vérifier)"),
+                          })),
+                      ]}
+                    />
                   </label>
                   <p>Les conversations déjà liées gardent leur compte.</p>
                 </>
@@ -590,8 +625,25 @@ export function useProjects(
           <p>
             {project
               ? displayPath(project.folder)
-              : "Ouvrez un dossier local et associez-lui un compte dans les réglages du projet."}
+              : "Ouvrez un dossier local pour retrouver ses conversations."}
           </p>
+          {guide && (
+            <div className="steps row">
+              <span data-done={!!accounts.length}>1 · Connecter un compte</span>
+              →<span data-done={!!project}>2 · Ouvrir un dossier</span>→
+              <span>3 · Envoyer un message</span>
+              <Button
+                title="Masquer les étapes"
+                aria-label="Masquer les étapes"
+                onClick={() => {
+                  guideSet(false);
+                  localStorage.setItem("roomify.guide", "hidden");
+                }}
+              >
+                <X />
+              </Button>
+            </div>
+          )}
           <div className="wrap">
             {!accounts.length && (
               <Button onClick={add}>
@@ -701,6 +753,7 @@ export function useProjects(
     </div>
   );
   return {
+    path: project?.name,
     sidebar,
     body,
     owner,

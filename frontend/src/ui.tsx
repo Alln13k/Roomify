@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import {
   useEffect,
   useId,
@@ -15,12 +16,14 @@ export function Button({
   return <button type={type} className={"btn " + className} {...props} />;
 }
 export function Toast({ children }: { children: ReactNode }) {
-  return (
+  const toast = (
     <div className="toast glass row" role="status">
       <Info />
       {children}
     </div>
   );
+  const host = document.getElementById("notices");
+  return host ? createPortal(toast, host) : toast;
 }
 export function Modal({
   title,

@@ -44,6 +44,26 @@ try {
         invoke: async (cmd, args) => {
           if (cmd === "discover_provider_tools")
             return [{ id: "tool", path: "C:\\Test\\codex.exe" }];
+          if (cmd === "tool_update")
+            return {
+              method: "Npm",
+              policy: "never",
+              installed: "0.173.0",
+              minimum: "0.173.0",
+              tested: "0.177.4",
+              latest: "0.177.4",
+              newer: true,
+            };
+          if (cmd === "attachment")
+            return [
+              {
+                name: "exemple.txt",
+                id: "ticket",
+                size: 12,
+                image: false,
+                preview: "Aperçu local",
+              },
+            ];
           if (cmd === "ask") {
             window.answers = [];
             args.events.onmessage({
@@ -223,6 +243,28 @@ try {
         .click();
       await page.getByLabel("Message", { exact: true }).waitFor();
       await snap("fil");
+      if (!before) {
+        await page.getByLabel("Compte", { exact: true }).click();
+        await snap("choix-compte");
+        await esc();
+        await page.getByLabel("Modèle de cette conversation").click();
+        await snap("choix-modele");
+        await page
+          .getByRole("option", { name: "exemple", exact: true })
+          .click();
+        await page.getByLabel("Effort", { exact: true }).click();
+        await snap("effort");
+        await key("ArrowDown");
+        await key("Enter");
+        await page.getByLabel("Joindre des documents ou images").click();
+        await page
+          .getByText(/^exemple.txt ·/)
+          .first()
+          .click();
+        await modal("apercu");
+        await page.getByLabel("Retirer exemple.txt").click();
+      }
+
       for (const [k, n] of [
         ["r", "renommer"],
         ["Backspace", "supprimer"],
@@ -274,6 +316,22 @@ try {
       await modal("assistant");
       await hit("Paramètres");
       await snap("parametres");
+      if (!before) {
+        for (const theme of ["Minuit", "Givre", "Graphite"]) {
+          await page.getByRole("button", { name: theme, exact: true }).click();
+          await snap(theme);
+        }
+        await hit("Mettre à jour maintenant");
+        await modal("mise-a-jour-outil");
+        await page
+          .getByLabel("Autoriser l’écriture dans tous les projets")
+          .click();
+        await page.getByText("Conversation", { exact: true }).first().click();
+        await page.getByLabel("Mode", { exact: true }).click();
+        await page.getByRole("option", { name: "Écriture" }).click();
+        await modal("ecriture");
+        await hit("Paramètres");
+      }
       await hit("Rechercher des mises à jour");
       await page.locator(".toast").waitFor();
       await snap("toast");

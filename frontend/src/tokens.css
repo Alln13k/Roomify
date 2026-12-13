@@ -31,3 +31,58 @@
   color: var(--fg);
   background: var(--base);
 }
+[data-theme="Graphite"] {
+  color-scheme: dark;
+  --base: #101115;
+  --rail: #16181d;
+  --raised: #1e2128;
+  --hover: #272d37;
+  --border: #343941;
+  --fg: #f4f6fb;
+  --muted: #b3bcca;
+  --glass: #1e222af7;
+  --good: #8cdfaf;
+  --warn: #ffd28a;
+  --bad: #ffa49f;
+}
+[data-theme="Minuit"] {
+  color-scheme: dark;
+  --base: #070c18;
+  --rail: #0b1222;
+  --raised: #111d31;
+  --hover: #192843;
+  --border: #253753;
+  --fg: #ecf4ff;
+  --muted: #afc3df;
+  --glass: #111d31f7;
+  --good: #8cdfaf;
+  --warn: #ffd28a;
+  --bad: #ffa49f;
+}
+[data-theme="Givre"] {
+  color-scheme: light;
+  --base: #f3f6fa;
+  --rail: #e7edf5;
+  --raised: #fff;
+  --hover: #dce6f2;
+  --border: #c5cfdd;
+  --fg: #192337;
+  --muted: #45536a;
+  --glass: #fffffffa;
+  --good: #0a623f;
+  --warn: #724700;
+  --bad: #9b303c;
+}
+.app {
+  --title: 28px;
+  --radius: 8px;
+  --large: 16px;
+  --selected: color-mix(in srgb, var(--accent) 12%, var(--raised));
+  --support: color-mix(in srgb, var(--accent), var(--good));
+  --edge: color-mix(in srgb, var(--fg) 16%, var(--border));
+  --shadow1: 0 2px 6px #0000000a;
+  --shadow2: 0 4px 8px #00000012, 0 12px 32px #00000021;
+  --shadow3: 0 4px 16px #0002, 0 24px 64px #0004;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}

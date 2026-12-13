@@ -1,3 +1,4 @@
+import { Choice } from "../../Choice";
 import { useInspection } from "./store";
 import { localDate } from "../../display";
 import { sound } from "../../sound";
@@ -199,19 +200,16 @@ export function Manager({
                 ].map((v) => [v, v === "active" ? "Activé" : label(v)]),
               },
             ].map((f) => (
-              <select
+              <Choice
                 key={f.title}
-                aria-label={label(f.title)}
+                label={label(f.title)}
                 value={f.value}
-                onChange={(e) => f.change(e.target.value)}
-              >
-                <option value="">{label(f.title)}</option>
-                {f.items.map(([id, text]) => (
-                  <option key={id} value={id}>
-                    {text}
-                  </option>
-                ))}
-              </select>
+                onChange={f.change}
+                items={[
+                  { value: "", label: label(f.title) },
+                  ...f.items.map(([value, label]) => ({ value, label })),
+                ]}
+              />
             ))}
           </div>
           {!accounts.some(match) && <p>{label("noMatch")}</p>}
@@ -467,27 +465,32 @@ export function Manager({
                 {!account && (
                   <label>
                     {label("method")}
-                    <select
-                      disabled={!!busy}
+                    <Choice
+                      label={label("method")}
                       value={auth}
-                      onChange={(e) => {
+                      disabled={!!busy}
+                      onChange={(v) => {
                         setVisible(false);
-                        setMethod(e.target.value);
+                        setMethod(v);
                       }}
-                    >
-                      {chosen?.capabilities.accountLogin && (
-                        <option value="account">
-                          {label(
-                            chosen.id === "openai.codex"
-                              ? "chatgpt"
-                              : "accountMethod",
-                          )}
-                        </option>
-                      )}
-                      {chosen?.capabilities.apiKey && (
-                        <option value="api_key">{label("apiMethod")}</option>
-                      )}
-                    </select>
+                      items={[
+                        ...(chosen?.capabilities.accountLogin
+                          ? [
+                              {
+                                value: "account",
+                                label: label(
+                                  chosen.id === "openai.codex"
+                                    ? "chatgpt"
+                                    : "accountMethod",
+                                ),
+                              },
+                            ]
+                          : []),
+                        ...(chosen?.capabilities.apiKey
+                          ? [{ value: "api_key", label: label("apiMethod") }]
+                          : []),
+                      ]}
+                    />
                   </label>
                 )}
                 {auth === "account" ? (

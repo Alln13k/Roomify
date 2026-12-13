@@ -217,14 +217,14 @@ it("filtre, valide le nom et actualise après renommage", async () => {
   ]);
   render(<AccountsPage />);
   await screen.findByText("Perso");
-  const select = screen.getByLabelText("Tous les états") as HTMLSelectElement;
+  const select = screen.getByLabelText("Tous les états") as HTMLButtonElement;
   await vi.waitFor(() =>
     expect(useAccounts.getState().checking[fixture.id]).toBe(true),
   );
-  expect(Array.from(select.options, (o) => o.value)).toContain("active");
-  fireEvent.change(screen.getByLabelText("Tous les états"), {
-    target: { value: "active" },
-  });
+  fireEvent.click(select);
+  const active = screen.getByRole("option", { name: "Activé" });
+  expect(active.getAttribute("value")).toBe("active");
+  fireEvent.click(active);
   expect(select.value).toBe("active");
   expect(screen.queryByText("Perso")).toBeNull();
   resolve();
