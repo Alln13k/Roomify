@@ -1,4 +1,6 @@
 export const glossary = {
+  temporaryResponse:
+    "Réponse temporaire, visible jusqu’au prochain envoi ou à la fermeture de ce fil.",
   about: "À propos",
   connectionStep: "3 · Connexion",
   primaryWindow: "principale",

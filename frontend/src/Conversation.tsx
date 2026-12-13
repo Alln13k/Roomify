@@ -47,6 +47,7 @@ import { Button, Modal } from "./ui";
 
 type Message = { role: string; body: string; created?: string };
 type Frame = {
+  temporary?: boolean;
   contextWindow?: number;
   windows?: import("./features/accounts/metadata").Metadata["windows"];
   plan?: string;
@@ -296,6 +297,7 @@ export function Conversation({
   const [pending, start] = useState("");
   const [loading, loaded] = useState(true);
   const [answer, append] = useState("");
+  const [temporary, keepUntilNextTurn] = useState("");
   const [error, fail] = useState("");
   const [frame, update] = useState<Frame>({});
   const [approval, ask] = useState<Frame>();
@@ -410,6 +412,8 @@ export function Conversation({
     }
     const sent = message;
     let proposed = "";
+    let received = "";
+    keepUntilNextTurn("");
     edit("");
 
     live.current = true;
@@ -422,6 +426,10 @@ export function Conversation({
     const events = new Channel<Frame>();
     let first = true;
     events.onmessage = (f) => {
+      if (f.temporary) {
+        keepUntilNextTurn(received);
+        return;
+      }
       if (f.contextWindow) measure({ key, limit: f.contextWindow });
       if (f.plan) proposed = f.plan;
       if (f.windows && accountId) {
@@ -444,7 +452,8 @@ export function Conversation({
           sound("début");
           first = false;
         }
-        append((v) => v + f.delta);
+        received += f.delta;
+        append(received);
       } else if (f.approval) {
         sound("autorisation");
         ask(f);
@@ -641,6 +650,12 @@ export function Conversation({
               </article>
             </Fragment>
           ))}
+          {!pending && temporary && (
+            <article className="assistant">
+              <small>{uiText("temporaryResponse")}</small>
+              <Answer body={temporary} />
+            </article>
+          )}
           {pending && (
             <>
               <article className="user prose">{pending}</article>

@@ -558,7 +558,10 @@ export function App() {
                     <Preferences query={q} go={() => go("accounts")} />
                   </>
                 )}
-                <section id="update-host" hidden={!"mises à jour".includes(q)}>
+                <section
+                  id="update-host"
+                  hidden={!uiText("mises_a_jour").toLowerCase().includes(q)}
+                >
                   <h2>{uiText("mises_a_jour")}</h2>
                   <p>{uiText("verification_au_demarrage_puis_toutes_les")}</p>
                 </section>
@@ -594,7 +597,10 @@ export function App() {
           )}
           <Updates
             announce={notice}
-            settings={(settings || about) && "mises à jour".includes(q)}
+            settings={
+              (settings || about) &&
+              uiText("mises_a_jour").toLowerCase().includes(q)
+            }
           />
         </main>
 

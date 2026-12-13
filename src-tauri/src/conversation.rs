@@ -268,7 +268,10 @@ pub async fn ask(
     let _ = child.wait().await;
     let answer = result?;
     let answer = if sensitive {
-        "Réponse non conservée dans Roomify (document sensible).".to_owned()
+        events
+            .send(json!({"temporary":true}))
+            .map_err(|_| "Conversation fermée.")?;
+        "Réponse non conservée dans Roomify (référence ou document sensible).".to_owned()
     } else {
         answer
     };

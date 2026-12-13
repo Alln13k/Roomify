@@ -1,5 +1,7 @@
 # Ajouter un fournisseur
 
+Pour le comportement actuel, consulter le [contrat 0.4.0-rc.3](#contrat-040-rc3). Les sections des versions antérieures sont historiques.
+
 ## Contrat de la version 0.2.0
 
 Le registre Rust dans `src-tauri/src/providers/mod.rs` associe un identifiant stable à un adaptateur partagé. Les descripteurs déclarent disponibilité, version d’intégration, icône, documentation et capacités. Les entrées prévues restent inactives. La WebView appelle les commandes via `frontend/src/features/accounts/service.ts`. Zustand garde les états de vérification en mémoire. Après redémarrage, utiliser Vérifier. Les projets et les conversations ne sont pas inclus.
@@ -144,7 +146,7 @@ Exclusion mutuelle avec les opérations de compte, y compris les tours en attent
 
 Après changement externe, une sélection explicite est requise. Si le binaire remplace une empreinte et qu’un compte ChatGPT actif existe, Roomify exige une vérification officielle complète d’au moins un compte actif avant remplacement. Au premier équipement ou sans compte actif, aucune vérification authentifiée n’est possible, chaque envoi reste soumis à la vérification du compte. Après approbation, les catalogues des comptes actifs sont relus.
 
-## Contrat rc.3 en préparation
+## Contrat 0.4.0-rc.3
 
 Sources officielles [app-server](https://developers.openai.com/codex/app-server/), [Windows](https://developers.openai.com/codex/windows/), [protocole](https://github.com/openai/codex/tree/rust-v0.173.0/codex-rs/app-server-protocol). Schémas générés par les CLI 0.173.0 et 0.177.4 avec `app-server generate-json-schema --experimental`. Aucun essai de génération authentifiée dans cet environnement.
 
@@ -159,3 +161,5 @@ Le schéma de SandboxPolicy permet writableRoots en Build. Ce paramètre ajouter
 Sélection, dépôt et collage produisent des identifiants liés au fil. Les fichiers sont traités hors interface, par blocs de 64 Kio, avec empreinte SHA-256, annulation et progression en octets après inventaire. Les miniatures ont un budget de décodage séparé, sans limiter les références. Les images collées sont temporaires et passent par localImage. Les chemins sont des références vivantes et non des instantanés. Les contrôles de noms et de contenu ne garantissent pas la détection de tous les secrets. Les magasins d’identifiants, les liens, les jonctions et les dossiers système restent interdits. Une pièce détectée comme sensible nécessite une confirmation. Les réponses aux dossiers et références persistantes ne sont pas enregistrées localement par précaution.
 
 Le coût indiqué estime le texte saisi et les chemins, hors historique, images et lectures ultérieures. Le catalogue model/list ne donne pas une capacité résiduelle avant le premier tour. Les erreurs de dépassement signalées par le serveur offrent la possibilité de réduire le message ou de passer une référence. Aucune garantie qu’un modèle lise intégralement un grand fichier.
+
+La notification thread/tokenUsage/updated peut fournir modelContextWindow pour le modèle actif. Cette valeur décrit la capacité totale. Une référence ne permet pas de prédire le volume que Codex choisira de lire. Les dossiers et chemins persistants sont vivants. Roomify demande un nouvel accord à l’envoi, contrôle l’arborescence et garde la réponse uniquement à l’écran jusqu’au prochain envoi ou à la fermeture du fil. Seule une mention de non-conservation remplace cette réponse dans SQLite. Cette protection locale ne contrôle pas les historiques propres à Codex.

@@ -242,3 +242,27 @@ it("une erreur de connexion ne relance que le compte concerné", async () => {
     invoke.mock.calls.filter((c) => c[0] === "check_account_status"),
   ).toEqual([["check_account_status", { accountId: "b" }]]);
 });
+it("montre la réponse temporaire après le flux sans la persister dans le navigateur", async () => {
+  invoke.mockClear().mockImplementation((cmd, arg) => {
+    if (cmd === "ask") {
+      arg.events.onmessage({ delta: "Réponse volatile" });
+      arg.events.onmessage({ temporary: true });
+    }
+    return Promise.resolve(
+      arg.action?.kind === "history" ? [] : { files: 1, bytes: 5, tokens: 2 },
+    );
+  });
+  const view = render(<Conversation id="localOnly" ready refresh={() => {}} />);
+  await screen.findByText(/estimation approximative/);
+  fireEvent.change(screen.getByLabelText("Message"), {
+    target: { value: "bonjour" },
+  });
+  fireEvent.click(screen.getByText("Envoyer"));
+  await screen.findByText(/Réponse temporaire/);
+  expect(screen.getByText("Réponse volatile")).toBeTruthy();
+  expect(JSON.stringify(localStorage)).not.toContain("Réponse volatile");
+  view.unmount();
+  render(<Conversation id="localOnly" ready refresh={() => {}} />);
+  await screen.findByText(/estimation approximative/);
+  expect(screen.queryByText("Réponse volatile")).toBeNull();
+});

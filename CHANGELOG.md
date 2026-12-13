@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 0.4.0-rc.3 — pré-release en préparation
+
+- Vérification initiale des comptes actifs puis cache horodaté, action explicite ou erreur de connexion ciblée. Quota officiel par fenêtre et actualisation de fin de tour.
+- Plan natif par défaut et Build confirmé par projet. Politique distincte dans Sécurité. Aucun élargissement automatique du bac à sable.
+- Fichiers et dossiers par référence sans plafond de pièces imposé par Roomify. Traitement annulable en flux, empreinte, aperçus à la demande et copie externe facultative. Les documents sensibles demandent un accord. Les réponses aux références conservées, aux dossiers et aux pièces sensibles restent temporaires.
+- Interface Ciel et Nuit, préférences Windows, navigation et recherche, indicateurs, panneaux, sons et 17 adaptations Uiverse MIT. Progression de mise en cache des deux paquets npm.
+- Schéma SQLite 5 préservé. Aucun manifeste de mise à jour de la candidate. La stable 0.3.0 reste le canal public.
+
 ## 0.4.0-rc.2 — pré-release publiée le 13 décembre 2026
 
 - Titres des dialogues corrigés, catalogue et effort Codex par fil, compte au premier envoi, garde d’écriture dans Sécurité.

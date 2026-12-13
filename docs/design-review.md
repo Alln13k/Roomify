@@ -1,80 +1,74 @@
-# Revue visuelle · 0.4.0-rc.2
+# Revue visuelle · 0.4.0-rc.3
 
-Chromium, données et commandes simulées uniquement. Ces captures ne prouvent ni le rendu Windows, ni les réponses d’un vrai compte. Base de comparaison construite depuis le tag rc.1. scripts/dialogs.mjs parcourt 960×600, 1024×640, 1280×800, 1600×900 et 1920×1080 en pixels logiques, chacun à 1, 1,25 et 1,5 de facteur de pixels. 30 états avant et 39 après, soit 450 + 585 JPEG. Les menus partagés sont capturés une fois par format. Contrôles de dimensions, largeur nulle des titres, hauteur, bords des libellés, erreurs JavaScript. scripts/visual.mjs couvre 200 éléments, textes longs, code très large et rectangles frères principaux. Les dialogues natifs système et toutes les permutations de données ne sont pas couverts.
+**Chromium Linux, commandes et données simulées.** Les captures ne prouvent ni le rendu Windows dans WebView2, ni une authentification, ni un taux de rafraîchissement matériel. La référence Cirrus a été décrite par écrit. Aucune ressource de cette application n’est utilisée. [Revue précédente](design-review-rc2.md).
 
-## Audit de départ et corrections
+## Galerie
 
-Gravité haute si une action ou une information essentielle est inaccessible, moyenne pour la lisibilité ou la navigation, basse pour la finition.
+La même page de réglages sert de repère entre les deux versions. Les captures avant proviennent de la campagne rc.2, les captures de l’interface animée rc.3 sont en 1 280 × 720 et les dialogues de la matrice en 1 280 × 800. Les différences de contenu viennent du jeu d’essai.
 
-| N°  | Zone rc.1          | Gravité | Observation et intervention                                                                                                  |
-| --- | ------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Modification       | Haute   | Titre 0 × 384, croix large de 496. Exclure les descendants de dialog des règles du rail et réserver une colonne automatique. |
-| 2   | Retrait            | Haute   | Le titre occupe 360 px en hauteur. Même grille de titre.                                                                     |
-| 3   | Nouveau fil        | Haute   | 480 px pour le titre seul. Bouton de fermeture compact.                                                                      |
-| 4   | Choix du projet    | Haute   | Liste repoussée sous le pli par le titre vertical. Largeur libérée.                                                          |
-| 5   | Aide               | Moyenne | Raccourcis précédés de 240 px de titre. En-tête commun.                                                                      |
-| 6   | Palette            | Haute   | Recherche au milieu du dialogue au lieu du haut. Titre horizontal.                                                           |
-| 7   | Renommer           | Moyenne | Titre haut de 192 px. Limitation à la grille commune.                                                                        |
-| 8   | Suppression de fil | Haute   | 552 px de titre au minimum de fenêtre. Le formulaire retrouve sa place.                                                      |
-| 9   | Formulaires        | Moyenne | Enregistrer étiré par le rail. Alignement à droite avec largeur minimale.                                                    |
-| 10  | Projet             | Haute   | Garde globale présentée comme locale. Déplacement dans Sécurité.                                                             |
-| 11  | Vide               | Moyenne | Aucune séquence de démarrage. Étapes masquables.                                                                             |
-| 12  | Vide               | Basse   | Silhouette polygonale du repli sans reflet courbe. Orbe CSS sphérique.                                                       |
-| 13  | Rail               | Moyenne | Absence de nombre de fils. Compteur non sécable.                                                                             |
-| 14  | Arbre              | Moyenne | Fils épinglés identifiables seulement par pictogramme. Sections distinctes.                                                  |
-| 15  | Arbre              | Moyenne | Épinglage obligeant à ouvrir le fil. Action au survol et focus.                                                              |
-| 16  | Compte actif       | Moyenne | Quota éloigné du compte. Valeur officielle en pied de rail.                                                                  |
-| 17  | Titre              | Basse   | Barre centrale vide malgré le projet ouvert. Fil d’Ariane et compte.                                                         |
-| 18  | Conversation       | Moyenne | Le modèle natif se confond avec le fond. Puce et liste flottante.                                                            |
-| 19  | Saisie             | Haute   | Compte accessible uniquement par modification du projet. Sélection directe.                                                  |
-| 20  | Mode               | Haute   | Lecture seule en texte statique. Sélecteur et confirmation locale.                                                           |
-| 21  | Contexte           | Moyenne | La taille ne distingue pas références et contenu. Résumé explicite.                                                          |
-| 22  | Saisie             | Moyenne | Hauteur fixe et raccourci caché. Croissance bornée et indication.                                                            |
-| 23  | Messages           | Moyenne | Le bloc utilisateur court prend presque toute la largeur. Bloc ajusté teinté.                                                |
-| 24  | Historique         | Moyenne | Dates répétées sans regroupement. Séparateurs locaux.                                                                        |
-| 25  | Auteur             | Moyenne | Réponse attribuée seulement à Codex. Nom du compte et pictogramme.                                                           |
-| 26  | Code               | Moyenne | Longues lignes uniquement horizontales. Retour optionnel.                                                                    |
-| 27  | Diff               | Basse   | Lignes distinguées uniquement par couleur et préfixe. Fond et bord d’état.                                                   |
-| 28  | Inspecteur         | Moyenne | Liste native des fichiers. Choix clavier avec recherche.                                                                     |
-| 29  | Comptes            | Moyenne | Filtres au style système. Composant commun avec sélection.                                                                   |
-| 30  | Connexion          | Moyenne | Méthode sous forme de liste brute. Même contrôle que les filtres.                                                            |
-| 31  | Catalogue          | Basse   | Carte unique sur une demi-grille. Pleine largeur si seule.                                                                   |
-| 32  | Paramètres         | Moyenne | Défilement sans index. Navigation latérale et recherche communes.                                                            |
-| 33  | Apparence          | Moyenne | Pas de prévisualisation. Trois miniatures et six accents.                                                                    |
-| 34  | Préférences        | Basse   | Cases et curseurs système non harmonisés. Pistes et interrupteurs personnalisés.                                             |
-| 35  | Notifications      | Moyenne | Résultat noyé en fin de section. Pile sur rangée réservée.                                                                   |
-| 36  | Lecture            | Moyenne | Pas de reprise d’une question dans le brouillon. Action clavier et souris.                                                   |
+| Zone         | Clair                                                          | Sombre                                                        |
+| ------------ | -------------------------------------------------------------- | ------------------------------------------------------------- |
+| Avant, rc.2  | ![Givre](screenshots/rc3/Givre.jpg)                            | ![Graphite](screenshots/rc3/Graphite.jpg)                     |
+| Après, rc.3  | ![Après, rc.3 en Ciel](screenshots/rc3/light-reglages.jpg)     | ![Après, rc.3 en Nuit](screenshots/rc3/dark-reglages.jpg)     |
+| Accueil      | ![Accueil en Ciel](screenshots/rc3/light-accueil.jpg)          | ![Accueil en Nuit](screenshots/rc3/dark-accueil.jpg)          |
+| Conversation | ![Conversation en Ciel](screenshots/rc3/light-discussion.jpg)  | ![Conversation en Nuit](screenshots/rc3/dark-discussion.jpg)  |
+| Comptes      | ![Comptes en Ciel](screenshots/rc3/light-profils.jpg)          | ![Comptes en Nuit](screenshots/rc3/dark-profils.jpg)          |
+| Sélecteur    | ![Sélecteur en Ciel](screenshots/rc3/light-choix-compte.jpg)   | ![Sélecteur en Nuit](screenshots/rc3/dark-choix-compte.jpg)   |
+| Approbation  | ![Approbation en Ciel](screenshots/rc3/light-autorisation.jpg) | ![Approbation en Nuit](screenshots/rc3/dark-autorisation.jpg) |
+| Inspecteur   | ![Inspecteur en Ciel](screenshots/rc3/light-diff.jpg)          | ![Inspecteur en Nuit](screenshots/rc3/dark-diff.jpg)          |
+| Aperçu       | ![Aperçu en Ciel](screenshots/rc3/light-apercu.jpg)            | ![Aperçu en Nuit](screenshots/rc3/dark-apercu.jpg)            |
+| À propos     | ![À propos en Ciel](screenshots/rc3/light-credits.jpg)         | ![À propos en Nuit](screenshots/rc3/dark-credits.jpg)         |
 
-## Itérations et mesures
+## Appréciation personnelle
 
-Les essais à 960 px avec 200 éléments ont révélé un débordement des actions de message de 9 px et un compteur sur trois lignes. Groupe non compressible et retour du titre à la ligne. Le toast fixe recouvrait les préférences, la grille réserve désormais une ligne. Les 15 configurations ont ensuite réussi le parcours de charge.
+Chaque groupe donne, dans l’ordre, les notes sur 10 de hiérarchie, alignement, espacement, cohérence et finition. Il s’agit d’un jugement de conception sur échantillons, indépendant des mesures automatisées.
 
-scripts/surfaces.mjs contrôle les paires de couleurs sémantiques de texte et de surface avec la luminance WCAG, minimum 5,64:1 sur 432 combinaisons. Ce contrôle ne certifie pas tous les pixels de verre, gradients ou couleurs de syntaxe. Un passage Chromium à 1280×800, DPR 1,5 a donné 29 images/s pour requestAnimationFrame, 95e centile 52 ms, canevas présent sur 84 des 130 observations. Cible 60 non démontrée. La mesure inclut le repli, ne mesure pas directement le GPU et n’est pas un benchmark natif. Contrôler fluidité et bruit du ventilateur sur la machine cible.
+| Écran ou famille                    | Ciel      | Nuit      | Point à surveiller                                |
+| ----------------------------------- | --------- | --------- | ------------------------------------------------- |
+| Accueil et guide                    | 9/9/9/9/8 | 9/9/9/9/8 | Découverte du rail compact                        |
+| Projets et conversations            | 9/8/8/9/8 | 9/8/8/9/8 | Titres de fils très longs                         |
+| Lecture, code et saisie             | 9/9/8/9/8 | 9/9/8/9/8 | Faible hauteur disponible avec les pièces jointes |
+| Fichiers, commandes et informations | 8/9/8/9/8 | 8/9/8/9/8 | Navigation horizontale dans les longs diffs       |
+| Pièces jointes et aperçus           | 9/8/8/9/8 | 9/8/8/9/8 | Aperçus indisponibles pour certaines images       |
+| Questions, approbations et Build    | 9/9/8/9/9 | 9/9/8/9/8 | Longues commandes à vérifier dans WebView2        |
+| Palette, menus et sélecteurs        | 9/9/8/9/8 | 9/9/8/9/8 | Focus et touches de navigation Windows            |
+| Comptes et détails du profil        | 9/8/8/9/8 | 9/8/8/9/8 | Dates et pluriels sur profil réel                 |
+| Catalogue, outil et connexion       | 9/8/8/9/8 | 9/8/8/9/8 | Chemins d’installation inhabituels                |
+| Préférences et sécurité             | 9/9/9/9/8 | 9/9/9/9/8 | Défilement entre les sections                     |
+| Mises à jour et notifications       | 8/9/8/9/8 | 8/9/8/9/8 | Progression réelle sur réseau lent                |
+| À propos et crédits                 | 9/9/9/9/8 | 9/9/9/9/8 | Défilement des 17 mentions                        |
 
-## Grille après corrections
+## Vérifications reproductibles
 
-Appréciation interne sur dix, dans l’ordre hiérarchie, alignement, espacement, cohérence et finition. Une ligne regroupe les variantes utilisant le même composant. La note de finition de la scène reste limitée par les performances observées.
+Après npm ci et npm run build, servir dist avec Vite preview sur 127.0.0.1, port 4173. Lancer les scripts ci-dessous avec Node et CHROMIUM défini sur le binaire local, CAPTURES vers un répertoire temporaire.
 
-| Écran ou variantes           | Hiérarchie | Alignement | Espacement | Cohérence | Finition |
-| ---------------------------- | ---------: | ---------: | ---------: | --------: | -------: |
-| Vide et projet               |          9 |          9 |          8 |         9 |        7 |
-| Conversation et pièces       |          8 |          9 |          8 |         9 |        8 |
-| Inspecteur, diff et sortie   |          8 |          8 |          8 |         9 |        8 |
-| Comptes et profils           |          8 |          9 |          8 |         9 |        8 |
-| Catalogue et assistant       |          8 |          8 |          8 |         9 |        8 |
-| Préférences et thèmes        |          9 |          9 |          8 |         9 |        8 |
-| Mises à jour et toasts       |          8 |          8 |          8 |         9 |        8 |
-| Palette et menus             |          8 |          9 |          8 |         9 |        8 |
-| Formulaires et confirmations |          9 |          9 |          8 |         9 |        8 |
-| Autorisations                |          9 |          8 |          8 |         9 |        8 |
+- scripts/dialogs.mjs contrôle les titres, libellés, bords, boutons et erreurs JS. 42 passages par configuration, 40 images distinctes car le même menu est rouvert. Au total 1 260 contrôles de vues et 1 200 JPEG.
+- scripts/visual.mjs examine les débordements et les intersections des zones principales avec listes vides, 200 éléments, noms, messages et lignes de code très longs. 180 PNG. Les deux séries utilisent Ciel et Nuit en mouvement réduit, 960 × 600, 1 024 × 640, 1 280 × 800, 1 600 × 900 et 1 920 × 1 080, aux facteurs de pixels 1, 1,25 et 1,5. Un facteur de pixels simulé ne reproduit pas tout le changement de DPI de Windows.
+- scripts/surfaces.mjs contrôle les couples texte et fond des tokens avec six accents et le choix système. Minimum 5,99 en Ciel et 6,78 en Nuit, seuil AA 4,5. Il ne couvre pas tous les pixels d’une superposition translucide. Ciel animé présent sur 130 images à 1 280 × 800 et facteur 1,5. Après échauffement, 54 images/s en moyenne et 17 ms au 95e centile. Le budget de contrôle est inférieur à 50 ms au 95e centile. L’objectif de 60 images/s n’est donc pas assuré. Vérifier la réactivité sur GPU Windows.
+- scripts/components.mjs monte les 17 composants séparément en mémoire avec Vite. Les 68 captures de 420 × 240 vérifient visibilité et dimensions dans les deux thèmes, animations actives puis réduites. Les six chargements continus démarrent effectivement, aucune animation en réduction. Controls.test.tsx vérifie séparément les comportements. Les données de démonstration sont confinées aux tests.
 
-## Galerie Chromium · 960 × 600
+## Cadence des composants
 
-| État       | rc.1                                           | rc.2                                           |
-| ---------- | ---------------------------------------------- | ---------------------------------------------- |
-| modifier   | ![Avant](screenshots/rc2/modifier-avant.jpg)   | ![Après](screenshots/rc2/modifier-apres.jpg)   |
-| palette    | ![Avant](screenshots/rc2/palette-avant.jpg)    | ![Après](screenshots/rc2/palette-apres.jpg)    |
-| vide       | ![Avant](screenshots/rc2/vide-avant.jpg)       | ![Après](screenshots/rc2/vide-apres.jpg)       |
-| fil        | ![Avant](screenshots/rc2/fil-avant.jpg)        | ![Après](screenshots/rc2/fil-apres.jpg)        |
-| comptes    | ![Avant](screenshots/rc2/comptes-avant.jpg)    | ![Après](screenshots/rc2/comptes-apres.jpg)    |
-| parametres | ![Avant](screenshots/rc2/parametres-avant.jpg) | ![Après](screenshots/rc2/parametres-apres.jpg) |
+Chaque cellule donne les images par seconde et la durée au 95e centile en millisecondes, sur 24 intervalles requestAnimationFrame par composant actif. Cette sonde courte mesure la cadence observable, sans isoler le coût CPU ou GPU du composant. Les contrôles à interaction sont mesurés au repos, sans maintenir un survol.
+
+| Composant  | Ciel, i/s et ms | Nuit, i/s et ms | Animations CSS au repos en Ciel |
+| ---------- | --------------- | --------------- | ------------------------------- |
+| AI         | 60 / 17         | 60 / 17         | 8                               |
+| Bell       | 60 / 17         | 60 / 17         | 0                               |
+| CardMenu   | 60 / 17         | 60 / 17         | 0                               |
+| Cubes      | 60 / 17         | 60 / 17         | 4                               |
+| Generating | 60 / 17         | 60 / 17         | 10                              |
+| Glass      | 60 / 17         | 51 / 33         | 0                               |
+| Glow       | 60 / 17         | 60 / 17         | 0                               |
+| Liquid     | 60 / 17         | 60 / 17         | 5                               |
+| MessageBox | 60 / 17         | 60 / 17         | 0                               |
+| Peg        | 60 / 17         | 60 / 17         | 3                               |
+| Pyramid    | 60 / 17         | 58 / 17         | 1                               |
+| Round      | 60 / 17         | 60 / 17         | 0                               |
+| Square     | 60 / 17         | 60 / 17         | 0                               |
+| Star       | 60 / 17         | 60 / 17         | 0                               |
+| Tabs       | 60 / 17         | 58 / 17         | 1                               |
+| Toggle     | 60 / 17         | 60 / 17         | 0                               |
+| Vertical   | 60 / 17         | 60 / 17         | 0                               |
+
+Les premiers essais ont révélé des largeurs de boutons excessives, un débordement des notifications et six indicateurs figés par des règles CSS imbriquées. Les icônes ont été séparées des boutons avec texte, les alertes bornées à leur surface et les animations nommées à la racine des feuilles isolées. Les contrôles vérifient désormais la présence des animations. Le travail de validation restant est décrit dans le [protocole Windows](test-0.4.0-rc.3.md).

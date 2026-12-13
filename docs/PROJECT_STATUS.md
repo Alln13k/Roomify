@@ -1,3 +1,13 @@
+# Jalon 5 · 0.4.0-rc.3 prête pour le contrôle Windows final
+
+La branche feat/rc3 part de 8abce29 et laisse feat/jalon-6-reprise séparée. Développé en deux phases, cache des comptes, Plan et Build, quotas officiels, pièces par référence en flux, puis Ciel et Nuit et 17 composants MIT. Les réponses aux dossiers, références persistantes ou documents sensibles restent visibles temporairement et sont remplacées par une mention dans SQLite.
+
+Contrôles locaux réussis, 62 tests Rust Linux, 58 frontend, Clippy, TypeScript, ESLint, version et compilation web. Une première matrice Chromium simulée a réussi, avec une seconde passe après les finitions sur les profils. Consulter la [revue](design-review.md), le [contrat fournisseur](providers.md) et les [essais Windows](test-0.4.0-rc.3.md). Aucun test réel de cette version par Allan. Aucune conclusion sur le matériel, le son, les comptes réels ou les interactions natives.
+
+Attendre la CI Windows du dernier commit sur feat/rc3. Si elle réussit, intégrer en avance rapide et déclencher preview-release.yml depuis main. Vérifier la pré-release, les empreintes, la signature publique, l’absence de manifeste de candidate et le canal stable 0.3.0. Consigner les liens après publication. Aucune nouvelle stable autorisée.
+
+## Historique de préparation de la rc.3
+
 ## Phase 2 · vérifications de la rc.3
 
 CI [49159038647](https://github.com/Alln13k/Roomify/actions/runs/49159038647) verte pour 4511dcd. Depuis, contrôle supplémentaire des références vivantes et des confirmations avant envoi, limite du modèle signalée quand le serveur l’indique, détails des comptes, textes i18next et mesures des 17 composants. Localement, 62 tests Rust Linux, 57 frontend et première matrice Chromium simulée réussis. Une seconde passe tourne après les finitions sur les profils. Mesure du ciel animé à 54 i/s, p95 de 17 ms sur Chromium, sans mesure du GPU Windows.

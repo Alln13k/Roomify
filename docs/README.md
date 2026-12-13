@@ -11,3 +11,5 @@ Pour reprendre le projet, lire dans cet ordre :
 [Guide de test Windows à deux comptes](test-0.2.0.md) · [Critères de validation](jalons.md) · [Journal des changements](../CHANGELOG.md)
 
 [Rapport de nuit et état des branches](OVERNIGHT_REPORT.md) · [Test 0.4.0-rc.1](test-0.4.0.md) · [Système visuel](design-system.md)
+
+[Brief rc.3](design-brief.md) · [Revue visuelle](design-review.md) · [Crédits MIT](third-party-ui.md) · [Test 0.4.0-rc.3](test-0.4.0-rc.3.md)
