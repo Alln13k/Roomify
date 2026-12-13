@@ -1,3 +1,4 @@
+import { Tools, ToolMonitor } from "./Tools";
 import { Crystal } from "./Art";
 import { useEffect, useState, type ReactNode } from "react";
 import { isTauri } from "@tauri-apps/api/core";
@@ -169,6 +170,7 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
           <ArrowUpRight />
         </Button>,
       )}
+      {section("Outils · Codex", <Tools />)}
       {section("Projets et contexte", <ContextSettings />)}
       {section("Sécurité et autorisations", <Protection />)}
     </>
@@ -401,6 +403,7 @@ export function App() {
         )}
         <Updates settings={(settings || about) && "mises à jour".includes(q)} />
       </main>
+      <ToolMonitor />
       <footer className="row">
         <ShieldCheck />
         <Clip text={(active?.displayName ?? "Comptes") + " · " + status} />

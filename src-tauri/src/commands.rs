@@ -36,7 +36,7 @@ impl AppState {
             restore: tokio::sync::OnceCell::new(),
         })
     }
-    async fn restore_tools(&self) {
+    pub(crate) async fn restore_tools(&self) {
         self.restore
             .get_or_init(|| async {
                 let saved: Vec<String> = match self.db.lock() {
@@ -173,6 +173,7 @@ pub async fn approve_provider_tool(
     if !providers::valid_id(&provider_id) || uuid::Uuid::parse_str(&candidate_id).is_err() {
         return Err("Sélection invalide.".into());
     }
+    let _exclusive = begin_authentication(&state, "update").map_err(|_| "Opération en cours.")?;
     let path = {
         let mut candidates = state
             .candidates
@@ -261,7 +262,10 @@ pub(crate) fn begin_authentication<'a>(
         .authenticating
         .lock()
         .map_err(|_| error("busy", "Opération indisponible."))?;
-    if !set.insert(account.to_owned()) {
+    if set.contains("update")
+        || (account == "update" && !set.is_empty())
+        || !set.insert(account.to_owned())
+    {
         return Err(error(
             "busy",
             "Une opération est déjà en cours pour ce compte.",

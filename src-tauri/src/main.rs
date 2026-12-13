@@ -24,6 +24,8 @@ mod conversation;
 #[cfg(windows)]
 pub mod secrets;
 #[cfg(windows)]
+mod tool_update;
+#[cfg(windows)]
 mod update_diagnostics;
 #[cfg(any(windows, test))]
 pub mod update_manifest;
@@ -31,6 +33,7 @@ pub mod update_manifest;
 #[cfg(windows)]
 fn main() -> anyhow::Result<()> {
     use tauri::Manager;
+    let _ = rustls::crypto::ring::default_provider().install_default();
     tracing_subscriber::fmt().without_time().init();
     tauri::Builder::default()
         .plugin(
@@ -54,6 +57,7 @@ fn main() -> anyhow::Result<()> {
         })
         .invoke_handler(tauri::generate_handler![
             update_diagnostics::diagnose_update_server,
+            tool_update::tool_update,
             commands::installation_help,
             attachments::attachment,
             commands::list_providers,

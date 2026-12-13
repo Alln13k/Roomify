@@ -257,7 +257,7 @@ fn analyze(output: process::ProcessOutput) -> Result<Detection, ProviderError> {
         None => "Sortie illisible. Format attendu : codex-cli X.Y.Z (version stable).",
         Some(v) if v < MINIMUM => "Version trop ancienne. Minimum 0.57.0 pour account/read avec refreshToken et le trousseau isolé.",
         Some(v) => {
-            let warning = if matches!(v, [0, 173, 0] | [0, 177, 3]) {
+            let warning = if matches!(v, [0, 173, 0] | [0, 177, 3] | [0,177,4]) {
                 "Connexion Windows à valider"
             } else {
                 "Attention : version non testée par Roomify"

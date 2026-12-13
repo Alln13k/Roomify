@@ -4,6 +4,7 @@ pub mod codex_rpc;
 pub mod custom;
 pub mod session;
 pub mod tooling;
+pub mod updates;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use thiserror::Error;

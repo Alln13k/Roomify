@@ -1,3 +1,7 @@
+# Jalon 5 · phase 2 · branche feat/rc2
+
+Maintenance Codex développée, automatisation limitée à npm global standard avec vérification SHA-256. Procédure manuelle pour standalone. 56 tests Rust Linux, 33 frontend, essais simulés de la politique et du refus de compatibilité. Aucun essai de remplacement réel. Les 450 captures après correction des titres passent le contrôle Chromium. À suivre : phase visuelle, CI et publication conditionnelle. Aucune validation utilisateur ni publication rc.2.
+
 # Jalon 5 · feat/rc2 · phase 1
 
 Développement en cours, aucune publication ni validation utilisateur. Dialogues, catalogue et effort, compte du premier tour, écriture locale avec garde globale, références et pièces jointes. 32 tests frontend et 54 Rust Linux réussis avant dernières finitions. 450 captures Chromium de référence simulées, contrôle après modification en cours. Voir providers.md. À suivre : mises à jour des outils, design, CI Windows puis publication conditionnelle. La stable reste 0.3.0 et la dernière candidate publiée 0.4.0-rc.1. Le jalon 6 reste isolé.

@@ -2883,6 +2883,7 @@ dependencies = [
  "reqwest",
  "rfd",
  "rusqlite",
+ "rustls",
  "semver",
  "serde",
  "serde_json",
