@@ -1,6 +1,10 @@
+# Point de reprise · 13 décembre 2026
+
+Le code de main correspond à la candidate du jalon 5. Jalon 6 partiel, sauvegardé uniquement sur [feat/jalon-6-reprise](https://github.com/Alln13k/Roomify/tree/feat/jalon-6-reprise). Ne pas intégrer ni publier cette branche. [Rapport complet](OVERNIGHT_REPORT.md) et [blocage détaillé](providers.md). La reprise Codex et la migration 006 restent sur la branche, CI Windows réussie sur 3498552. Aucun adaptateur Claude actif. Clarifier le cadre commercial et établir un environnement de test WSL2 confiné avant d’exécuter des commandes Claude dans Roomify. Aucun basculement automatique. Ni jalon 7 ni jalon 8 commencé.
+
 # Jalon 5 · pré-release 0.4.0-rc.1 publiée
 
-Stable 0.3.0, dernière candidate 0.4.0-rc.1 sur ee94954. [Rapport, liens de CI, signature et essais](OVERNIGHT_REPORT.md). 52 tests Rust Linux, 44 Windows, 30 frontend et matrice Chromium simulée réussis. Aucune validation complète confirmée pour 0.3.0, 0.3.1-rc.1 ou 0.4.0-rc.1. Suite autorisée sur branche séparée pour le jalon 6. Vérifier les conditions et l’isolation avant intégration. Aucune publication stable autorisée.
+Stable 0.3.0, dernière candidate 0.4.0-rc.1 sur ee94954. [Rapport, liens de CI, signature et essais](OVERNIGHT_REPORT.md). 52 tests Rust Linux, 44 Windows, 30 frontend et matrice Chromium simulée réussis. Aucune validation complète confirmée pour 0.3.0, 0.3.1-rc.1 ou 0.4.0-rc.1. Aucune publication stable autorisée.
 
 ## Archives
 

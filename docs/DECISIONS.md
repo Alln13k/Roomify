@@ -19,3 +19,7 @@ Conversations Codex à partir de 0.173.0 avec protections contrôlées avant env
 - Le mode d’écriture est global comme dans 0.3.1. La fiche du projet le précise pour éviter de suggérer une portée plus limitée.
 - Pas de migration supplémentaire. Afficher la date déjà stockée par SQLite. Préférences visuelles et audio locales sans contenu de conversation. Repli visuel en cas de réduction de mouvement ou de GPU lent.
 - Transitions par transformation et opacité. Le flou du verre reste statique pour éviter un recalcul animé du filtre. Voir [système visuel](design-system.md).
+
+## Jalon 6 · décisions sur branche
+
+Reprise manuelle exclusivement, avec un nouveau message et un nouveau fil fournisseur. La synthèse extractive locale évite de transmettre le contenu pour produire un résumé avant consentement. Aucun transfert d’identifiant de fil ni de jeton. L’accord porte sur les textes transmis, le destinataire, le dossier et le mode. Aucune relance d’une commande interrompue. Le bandeau à zéro est informatif. L’automatisation pour contourner un plafond n’est pas proposée. Ne pas lancer Claude sous Windows sans confinement ni accepter de conditions commerciales au nom du propriétaire. Voir [étude](providers.md).
