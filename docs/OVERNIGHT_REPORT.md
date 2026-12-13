@@ -39,6 +39,21 @@ SHA-256 de l’installateur `75128c36eabc884f9ee8202d4fc2e96332bae4524731806a0eb
 9. Garder une CLI indépendante ouverte. Fermer Roomify pendant un échange et vérifier dans le gestionnaire des tâches que seuls ses propres processus disparaissent. Rouvrir et vérifier les données.
 10. Vérifier la recherche de mises à jour depuis une installation stable distincte. Aucune candidate ne doit être proposée. Signaler les anomalies sans identifiant ni donnée privée.
 
+## Jalon 6 · 0.5.0 partiel et non publié
+
+[Branche de travail](https://github.com/Alln13k/Roomify/tree/feat/jalon-6-reprise), [e84dec1](https://github.com/Alln13k/Roomify/commit/e84dec1) et [3498552](https://github.com/Alln13k/Roomify/commit/3498552). Aucune de ces modifications applicatives n’est incluse dans main ou 0.4.0-rc.1.
+
+- Développé sur branche, reprise Codex volontaire, synthèse par extraits, aperçu de la demande, instructions, noms issus des diffs et contenu des pièces. Nouvelle vérification côté Rust avant création du fil. Historique Roomify conservé, aucun transfert du fil privé. Migration transactionnelle 006. Une ancienne base ne contient pas les noms antérieurs. Fenêtres à zéro et erreurs structurées Codex. Pas de rotation automatique, de relance implicite ni de bascule pour contourner une restriction.
+- Tests locaux, npm run lint, npm test (32 réussis), npm run build, cargo fmt, cargo clippy et cargo test --locked (54 réussis). L’import du store nécessitait isTauri dans les doublures. Un test Rust a identifié la perte du traitement de l’erreur 401. Correction sans retrait d’assertion.
+- Les [conditions et limites officielles](providers.md) expliquent le blocage. Claude Code 2.1.346 a reconnu deux dossiers de configuration Linux vierges, sans compte. Sous Windows natif, le mode plan ne garantit pas la lecture seule et le bac à sable des commandes requiert WSL2. L’exécution de Claude Code dans un produit est soumise aux conditions commerciales sauf accord contraire. Aucun accord pris au nom du propriétaire. Adaptateur Claude inactif, aucune validation de deux connexions réelles. Ne pas lancer un binaire issu de cette branche sur la base de production.
+- Avant reprise, vérifier le cadre applicable avec Anthropic et choisir un environnement WSL2 de test si la prise en charge des commandes est maintenue. Prouver le confinement du dossier et du réseau, l’isolement des profils et l’arrêt des processus avant d’intégrer le flux et les approbations. Aucun nouvel installateur tant que le jalon est incomplet.
+
+[Première CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49043998216) et [CI Windows sur 3498552](https://github.com/Alln13k/Roomify/actions/runs/49044199492) réussies. Sur le dernier commit applicatif, 46 tests Rust Windows et 32 frontend réussis. Sonde du paquet officiel @anthropic-ai/claude-code-win32-x64 2.1.346 réussie, deux dossiers de configuration vierges, version attendue, état déconnecté et répertoire attendu pour chacun. Aucun compte réel ni génération. Compilation de test Windows uniquement, aucun installateur du jalon 6.
+
+## Jalons 7 et 8 · non commencés
+
+Leur développement attend la pré-release complète du jalon 6. Aucun fournisseur de remplacement ni nouvel installateur. Le [repérage documentaire](providers.md) indique la transition des offres individuelles Gemini CLI, la redirection de Cursor CLI vers Grok Build et les incertitudes d’isolation sous Windows. Les thèmes, la traduction complète et les mesures de performances natives restent à faire.
+
 ## Avant diffusion externe
 
 Générer et sauvegarder personnellement une nouvelle paire de signature, avec un plan de transition pour les clients existants. Tester sur une installation stable isolée la future mise à niveau signée et la conservation des données. Revoir les conditions de chaque fournisseur avant diffusion.
