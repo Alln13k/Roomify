@@ -117,8 +117,8 @@ impl Default for Limits {
 impl Limits {
     pub fn validate(&self) -> Result<()> {
         ensure!(
-            (1..=512).contains(&self.files)
-                && (1024..=2097152).contains(&self.bytes)
+            (1..=4096).contains(&self.files)
+                && (1024..=33554432).contains(&self.bytes)
                 && self.confirm_tokens > 0
                 && self.confirm_tokens <= 524288,
             Kind::Size
@@ -126,6 +126,17 @@ impl Limits {
         Ok(())
     }
 }
+pub fn references(files: &[(String, String)]) -> Vec<&str> {
+    files.iter().map(|(n, _)| n.as_str()).collect()
+}
+pub fn technical() -> Limits {
+    Limits {
+        files: 4096,
+        bytes: 32 * 1024 * 1024,
+        confirm_tokens: 1,
+    }
+}
+#[cfg(test)]
 pub fn limits(db: &Connection) -> Result<Limits> {
     use rusqlite::OptionalExtension;
     let v: Option<String> = db
@@ -240,10 +251,6 @@ fn expand(
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Action {
     List,
-    Limits,
-    SaveLimits {
-        limits: Limits,
-    },
     Preview {
         id: String,
     },
@@ -328,18 +335,14 @@ pub fn apply(
     }
     match action {
         List => {}
-        Limits => return Ok(serde_json::to_value(limits(db)?)?),
-        SaveLimits { limits: v } => {
-            v.validate()?;
-            db.execute("INSERT INTO settings(name,value) VALUES('context_limits',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",[serde_json::to_string(&v)?])?;
-            return Ok(serde_json::to_value(v)?);
-        }
         Preview { id } => {
             let (folder,refs):(String,String)=db.query_row("SELECT folder,context FROM conversations JOIN projects ON project=projects.id WHERE conversations.id=?",[id],|r|Ok((r.get(0)?,r.get(1)?)))?;
             let root = checked(Path::new(&folder), app)?;
-            let l = limits(db)?;
+            let l = technical();
             let files = context_with(&root, &serde_json::from_str::<Vec<String>>(&refs)?, &l)?;
-            return Ok(summary(&files, &l));
+            let names = references(&files);
+            let bytes = json!(names).to_string().len();
+            return Ok(json!({"files":names.len(),"bytes":bytes,"tokens":bytes.div_ceil(4)}));
         }
         Create => {
             let Some(dir) = selection else {
@@ -450,11 +453,11 @@ pub fn apply(
                     &root.join(relative),
                     &mut names,
                     0,
-                    limits(db)?.files,
+                    technical().files,
                 )?;
                 names.sort();
                 names.dedup();
-                context_with(&root, &names, &limits(db)?)?;
+                context_with(&root, &names, &technical())?;
             }
             db.execute(
                 "UPDATE conversations SET context=? WHERE id=?",
@@ -583,12 +586,14 @@ mod tests {
     }
 }
 
+#[cfg(test)]
 pub fn summary(files: &[(String, String)], l: &Limits) -> Value {
     use sha2::{Digest, Sha256};
     let bytes: usize = files.iter().map(|(_, b)| b.len()).sum();
     let digest = format!("{:x}", Sha256::digest(json!(files).to_string()));
     json!({"files":files.len(),"bytes":bytes,"tokens":bytes.div_ceil(4),"threshold":l.confirm_tokens,"digest":digest})
 }
+#[cfg(test)]
 pub fn authorize(files: &[(String, String)], l: &Limits, consent: Option<&str>) -> Result<()> {
     l.validate()?;
     let v = summary(files, l);
@@ -734,4 +739,16 @@ fn retired_volume_preferences() -> Result<()> {
     assert!(authorize(&files, &l, None).is_err());
     authorize(&files, &l, summary(&files, &l)["digest"].as_str())?;
     Ok(())
+}
+#[test]
+fn no_configurable_limit_or_body_in_references() {
+    assert!(serde_json::from_str::<Action>(
+        r#"{"kind":"saveLimits","limits":{"files":10,"bytes":4096,"confirmTokens":1}}"#
+    )
+    .is_err());
+    assert_eq!(
+        references(&[("src/main.rs".into(), "not embedded".into())]),
+        ["src/main.rs"]
+    );
+    assert!(technical().validate().is_ok());
 }

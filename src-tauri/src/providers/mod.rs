@@ -101,9 +101,18 @@ pub enum ProviderError {
 
 #[derive(Debug, Serialize)]
 pub struct Verification {
+    #[serde(flatten)]
+    pub features: Features,
     pub state: ConnectionState,
     pub models: Vec<String>,
     pub windows: Vec<QuotaWindow>,
+}
+#[derive(Default, Debug, Serialize)]
+pub struct Features {
+    pub efforts: std::collections::BTreeMap<String, Vec<String>>,
+    pub defaults: std::collections::BTreeMap<String, String>,
+    pub images: Vec<String>,
+    pub automatic: Option<String>,
 }
 #[derive(Debug, Serialize)]
 pub struct QuotaWindow {

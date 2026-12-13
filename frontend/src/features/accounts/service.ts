@@ -53,10 +53,10 @@ export const accountService = {
     invoke<void>("cancel_authentication", { accountId }),
   check: async (accountId: string) => {
     useMetadata.setState({ [accountId]: { models: [], windows: [] } });
-    const { state, models, windows } = await invoke<
+    const { state, ...metadata } = await invoke<
       Metadata & { state: AccountStatus }
     >("check_account_status", { accountId });
-    useMetadata.setState({ [accountId]: { models, windows } });
+    useMetadata.setState({ [accountId]: metadata });
     return state;
   },
   remove: (accountId: string, eraseHome: boolean) =>

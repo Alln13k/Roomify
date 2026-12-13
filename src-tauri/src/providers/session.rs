@@ -16,6 +16,8 @@ pub struct Request {
     pub thread: Option<String>,
     pub write: bool,
     pub model: Option<String>,
+    pub effort: Option<String>,
+    pub images: Vec<String>,
 }
 pub enum Control {
     Stop,
@@ -149,7 +151,21 @@ pub async fn exchange(
                         return Err("Codex n’a pas confirmé le modèle sélectionné. Envoi annulé.");
                     }
                     emit(json!({"model":result["model"].as_str().ok_or(INVALID)?}))?;
-                    send(&mut w,json!({"id":3,"method":"turn/start","params":{"threadId":thread,"input":[{"type":"text","text":req.input}],"approvalPolicy":"untrusted","approvalsReviewer":"user"}})).await?;
+                    let mut input = vec![json!({"type":"text","text":req.input})];
+                    input.extend(
+                        req.images
+                            .iter()
+                            .map(|url| json!({"type":"image","url":url})),
+                    );
+                    let mut params = json!({"threadId":thread,"input":input,"approvalPolicy":"untrusted","approvalsReviewer":"user"});
+                    if let Some(e) = &req.effort {
+                        params["effort"] = json!(e)
+                    }
+                    send(
+                        &mut w,
+                        json!({"id":3,"method":"turn/start","params":params}),
+                    )
+                    .await?;
                 }
                 3 => {
                     turn = result["turn"]["id"].as_str().ok_or(INVALID)?.into();
@@ -262,6 +278,8 @@ mod tests {
             thread: None,
             write: false,
             model: None,
+            effort: None,
+            images: vec![],
         }
     }
     async fn handshake(io: tokio::io::DuplexStream) -> BufReader<tokio::io::DuplexStream> {

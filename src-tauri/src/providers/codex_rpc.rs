@@ -101,18 +101,71 @@ fn page(result: &Value, models: &mut Vec<String>) -> Result<Option<String>, Prov
         .filter(|s| !s.is_empty())
         .map(str::to_owned))
 }
+fn describe(data: &Value, models: &[String], f: &mut super::Features) {
+    for item in data.as_array().into_iter().flatten() {
+        let Some(name) = item["model"].as_str() else {
+            continue;
+        };
+        if item["hidden"] == true || !models.iter().any(|m| m == name) {
+            continue;
+        }
+        if item["isDefault"] == true {
+            f.automatic = Some(name.into());
+        }
+        if item["inputModalities"]
+            .as_array()
+            .is_some_and(|a| a.iter().any(|v| v == "image"))
+        {
+            f.images.push(name.into());
+        }
+        let levels: Vec<String> = item["supportedReasoningEfforts"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v["reasoningEffort"].as_str())
+            .filter(|s| {
+                s.len() <= 32
+                    && !s.is_empty()
+                    && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            })
+            .map(String::from)
+            .collect();
+        if let Some(d) = item["defaultReasoningEffort"]
+            .as_str()
+            .filter(|d| levels.iter().any(|l| l == d))
+        {
+            f.defaults.insert(name.into(), d.into());
+        }
+        f.efforts.insert(name.into(), levels);
+    }
+}
+#[test]
+fn official_capabilities_only() {
+    let mut f = super::Features::default();
+    describe(
+        &json!([{"model":"a","isDefault":true,"inputModalities":["image"],"defaultReasoningEffort":"high","supportedReasoningEfforts":[{"reasoningEffort":"high"},{"reasoningEffort":"?"}]},{"model":"b","hidden":true}]),
+        &["a".into()],
+        &mut f,
+    );
+    assert_eq!(f.images, ["a"]);
+    assert_eq!(f.efforts["a"], ["high"]);
+    assert_eq!(f.defaults["a"], "high");
+    assert!(!f.efforts.contains_key("b"));
+}
 async fn catalog(
     stdin: &mut tokio::process::ChildStdin,
     stdout: &mut BufReader<tokio::process::ChildStdout>,
-) -> Result<Vec<String>, ProviderError> {
+) -> Result<(Vec<String>, super::Features), ProviderError> {
+    let mut f = super::Features::default();
     let mut models = Vec::new();
     let mut cursor = None;
     for id in 4..68u64 {
         send(stdin,&json!({"id":id,"method":"model/list","params":{"limit":10,"cursor":cursor,"includeHidden":false}})).await?;
         let reply = response(stdout, id).await?;
         cursor = page(&reply["result"], &mut models)?;
+        describe(&reply["result"]["data"], &models, &mut f);
         if cursor.is_none() {
-            return Ok(models);
+            return Ok((models, f));
         }
     }
     Err(ProviderError::OperationFailed)
@@ -172,7 +225,7 @@ pub async fn account_status(
             if let Ok(result) = response(&mut stdout, 3).await {
                 if online_verified(&result) {
                     let windows = windows(&result["result"]["rateLimits"]);
-                    let models = tokio::time::timeout(
+                    let (models, features) = tokio::time::timeout(
                         Duration::from_secs(5),
                         catalog(&mut stdin, &mut stdout),
                     )
@@ -183,6 +236,7 @@ pub async fn account_status(
                     return Ok(Verification {
                         state: ConnectionState::Connected,
                         models,
+                        features,
                         windows,
                     });
                 }
@@ -191,6 +245,7 @@ pub async fn account_status(
         Ok(Verification {
             state: local,
             models: vec![],
+            features: Default::default(),
             windows: vec![],
         })
     };

@@ -16,6 +16,8 @@ sha2 = "0.10"
 tokio = { version = "1", features = ["process", "rt", "time", "io-util", "sync", "macros"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 dunce = "1"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png","jpeg","webp","gif"] }
 
 [target.'cfg(windows)'.dependencies]
 reqwest = { version = "0.13", default-features = false, features = ["json"] }

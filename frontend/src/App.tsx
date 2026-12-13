@@ -222,7 +222,7 @@ export function App() {
           : "Équilibrée"
       : level;
   const audio = mix(),
-    write = useMode((s) => s.write);
+    write = useMode((s) => s.activeWrite);
   useEffect(() => {
     void refresh();
     window.addEventListener("pointerdown", unlock);

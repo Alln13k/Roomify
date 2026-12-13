@@ -1,6 +1,9 @@
 import { create } from "zustand";
 export type Metadata = {
   models: string[];
+  efforts?: Record<string, string[]>;
+  images?: string[];
+  automatic?: string;
   windows: {
     primary: boolean;
     remaining: number;

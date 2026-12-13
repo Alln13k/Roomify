@@ -1,3 +1,7 @@
+import { Choice } from "./Choice";
+import { RefreshCw, FilePlus } from "lucide-react";
+import { useAttachments } from "./Attachments";
+import { recheck, useAccounts } from "./features/accounts/store";
 import { Inspector } from "./Inspector";
 import { Crystal } from "./Art";
 import { sound } from "./sound";
@@ -18,7 +22,8 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 export const useMode = create(() => ({
-  write: localStorage.getItem("roomify.write") === "yes",
+  write: localStorage.getItem("roomify.writeGate") === "yes",
+  activeWrite: false,
   id: "",
   model: "",
 }));
@@ -198,51 +203,13 @@ export function ApprovalDetail({ frame }: { frame: Frame }) {
     </>
   );
 }
-type ContextLimits = { files: number; bytes: number; confirmTokens: number };
 export function ContextSettings() {
-  const [limits, set] = useState<ContextLimits>();
-  const [error, fail] = useState("");
-  useEffect(() => {
-    void invoke<ContextLimits>("workspace", { action: { kind: "limits" } })
-      .then(set)
-      .catch(() => fail("Paramètres de contexte indisponibles."));
-  }, []);
   return (
-    <form
-      className="stack"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void invoke("workspace", { action: { kind: "saveLimits", limits } })
-          .then(() => {
-            sound("succès");
-            fail("Seuil enregistré.");
-          })
-          .catch((e) => fail(failure(e).message));
-      }}
-    >
-      <small>
-        Contexte joint · estimation approximative à quatre octets par jeton.
-      </small>
-      {limits && (
-        <>
-          <label>
-            Confirmer au-delà de cette estimation de jetons
-            <input
-              required
-              type="number"
-              min={1}
-              max={524288}
-              value={limits.confirmTokens}
-              onChange={(e) =>
-                set({ ...limits, confirmTokens: Number(e.target.value) })
-              }
-            />
-          </label>
-          <Button type="submit">Enregistrer le seuil</Button>
-        </>
-      )}
-      {error && <p>{error}</p>}
-    </form>
+    <small>
+      Fichiers du projet par référence. Pièces jointes temporaires transmises
+      intégralement au prochain envoi. Estimation approximative hors images et
+      historique.
+    </small>
   );
 }
 export function Protection() {
@@ -255,7 +222,7 @@ export function Protection() {
           checked={write}
           onChange={(e) => {
             localStorage.setItem(
-              "roomify.write",
+              "roomify.writeGate",
               e.target.checked ? "yes" : "no",
             );
             useMode.setState({ write: e.target.checked });
@@ -274,6 +241,7 @@ export function Protection() {
 export function Conversation({
   id,
   account,
+  accountPicker,
   accountId,
   model,
   contextKey,
@@ -285,6 +253,7 @@ export function Conversation({
 }: {
   id: string;
   account?: string;
+  accountPicker?: (locked: boolean) => ReactNode;
   accountId?: string;
   model?: string;
   ready: boolean;
@@ -295,14 +264,22 @@ export function Conversation({
   context?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const models = useMetadata((s) =>
-    accountId ? s[accountId]?.models : undefined,
-  );
+  const meta = useMetadata((s) => s[accountId ?? ""]);
+  const models = meta?.models;
+  const checking = useAccounts((s) => s.checking[accountId ?? ""]);
   const preference = "roomify.model." + accountId + "." + id;
-  const [choice, choose] = useState(
-    () => localStorage.getItem(preference) ?? "",
-  );
-  const unavailable = !!choice && !models?.includes(choice);
+  const [choices, choose] = useState<Record<string, string>>({});
+  const choice = choices[preference] ?? localStorage.getItem(preference) ?? "";
+  const key = preference + ".effort." + choice;
+  const levels = choice ? meta?.efforts?.[choice] : undefined;
+  const effort = choices[key] ?? localStorage.getItem(key) ?? "";
+  function save(k: string, v: string) {
+    localStorage.setItem(k, v);
+    choose((old) => ({ ...old, [k]: v }));
+  }
+  const unavailable =
+    !!choice &&
+    (!models?.includes(choice) || (!!effort && !levels?.includes(effort)));
   const [history, set] = useState<Message[]>([]);
   const [text, edit] = useState("");
   const [pending, start] = useState("");
@@ -318,12 +295,12 @@ export function Conversation({
     digest: string;
   }>();
   const [revision, reload] = useState(0);
-  const [confirmed, confirm] = useState(false);
+  const files = useAttachments(id, !!pending, fail);
   const live = useRef(false);
   useEffect(() => {
     if (!ready) return;
     let active = true;
-    confirm(false);
+
     setPreview(undefined);
     void invoke<{
       files: number;
@@ -342,7 +319,10 @@ export function Conversation({
       active = false;
     };
   }, [id, ready, contextKey, revision]);
-  const write = useMode((s) => s.write);
+  const gate = useMode((s) => s.write);
+  const [enabled, enable] = useState(false),
+    [confirmWrite, promptWrite] = useState(false);
+  const write = enabled && gate;
   const [panel, toggle] = useState(
     () => innerWidth >= 1200 && localStorage.getItem("roomify.open") === "yes",
   );
@@ -352,8 +332,15 @@ export function Conversation({
   const current =
     frame.model || model || "modèle inconnu avant le prochain échange";
   useEffect(() => {
-    useMode.setState({ id, model: current });
-  }, [id, current]);
+    useMode.setState({
+      id,
+      model:
+        (choice || current) +
+        (levels?.length ? " · " + (effort || "Par défaut du modèle") : ""),
+      activeWrite: write,
+    });
+    return () => useMode.setState({ activeWrite: false });
+  }, [id, current, choice, levels, effort, write]);
   useEffect(() => {
     function resize() {
       if (innerWidth < 1200) toggle(false);
@@ -391,18 +378,15 @@ export function Conversation({
     };
   }, [id, t]);
   async function send() {
-    if (unavailable || !ready || live.current || !text.trim()) return;
+    if (files.busy || unavailable || !ready || live.current || !text.trim())
+      return;
     if (!preview) {
       fail("Vérifiez le contexte avant l’envoi.");
       return;
     }
-    if (preview.tokens > preview.threshold && !confirmed) {
-      fail("Confirmez l’envoi du contexte volumineux.");
-      return;
-    }
     const sent = text;
     edit("");
-    confirm(false);
+
     live.current = true;
     sound("envoi");
     setUp(false);
@@ -432,9 +416,13 @@ export function Conversation({
         write,
         options: {
           model: choice || null,
-          consent: confirmed ? preview.digest : null,
+          account: accountId,
+          effort: effort || null,
+          attachments: files.files.map((f) => f.id),
         },
       });
+      files.clear();
+      if (accountId) localStorage.setItem("roomify.recent", accountId);
       sound("fin");
       edit("");
     } catch (e) {
@@ -463,16 +451,24 @@ export function Conversation({
   const summary = preview && (
     <small>
       {preview.files} fichier{preview.files === 1 ? "" : "s"} · {preview.bytes}{" "}
-      octets · {preview.tokens} jetons (estimation approximative)
+      octets de références ·{" "}
+      {preview.tokens +
+        Math.ceil(
+          (new TextEncoder().encode(text).length +
+            files.files.reduce((s, f) => s + (f.image ? 0 : f.size), 0)) /
+            4,
+        )}{" "}
+      jetons hors images (estimation approximative)
     </small>
   );
   return (
-    <div className="stage">
+    <div className="stage" onPaste={files.paste}>
+      {files.overlay}
       <div className="chat">
         <header className="row">
           <Clip
             text={
-              (account || "Choisissez un compte dans Modifier le projet") +
+              (account || "Choisissez un compte") +
               " · " +
               mode +
               " · " +
@@ -546,26 +542,100 @@ export function Conversation({
             Aller en bas
           </Button>
         )}
-        <section className="composer stack">
+        <section className="composer stack glass">
+          <div className="chips">
+            {accountPicker?.(!!pending)}
+            <Choice
+              label="Modèle de cette conversation"
+              disabled={!!pending || !ready || checking}
+              value={choice}
+              onChange={(v) => save(preference, v)}
+              items={[
+                { value: "", label: "Automatique (choix de Codex)" },
+                ...(models ?? []).map((value) => ({ value, label: value })),
+                ...(choice && !models?.includes(choice)
+                  ? [
+                      {
+                        label: choice + " · indisponible",
+                        value: choice,
+                        disabled: true,
+                      },
+                    ]
+                  : []),
+              ]}
+            >
+              {models?.length && !models.includes("gpt-6.3-astra") ? (
+                <small>
+                  gpt-6.3-astra absent ? Sur 0.173.0, ce modèle nécessite une
+                  version plus récente de Codex. Consultez la mise à jour des
+                  outils. Accès selon le compte.
+                </small>
+              ) : null}
+            </Choice>
+            {!!levels?.length && (
+              <Choice
+                label="Effort"
+                value={effort}
+                disabled={!!pending}
+                items={[
+                  { value: "", label: "Par défaut du modèle" },
+                  ...levels.map((value) => ({ value, label: value })),
+                ]}
+                onChange={(v) => save(key, v)}
+              />
+            )}
+            <Choice
+              label="Mode"
+              value={mode}
+              disabled={!!pending}
+              items={[
+                { value: "Lecture seule", label: "Lecture seule" },
+                { value: "Écriture", label: "Écriture", disabled: !gate },
+              ]}
+              onChange={(v) =>
+                v === "Écriture" ? promptWrite(true) : enable(false)
+              }
+            >
+              {!gate && (
+                <small>
+                  Activation dans Paramètres → Sécurité et autorisations
+                </small>
+              )}
+            </Choice>
+          </div>
+          {confirmWrite && (
+            <Modal
+              title="Activer l’écriture"
+              onClose={() => promptWrite(false)}
+            >
+              <p>
+                Codex pourra modifier les fichiers du projet sans nouvelle
+                confirmation dans cette conversation.
+              </p>
+              <Button
+                className="danger"
+                onClick={() => {
+                  enable(true);
+                  promptWrite(false);
+                }}
+              >
+                Confirmer l’écriture
+              </Button>
+            </Modal>
+          )}
+          {unavailable && !checking && (
+            <small>Modèle ou effort indisponible. Modifiez la sélection.</small>
+          )}
           {!ready && (
             <small>
               {account
                 ? "Vérifiez le compte et Codex 0.173.0 ou ultérieur."
-                : "Associez un compte au projet."}
+                : "Aucun compte connecté disponible."}
             </small>
           )}
           {error && <div role="alert">{error}</div>}
           {summary}
-          {preview && preview.tokens > preview.threshold && (
-            <label>
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={(e) => confirm(e.target.checked)}
-              />
-              Confirmer l’envoi de ce contexte volumineux
-            </label>
-          )}
+          {files.strip}
           <textarea
             disabled={!ready || !!pending}
             aria-label="Message"
@@ -577,6 +647,14 @@ export function Conversation({
             onChange={(e) => edit(e.target.value)}
           />
           <div className="row">
+            <Button
+              aria-label="Joindre des documents ou images"
+              title="Pièces jointes temporaires · texte, PNG, JPEG, GIF, WebP"
+              disabled={!!pending || files.busy}
+              onClick={files.pick}
+            >
+              <Paperclip />
+            </Button>
             {attach &&
               [false, true].map((folder) => (
                 <Button
@@ -589,36 +667,18 @@ export function Conversation({
                     attach(folder);
                   }}
                 >
-                  {folder ? <FolderPlus /> : <Paperclip />}
+                  {folder ? <FolderPlus /> : <FilePlus />}
                 </Button>
               ))}
-            {ready &&
-              (models?.length || choice ? (
-                <select
-                  className="model"
-                  title={choice || "Choix de Codex"}
-                  aria-label="Modèle de cette conversation"
-                  disabled={!!pending}
-                  value={choice}
-                  onChange={(e) => {
-                    choose(e.target.value);
-                    localStorage.setItem(preference, e.target.value);
-                  }}
-                >
-                  <option value="">Choix de Codex</option>
-                  {unavailable && (
-                    <option disabled value={choice}>
-                      Modèle indisponible
-                    </option>
-                  )}
-                  {models?.map((m) => (
-                    <option key={m}>{m}</option>
-                  ))}
-                </select>
-              ) : (
-                <small>Catalogue indisponible</small>
-              ))}
-            <small className="grow">{mode}</small>
+            <Button
+              aria-label="Actualiser les modèles"
+              title="Actualiser les modèles"
+              disabled={!accountId || checking || !!pending}
+              onClick={() => accountId && void recheck(accountId)}
+            >
+              <RefreshCw />
+            </Button>
+            <span className="grow" />
             {pending ? (
               <Button className="danger" onClick={() => void control()}>
                 <Square />
@@ -627,7 +687,13 @@ export function Conversation({
             ) : (
               <Button
                 className="primary"
-                disabled={!ready || unavailable || !text.trim()}
+                disabled={
+                  files.busy ||
+                  checking ||
+                  !ready ||
+                  unavailable ||
+                  !text.trim()
+                }
                 onClick={() => void send()}
               >
                 <ArrowUp />

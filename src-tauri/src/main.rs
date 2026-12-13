@@ -3,6 +3,8 @@
 #[cfg(any(windows, test))]
 pub mod accounts;
 #[cfg(any(windows, test))]
+pub mod attachments;
+#[cfg(any(windows, test))]
 mod database;
 #[cfg(any(windows, test))]
 pub mod environment;
@@ -38,9 +40,22 @@ fn main() -> anyhow::Result<()> {
                 })
                 .build(),
         )
+        .on_window_event(|window, event| {
+            use tauri::{DragDropEvent, Emitter, WindowEvent};
+            if let WindowEvent::DragDrop(d) = event {
+                let status = match d {
+                    DragDropEvent::Enter { .. } => "enter".to_owned(),
+                    DragDropEvent::Drop { paths, .. } => attachments::dropped(paths.clone()),
+                    DragDropEvent::Leave => "leave".into(),
+                    _ => return,
+                };
+                let _ = window.emit("roomify-drop", status);
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             update_diagnostics::diagnose_update_server,
             commands::installation_help,
+            attachments::attachment,
             commands::list_providers,
             workspace::workspace,
             conversation::ask,

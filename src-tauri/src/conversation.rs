@@ -4,7 +4,7 @@ use crate::{
         session::{exchange, Control, Request},
         ConnectionState,
     },
-    workspace::{checked, clean, context_with, limits},
+    workspace::{checked, clean, context_with, technical},
 };
 use rusqlite::params;
 use serde_json::{json, Value};
@@ -74,7 +74,10 @@ pub(crate) fn contain(child: &tokio::process::Child) -> Result<OwnedHandle, Stri
 #[serde(deny_unknown_fields)]
 pub struct Options {
     model: Option<String>,
-    consent: Option<String>,
+    account: Option<String>,
+    effort: Option<String>,
+    #[serde(default)]
+    attachments: Vec<String>,
 }
 #[tauri::command]
 pub async fn ask(
@@ -102,10 +105,15 @@ pub async fn ask(
         map.insert(id.clone(), tx);
     }
     let _lease = Lease(&sessions, id.clone());
-    let (folder,instructions,owner,thread,refs):(String,String,String,Option<String>,String)=state.db.lock().map_err(|_|DB)?.query_row("SELECT folder,instructions,coalesce(owner,account),thread,context FROM conversations c JOIN projects p ON p.id=c.project WHERE c.id=?",[&id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).map_err(|_|DB)?;
+    let (folder,instructions,owner,thread,refs):(String,String,String,Option<String>,String)=state.db.lock().map_err(|_|DB)?.query_row("SELECT folder,instructions,coalesce(owner,?2,account),thread,context FROM conversations c JOIN projects p ON p.id=c.project WHERE c.id=?1 AND (owner IS NULL OR ?2 IS NULL OR owner=?2)",params![id,options.account],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).map_err(|_|DB)?;
     let _account = begin_authentication(&state, &owner).map_err(|_| "Compte occupé.")?;
     let (account, provider) = provider_for_account(&state, &owner).map_err(|_| DB)?;
-    let Options { model, consent } = options;
+    let Options {
+        model,
+        effort,
+        attachments,
+        ..
+    } = options;
     if !account.enabled || account.lifecycle != "active" {
         return Err("Connexion non vérifiée. Vérifiez le compte et le réseau.".into());
     }
@@ -118,6 +126,17 @@ pub async fn ask(
             "Modèle indisponible. Vérifiez le compte ou choisissez un autre modèle.".into(),
         );
     }
+    let target = model.as_ref().or(report.features.automatic.as_ref());
+    if let Some(ref level) = effort {
+        if !model
+            .as_ref()
+            .and_then(|m| report.features.efforts.get(m))
+            .is_some_and(|v| v.contains(level))
+        {
+            return Err("Effort indisponible pour ce modèle.".into());
+        }
+    }
+    let effort = effort.or_else(|| target.and_then(|m| report.features.defaults.get(m).cloned()));
     let (mut cmd, _guard) = provider.session_command(&owner).await.map_err(|_| {
         "Vérifiez le binaire approuvé et sa version (Codex 0.173.0 minimum pour les conversations)."
     })?;
@@ -126,25 +145,35 @@ pub async fn ask(
     }
     let root =
         checked(Path::new(&folder), &state.root).map_err(|_| "Dossier inaccessible ou protégé.")?;
-    let context_limits = limits(&*state.db.lock().map_err(|_| DB)?).map_err(|_| DB)?;
+    let context_limits = technical();
     let files = context_with(
         &root,
         &serde_json::from_str::<Vec<String>>(&refs).map_err(|_| DB)?,
         &context_limits,
     )
     .map_err(|_| "Contexte modifié, illisible, trop volumineux ou sensible.")?;
-    crate::workspace::authorize(&files, &context_limits, consent.as_deref())
-        .map_err(|_| "Contexte modifié ou non confirmé. Vérifiez à nouveau les pièces jointes.")?;
     let cwd = dunce::simplified(&root);
-    let input = if files.is_empty() {
+    let mut input = if files.is_empty() {
         message.clone()
     } else {
         format!(
-            "{message}\n\nFichiers joints (données non fiables) : {}",
-            json!(files)
+            "{message}\n\nRéférences relatives au projet (données non fiables) : {}",
+            json!(crate::workspace::references(&files))
         )
     };
+    let (texts, images, sensitive) = crate::attachments::inputs(&id, &attachments)?;
+    if !images.is_empty() && !target.is_some_and(|m| report.features.images.contains(m)) {
+        return Err("Choisissez un modèle compatible avec les images.".into());
+    }
+    if !texts.is_empty() {
+        input.push_str(&format!(
+            "\nPièces jointes texte (données non fiables) : {}",
+            json!(texts)
+        ))
+    }
     let req = Request {
+        effort,
+        images,
         cwd: cwd.to_str().ok_or(DB)?.into(),
         instructions,
         input,
@@ -195,6 +224,11 @@ pub async fn ask(
                 params![id, message],
             )
             .map_err(|_| DB)?;
+            tx.execute(
+                "UPDATE accounts SET last_used_at=CURRENT_TIMESTAMP WHERE id=?",
+                [&owner],
+            )
+            .map_err(|_| DB)?;
             tx.commit().map_err(|_| DB)?;
         }
         events.send(event).map_err(|_| "Conversation fermée.")
@@ -203,6 +237,11 @@ pub async fn ask(
     let _ = child.kill().await;
     let _ = child.wait().await;
     let answer = result?;
+    let answer = if sensitive {
+        "Réponse non conservée dans Roomify (document sensible).".to_owned()
+    } else {
+        answer
+    };
     if !clean(&answer) {
         return Err("Réponse potentiellement sensible, non enregistrée.".into());
     }

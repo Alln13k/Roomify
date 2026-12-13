@@ -1,7 +1,10 @@
 import { useInspection } from "./features/accounts/store";
 import { Crystal } from "./Art";
 import { Clip } from "./ui";
-import { Protection, useMode } from "./Conversation";
+import { Choice } from "./Choice";
+import { recheck } from "./features/accounts/store";
+import { useMetadata } from "./features/accounts/metadata";
+import { useMode } from "./Conversation";
 import {
   Folder,
   FolderPlus,
@@ -93,9 +96,19 @@ export function useProjects(
   const connected = accounts.filter(
     (a) => a.enabled && statuses[a.id] === "connected",
   );
-  const owner = accounts.find(
-    (a) => a.id === (chat?.owner ?? project?.account),
-  );
+  const meta = useMetadata(),
+    checking = useAccounts((s) => s.checking);
+  const [picks, pick] = useState<Record<string, string>>({});
+  const owner = chat?.owner
+    ? accounts.find((a) => a.id === chat.owner)
+    : ([picks[cid], project?.account, localStorage.getItem("roomify.recent")]
+        .map((id) => connected.find((a) => a.id === id))
+        .find(Boolean) ??
+      connected
+        .slice()
+        .sort((a, b) =>
+          (b.lastUsedAt ?? "").localeCompare(a.lastUsedAt ?? ""),
+        )[0]);
   const ready =
     !!owner &&
     connected.includes(owner) &&
@@ -495,10 +508,7 @@ export function useProjects(
                         ))}
                     </select>
                   </label>
-                  <p>
-                    Utilisez Vérifier dans Comptes pour actualiser les choix.
-                    Les conversations déjà liées gardent leur compte.
-                  </p>
+                  <p>Les conversations déjà liées gardent leur compte.</p>
                 </>
               )}
               <button
@@ -510,7 +520,7 @@ export function useProjects(
               </button>
             </form>
           )}
-          {edit && <Protection />}
+
           {alert}
         </Modal>
       )}
@@ -600,7 +610,55 @@ export function useProjects(
         </div>
       ) : (
         <Conversation
-          key={cid + ":" + owner?.id}
+          key={cid}
+          accountPicker={(locked: boolean) => (
+            <Choice
+              label="Compte"
+              icon={<UserPlus />}
+              disabled={locked}
+              value={owner?.id ?? ""}
+              onOpen={() => accounts.forEach((a) => void recheck(a.id))}
+              items={accounts.map((a) => ({
+                value: a.id,
+                group: a.providerId,
+                label:
+                  a.displayName +
+                  " · " +
+                  (checking[a.id]
+                    ? "Vérification…"
+                    : connected.includes(a)
+                      ? "Connecté"
+                      : "Indisponible") +
+                  (meta[a.id]?.windows[0]
+                    ? " · " + meta[a.id].windows[0].remaining + " %"
+                    : ""),
+                disabled:
+                  !connected.includes(a) ||
+                  (!!chat.owner && a.id !== chat.owner),
+              }))}
+              onChange={(v) => pick((old) => ({ ...old, [cid]: v }))}
+            >
+              {chat.owner && (
+                <small>
+                  Fil lié à ce compte. Ouvrez une nouvelle conversation pour
+                  changer.
+                </small>
+              )}
+              <Button
+                disabled={!ready || busy || project.account === owner?.id}
+                onClick={() =>
+                  void run("edit", {
+                    id: pid,
+                    name: project.name,
+                    instructions: project.instructions,
+                    account: owner?.id,
+                  })
+                }
+              >
+                Utiliser par défaut pour ce projet
+              </Button>
+            </Choice>
+          )}
           id={cid}
           model={chat.model}
           account={owner?.displayName}
@@ -611,7 +669,10 @@ export function useProjects(
           context={
             <>
               <p>{project.instructions || "Aucune instruction"}</p>
-              <small>Les fichiers sont relus à chaque envoi.</small>
+              <small>
+                Références uniquement. Codex peut lire ces fichiers avec ses
+                outils.
+              </small>
               {chat.context.map((name) => (
                 <Button
                   key={name}

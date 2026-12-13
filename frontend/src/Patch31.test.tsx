@@ -4,11 +4,19 @@ import "./i18n";
 import { Conversation, ContextSettings } from "./Conversation";
 import { remaining, useMetadata } from "./features/accounts/metadata";
 const invoke = vi.hoisted(() => vi.fn());
-vi.mock("@tauri-apps/api/core", () => ({ invoke, Channel: class {} }));
+vi.mock("@tauri-apps/api/core", () => ({
+  isTauri: () => false,
+  invoke,
+  Channel: class {},
+}));
 afterEach(cleanup);
 it("isole le modèle par fil et utilise le catalogue du compte", async () => {
   useMetadata.setState({
-    alpha: { models: ["m1", "m2"], windows: [] },
+    alpha: {
+      models: ["m1", "m2"],
+      windows: [],
+      efforts: { m2: ["high", "low"] },
+    },
     beta: { models: ["private"], windows: [] },
   });
   invoke.mockImplementation((cmd, arg) =>
@@ -24,7 +32,8 @@ it("isole le modèle par fil et utilise le catalogue du compte", async () => {
   render(chat("first"));
   await screen.findByText(/estimation approximative/);
   expect(screen.queryByText("private")).toBeNull();
-  fireEvent.change(screen.getByRole("combobox"), { target: { value: "m2" } });
+  fireEvent.click(screen.getByLabelText("Modèle de cette conversation"));
+  fireEvent.click(screen.getByRole("option", { name: "m2" }));
   fireEvent.change(screen.getByLabelText("Message"), {
     target: { value: "bonjour" },
   });
@@ -32,21 +41,33 @@ it("isole le modèle par fil et utilise le catalogue du compte", async () => {
   await vi.waitFor(() =>
     expect(invoke).toHaveBeenCalledWith(
       "ask",
-      expect.objectContaining({ options: { model: "m2", consent: null } }),
+      expect.objectContaining({
+        options: {
+          model: "m2",
+          account: "alpha",
+          effort: null,
+          attachments: [],
+        },
+      }),
     ),
   );
   cleanup();
   render(chat("second"));
-  expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("");
+  expect(
+    screen.getByLabelText("Modèle de cette conversation").textContent,
+  ).toBe("Automatique (choix de Codex)");
   cleanup();
   render(chat("first"));
-  expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("m2");
+  expect(
+    screen.getByLabelText("Modèle de cette conversation").textContent,
+  ).toBe("m2");
 });
-it("affiche uniquement le seuil", async () => {
+it("retire le dernier seuil même si une ancienne préférence existe", async () => {
   invoke.mockResolvedValue({ files: 512, bytes: 2097152, confirmTokens: 99 });
   render(<ContextSettings />);
-  expect(await screen.findAllByRole("spinbutton")).toHaveLength(1);
-  expect(screen.getByLabelText(/Confirmer/)).toBeTruthy();
+  expect(screen.queryAllByRole("spinbutton")).toHaveLength(0);
+  expect(screen.queryByLabelText(/Confirmer/)).toBeNull();
+  expect(screen.getByText(/par référence/)).toBeTruthy();
 });
 it("ne fabrique aucun quota", () => {
   expect(remaining()).toBe("Non disponible");
@@ -57,3 +78,75 @@ it("ne fabrique aucun quota", () => {
     }),
   ).toContain("0 % restants (5 h)");
 });
+it("limite l’effort au modèle et le mémorise pour ce fil", async () => {
+  useMetadata.setState({
+    eff: { models: ["demo"], efforts: { demo: ["high", "low"] }, windows: [] },
+  });
+  invoke.mockImplementation((_cmd, { action }) =>
+    Promise.resolve(
+      action.kind === "history" ? [] : { files: 0, bytes: 0, tokens: 0 },
+    ),
+  );
+  const ui = (
+    <Conversation id="reason" accountId="eff" ready refresh={() => {}} />
+  );
+  render(ui);
+  fireEvent.click(screen.getByLabelText("Modèle de cette conversation"));
+  fireEvent.click(screen.getByRole("option", { name: "demo" }));
+  fireEvent.click(screen.getByLabelText("Effort"));
+  expect(screen.getAllByRole("option").map((el) => el.textContent)).toEqual([
+    "Par défaut du modèle",
+    "high",
+    "low",
+  ]);
+  fireEvent.click(screen.getByRole("option", { name: "high" }));
+  cleanup();
+  render(ui);
+  expect(screen.getByLabelText("Effort").textContent).toBe("high");
+  await screen.findByText(/estimation approximative/);
+});
+it("matérialise puis retire le ticket d’image déposé", async () => {
+  const { listen } = await import("@tauri-apps/api/event");
+  const register = vi.mocked(listen);
+  Object.assign(window, { __TAURI_INTERNALS__: {} });
+  invoke.mockImplementation((cmd, arg) =>
+    Promise.resolve(
+      cmd === "attachment"
+        ? [
+            {
+              id: "ticket",
+              size: 9,
+              name: "image.png",
+              preview: "data:image/png;base64,AAAA",
+              image: true,
+            },
+          ]
+        : arg.action.kind === "history"
+          ? []
+          : { files: 0, bytes: 0, tokens: 0 },
+    ),
+  );
+  render(<Conversation id="drop" ready refresh={() => {}} />);
+  const cb = register.mock.calls.at(-1)![1];
+  const { act } = await import("@testing-library/react");
+  await act(async () => cb({ event: "roomify-drop", id: 1, payload: "enter" }));
+  expect(screen.getByText("Déposez pour joindre")).toBeTruthy();
+  await act(async () =>
+    cb({ event: "roomify-drop", id: 1, payload: "opaque" }),
+  );
+  expect(await screen.findByAltText("Miniature")).toBeTruthy();
+  expect(invoke).toHaveBeenCalledWith("attachment", {
+    chat: "drop",
+    source: { kind: "drop", ticket: "opaque" },
+  });
+  fireEvent.click(screen.getByLabelText("Retirer image.png"));
+  expect(screen.queryByAltText("Miniature")).toBeNull();
+  expect(invoke).toHaveBeenCalledWith("attachment", {
+    chat: "drop",
+    source: { kind: "remove", id: "ticket" },
+  });
+  Reflect.deleteProperty(window, "__TAURI_INTERNALS__");
+});
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: vi.fn(async () => () => {}),
+}));

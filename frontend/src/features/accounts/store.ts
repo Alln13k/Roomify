@@ -85,3 +85,17 @@ export const useAccounts = create<AccountsState>((set) => ({
   },
 }));
 export const useInspection = create(() => ({ id: "" }));
+export async function recheck(id: string) {
+  const { checking, accounts } = useAccounts.getState();
+  if (
+    checking[id] ||
+    !accounts.some((a) => a.id === id && a.enabled && a.lifecycle === "active")
+  )
+    return;
+  useAccounts.setState((s) => ({ checking: { ...s.checking, [id]: true } }));
+  const status = await accountService.check(id).catch(() => "unknown");
+  useAccounts.setState((s) => ({
+    checking: { ...s.checking, [id]: false },
+    statuses: { ...s.statuses, [id]: status },
+  }));
+}
