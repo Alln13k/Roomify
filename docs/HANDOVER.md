@@ -1,3 +1,7 @@
+## Diagnostic Windows 0.177.4
+
+Une sonde officielle sans compte a été ajoutée pour comparer les protections et la normalisation du dossier sur Windows. Aucun message, jeton ou chemin réel n’est journalisé. Le diagnostic reste en cours. Ne pas publier de correctif comme validé avant les résultats.
+
 ## Diagnostic Codex et indicateur de réflexion
 
 Sur feat/themes-selecteurs, suppression du R central dans la conversation et messages distincts pour les contrôles de politique, bac à sable et dossier. La cause réelle de l’erreur observée sous Windows reste inconnue. Aucun contrôle de sécurité supprimé. Test Rust ciblé et suite frontend réussis localement. CI Windows et essai réel à effectuer. Aucun nouvel installateur publié.

@@ -1,0 +1,16 @@
+name: Probe official Codex on Windows
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install official CLI without scripts
+        run: npm install --prefix "$env:RUNNER_TEMP/roomify-codex" --ignore-scripts @openai/codex@0.177.4
+      - name: Test protocol without accounts
+        run: node scripts/codex-probe.mjs
