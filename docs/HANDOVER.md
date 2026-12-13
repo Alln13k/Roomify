@@ -1,3 +1,7 @@
+## Contrôle Windows intermédiaire rc.3
+
+CI [49157782965](https://github.com/Alln13k/Roomify/actions/runs/49157782965) verte pour 81e7d8b. Sur 1d1f1e8, 62 tests Rust Linux et 39 frontend réussis localement. [49158156749](https://github.com/Alln13k/Roomify/actions/runs/49158156749) a trouvé un import fs inutilisé dans la cible Windows hors tests. Import limité aux tests, sans désactiver de contrôle. Continuer la phase 2 suivant le brief en préparation, vérifier la nouvelle CI avant toute fusion.
+
 # rc.3 · phase 1 sur feat/rc3
 
 Développé en branche, sans publication. Le cache de connexion est distinct de la sonde de compatibilité des binaires (quotas et catalogue). Les contrôles locaux couvrent le sélecteur, les politiques Plan/Build et les trames de quota simulées, la réouverture d’une base de schéma 5 avec données, le dépôt simulé, un fichier temporaire de 2 Gio + 1 octet, un dossier de 4 097 fichiers et l’annulation du traitement. Les essais du protocole ne prouvent pas le comportement réel du modèle. La CI Windows est à consulter sur la branche.

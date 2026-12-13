@@ -2,10 +2,9 @@ use crate::workspace_error::Kind;
 use anyhow::{ensure, Result};
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+#[cfg(test)]
+use std::fs;
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 pub fn checked(path: &Path, app: &Path) -> Result<PathBuf> {
