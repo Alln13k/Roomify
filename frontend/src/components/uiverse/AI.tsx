@@ -6,9 +6,11 @@ import { useId } from "react";
 export function AI({
   small = false,
   calm = false,
+  plain = false,
 }: {
   small?: boolean;
   calm?: boolean;
+  plain?: boolean;
 }) {
   const uid = useId().replace(/:/g, "");
   return (
@@ -34,7 +36,7 @@ export function AI({
         </svg>
         <div className="box"></div>
       </div>
-      <b>{uiText("r")}</b>
+      {!plain && <b>{uiText("r")}</b>}
     </div>
   );
 }

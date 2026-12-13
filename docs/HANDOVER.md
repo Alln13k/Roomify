@@ -1,3 +1,7 @@
+## Diagnostic Codex et indicateur de réflexion
+
+Sur feat/themes-selecteurs, suppression du R central dans la conversation et messages distincts pour les contrôles de politique, bac à sable et dossier. La cause réelle de l’erreur observée sous Windows reste inconnue. Aucun contrôle de sécurité supprimé. Test Rust ciblé et suite frontend réussis localement. CI Windows et essai réel à effectuer. Aucun nouvel installateur publié.
+
 ## Corrections des sélecteurs et thèmes en cours
 
 Branche feat/themes-selecteurs issue de a717451. Menus élargis, recherche réservée aux longues listes, interrupteurs centrés, thème Black et une palette personnalisée locale. Vérification visuelle native Windows et contraste des couleurs personnalisées à compléter avant diffusion. Aucune nouvelle publication.

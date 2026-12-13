@@ -107,6 +107,31 @@ fn failure(value: &Value) -> &'static str {
         "Codex a échoué. Vérifiez le compte et le bac à sable puis réessayez."
     }
 }
+// Messages deliberately describe only which check failed, never the received values.
+fn verify_protections(result: &Value, req: &Request) -> Result<()> {
+    if result["approvalPolicy"] != policy(req) || result["approvalsReviewer"] != "user" {
+        return Err("Codex n’a pas confirmé la politique d’approbation demandée. Envoi annulé.");
+    }
+    let mode = if req.write {
+        "workspaceWrite"
+    } else {
+        "readOnly"
+    };
+    if result["sandbox"]["type"] != mode
+        || result["sandbox"]["networkAccess"] != false
+        || result["sandbox"]["writableRoots"]
+            .as_array()
+            .is_some_and(|r| !r.is_empty())
+    {
+        return Err(
+            "Codex n’a pas confirmé les protections du bac à sable demandées. Envoi annulé.",
+        );
+    }
+    if result["cwd"] != req.cwd {
+        return Err("Codex n’a pas confirmé le dossier du projet. Envoi annulé.");
+    }
+    Ok(())
+}
 pub async fn exchange(
     r: impl AsyncRead + Unpin,
     mut w: impl AsyncWrite + Unpin,
@@ -167,22 +192,7 @@ pub async fn exchange(
                     send(&mut w, json!({"method":name,"id":2,"params":params})).await?;
                 }
                 2 => {
-                    let mode = if req.write {
-                        "workspaceWrite"
-                    } else {
-                        "readOnly"
-                    };
-                    if result["approvalPolicy"] != policy(&req)
-                        || result["approvalsReviewer"] != "user"
-                        || result["sandbox"]["type"] != mode
-                        || result["sandbox"]["networkAccess"] != false
-                        || result["cwd"] != req.cwd
-                        || result["sandbox"]["writableRoots"]
-                            .as_array()
-                            .is_some_and(|r| !r.is_empty())
-                    {
-                        return Err(INVALID);
-                    }
+                    verify_protections(result, &req)?;
                     thread = result["thread"]["id"].as_str().ok_or(INVALID)?.to_owned();
                     if uuid::Uuid::parse_str(&thread).is_err()
                         || req.thread.as_ref().is_some_and(|id| *id != thread)
@@ -391,6 +401,27 @@ mod tests {
         assert!(turn_params(&request(), "id", "model")
             .get("effort")
             .is_none());
+    }
+    #[test]
+    fn protection_errors_identify_the_failed_check_without_values() {
+        let req = request();
+        let good = json!({"approvalPolicy":"untrusted","approvalsReviewer":"user","sandbox":{"type":"readOnly","networkAccess":false},"cwd":"project"});
+        assert!(verify_protections(&good, &req).is_ok());
+        let mut bad = good.clone();
+        bad["approvalPolicy"] = json!("never");
+        assert!(verify_protections(&bad, &req)
+            .unwrap_err()
+            .contains("approbation"));
+        let mut bad = good.clone();
+        bad["sandbox"]["networkAccess"] = json!(true);
+        assert!(verify_protections(&bad, &req)
+            .unwrap_err()
+            .contains("bac à sable"));
+        let mut bad = good;
+        bad["cwd"] = json!("private path");
+        let error = verify_protections(&bad, &req).unwrap_err();
+        assert!(error.contains("dossier"));
+        assert!(!error.contains("private path"));
     }
     #[test]
     fn native_plan_and_build_policies() {

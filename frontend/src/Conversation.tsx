@@ -662,7 +662,7 @@ export function Conversation({
               <article className="prose typing">
                 {!answer ? (
                   <div className="thinking" role="status">
-                    <AI />
+                    <AI plain />
                     <Generating />
                   </div>
                 ) : (
@@ -830,7 +830,7 @@ export function Conversation({
               <RefreshCw />
             </Button>
             <span className="grow" />
-            {pending && answer && <AI small />}
+            {pending && answer && <AI small plain />}
             {pending ? (
               <Button className="danger" onClick={() => void control()}>
                 <Square />
