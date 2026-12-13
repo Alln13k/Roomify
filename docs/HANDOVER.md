@@ -1,3 +1,5 @@
+> Correctif rc.4 : centrage des interrupteurs vérifié dans Chromium dans les deux positions. Rendu Windows natif à confirmer.
+
 ## 0.4.0-rc.4 en préparation
 
 Candidate Windows à publier après CI verte. Sélecteurs, interrupteurs, thème Black monochrome, palette personnalisée et messages de diagnostic Codex. L’erreur Build réelle reste à confirmer sur le PC d’Allan. Les protections restent actives. Stable 0.3.0 inchangée. Aucun test utilisateur de cette candidate.

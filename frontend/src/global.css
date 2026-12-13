@@ -1858,7 +1858,7 @@ main > .toastStack:empty {
 }
 .rmx-Toggle .check {
   vertical-align: middle;
-  height: 25px;
+  height: 1em;
 }
 .rmx-Toggle .check input[type="checkbox"] {
   top: 50%;
