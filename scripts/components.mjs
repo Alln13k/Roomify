@@ -30,7 +30,7 @@ const { output } = await build({
  ${names.map((name) => "import {" + name + '} from "./components/uiverse/' + name + '.tsx"').join("\n")}
  const widgets={AI:<AI/>,Bell:<Bell aria-label="Notifications"/>,CardMenu:<CardMenu><button className="btn">Épingler</button><button className="btn danger">Retirer</button></CardMenu>,Cubes:<Cubes/>,Generating:<Generating/>,Glass:<Glass>Mon projet</Glass>,Glow:<Glow>Ajouter un compte</Glow>,Liquid:<Liquid percent={63}/>,MessageBox:<MessageBox><textarea aria-label="Message" placeholder="Votre demande"/><div className="row"><button className="btn">+</button><button className="primary btn">Envoyer</button></div></MessageBox>,Peg:<Peg/>,Pyramid:<Pyramid/>,Round:<Round label="Document" value change={()=>{}}/>,Square:<Square label="Effacer le profil" value change={()=>{}}/>,Star:<Star/>,Tabs:<Tabs label="Pages" items={[{name:"Conversation"},{name:"Comptes",count:2}]} index={0} onChange={()=>{}}/>,Toggle:<Toggle label="Thème Nuit" value change={()=>{}}/>,Vertical:<Vertical label="Thème" options={["Windows","Ciel","Nuit"]} value="Ciel" choose={()=>{}}/>}
  const root=createRoot(document.querySelector("#root"))
- window.show=(name,theme,reduced)=>root.render(<div className="app" data-still={reduced} data-theme={theme} style={{display:"grid",gridTemplate:"1fr / 1fr",placeItems:"center",padding:24,background:"var(--base)","--accent":theme==="Ciel"?"#1956a2":"#a4cdff"}}>{widgets[name]}</div>)
+ window.show=(name,theme,reduced)=>root.render(<div className="app" data-still={reduced} data-theme={theme} style={{display:"grid",gridTemplate:"1fr / 1fr",placeItems:"center",padding:24,background:"var(--base)","--accent":theme==="Ciel"?"#1956a2":theme==="Black"?"#f2f2f2":"#a4cdff"}}>{widgets[name]}</div>)
  `;
       },
     },
@@ -54,7 +54,7 @@ try {
     content: output.find((o) => o.type === "chunk").code,
   });
   const results = [];
-  for (const theme of ["Ciel", "Nuit"])
+  for (const theme of ["Ciel", "Nuit", "Black"])
     for (const reduced of [false, true]) {
       await page.emulateMedia({
         reducedMotion: reduced ? "reduce" : "no-preference",

@@ -1,3 +1,7 @@
+## Thème Black monochrome en préparation
+
+La branche feat/themes-selecteurs harmonise les accents, états, blocs et indicateurs du thème Black en niveaux de gris. Les animations et composants 3D conservent leurs mouvements et deviennent monochromes, y compris en mouvement réduit. Les images des conversations restent inchangées. Les 59 tests frontend passent localement. Les 102 captures Chromium des 17 composants en Ciel, Nuit et Black passent en mouvement normal et réduit. Neuf contrôles Black ont été examinés pixel par pixel, sans couleur détectée. Rendu natif Windows non validé. Aucune nouvelle publication. Le diagnostic Build avec Codex Windows reste ouvert.
+
 ## Blocage Build sur Codex Windows
 
 La sonde réelle sans compte [49163530688](https://github.com/Alln13k/Roomify/actions/runs/49163530688) compare Codex 0.177.4 avec deux profils vierges. Sans réglage, thread/start répond readOnly à workspace-write. Avec [windows] sandbox = "mxc", il répond workspaceWrite, réseau désactivé et racines supplémentaires vides. Le test ne prouve pas la cause sur le PC d’Allan et ne lance aucun tour authentifié. La [documentation officielle](https://developers.openai.com/codex/windows/) explique MXC et ses conditions. Le message préparé distingue ce cas. Une action sur son PC ou un essai d’une candidate est nécessaire pour connaître sa configuration réelle et valider Build. Ne pas forcer la politique ni toucher aux secrets.

@@ -104,3 +104,14 @@ it("applique Ciel, Jade et la densité compacte et les conserve", () => {
     compact: true,
   });
 });
+it("applique le thème Black et conserve un accent monochrome", async () => {
+  const { tone } = await import("./Appearance");
+  const view = render(<App />);
+  fireEvent.click(screen.getByText("Paramètres"));
+  fireEvent.click(screen.getByRole("button", { name: "Black" }));
+  const root = view.container.querySelector(".app")! as HTMLElement;
+  expect(root.dataset.theme).toBe("Black");
+  expect(tone("Jade", "Black")).toBe("#f2f2f2");
+  expect(tone("Rose", "Black")).toBe("#f2f2f2");
+  expect(root.style.getPropertyValue("--accent")).toBe("#f2f2f2");
+});

@@ -1875,9 +1875,9 @@ main > .toastStack:empty {
   --hover: #292929;
   --fg: #f7f7f7;
   --muted: #c8c8c8;
-  --good: #84e7be;
-  --bad: #ffacbc;
-  --warn: #ffd48b;
+  --good: #dddddd;
+  --bad: #ffffff;
+  --warn: #bdbdbd;
   --ink: #f7f7f7;
   --on: #111;
   --sky: #000;
@@ -1886,4 +1886,48 @@ main > .toastStack:empty {
   --rim: #ffffff20;
   --veil: #171717f5;
   color-scheme: dark;
+}
+
+/* Le monochrome est limité à l’interface et aux animations, jamais au contenu des messages ou images. */
+.app[data-theme="Black"]
+  :is(
+    .rmx-AI,
+    .rmx-Peg,
+    .rmx-Pyramid,
+    .rmx-Cubes,
+    .rmx-Liquid,
+    .rmx-Generating,
+    .rmx-Toggle,
+    .rmx-Round,
+    .rmx-Square,
+    .rmx-star
+  ) {
+  filter: grayscale(1) !important;
+}
+.app[data-theme="Black"] .sky {
+  filter: grayscale(1);
+}
+.app[data-theme="Black"] :is(.code, pre) {
+  background: #101010;
+  color: #ededed;
+}
+.app[data-theme="Black"] .code small,
+.app[data-theme="Black"] .code button,
+.app[data-theme="Black"][data-lines="true"] .line:before {
+  color: #e0e0e0;
+}
+.app[data-theme="Black"] .code button {
+  background: #303030;
+}
+.app[data-theme="Black"] .add {
+  background: #383838;
+  color: #fff;
+}
+.app[data-theme="Black"] .del {
+  background: #202020;
+  color: #ddd;
+  text-decoration: line-through;
+}
+.app[data-theme="Black"] dialog::backdrop {
+  background: #0009;
 }

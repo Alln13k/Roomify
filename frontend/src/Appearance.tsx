@@ -38,6 +38,7 @@ const tones: Record<string, string[]> = {
   Lagune: ["#006273", "#85e1ee"],
 };
 export function tone(accent: string, theme: string) {
+  if (theme === "Black") return "#f2f2f2";
   return (tones[accent] ?? tones.Glacier)[
     Number(
       theme === uiText("nuit") || theme === "Black" || theme === "Personnalisé",
