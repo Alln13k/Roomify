@@ -1,5 +1,8 @@
 name: Probe official Codex on Windows
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/themes-selecteurs]
 permissions:
   contents: read
 jobs:
