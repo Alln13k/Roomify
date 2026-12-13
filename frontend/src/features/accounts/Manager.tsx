@@ -1,3 +1,7 @@
+import { Square } from "../../components/uiverse/Square";
+import { Glass } from "../../components/uiverse/Glass";
+import { CardMenu } from "../../components/uiverse/CardMenu";
+import { Peg } from "../../components/uiverse/Peg";
 import { Choice } from "../../Choice";
 import { useInspection } from "./store";
 import { localDate } from "../../display";
@@ -290,17 +294,19 @@ export function Manager({
               }
               return (
                 <div key={a.id} className="account">
-                  <Button
+                  <Glass
                     title={label("details")}
                     disabled={!!busy}
                     onClick={() => inspect(a.id)}
                   >
                     <Terminal />
                     <Clip text={a.displayName} />
-                  </Button>
+                  </Glass>
                   <div>
                     <div className="row" role="status" key={badge(a)}>
-                      {badge(a) === "connected" ? (
+                      {checking[a.id] ? (
+                        <Peg />
+                      ) : badge(a) === "connected" ? (
                         <CheckCircle className="ok" />
                       ) : (
                         <Info />
@@ -373,7 +379,7 @@ export function Manager({
                       <summary className="btn" aria-label="Autres actions">
                         <MoreHorizontal />
                       </summary>
-                      <div className="stack glass">
+                      <CardMenu>
                         {usable &&
                           a.enabled &&
                           provider.capabilities.logout &&
@@ -407,10 +413,13 @@ export function Manager({
                         >
                           {label("moveDown")}
                         </Button>
-                        <Button onClick={() => open("remove")}>
+                        <Button
+                          className="danger"
+                          onClick={() => open("remove")}
+                        >
                           {label("remove")}
                         </Button>
-                      </div>
+                      </CardMenu>
                     </details>
                   </fieldset>
                 </div>
@@ -517,6 +526,7 @@ export function Manager({
                 )}
                 {busy && (
                   <div className="skeleton" role="status">
+                    <Peg />
                     {label("signingIn")}
                   </div>
                 )}
@@ -525,15 +535,12 @@ export function Manager({
             {action === "remove" && (
               <>
                 <p>{label("removeInfo")}</p>
-                <label>
-                  <input
-                    disabled={!!busy}
-                    type="checkbox"
-                    checked={erase}
-                    onChange={(e) => setErase(e.target.checked)}
-                  />
-                  {label("erase")}
-                </label>
+                <Square
+                  disabled={!!busy}
+                  value={erase}
+                  change={setErase}
+                  label={label("erase")}
+                />{" "}
               </>
             )}
             {alert}

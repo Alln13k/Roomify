@@ -1,3 +1,9 @@
+## Phase 2 · branche feat/rc3 en chantier
+
+Brief rédigé, ciel SVG, navigation, thèmes, contrôles et crédits en place. La version d’application est 0.4.0-rc.3, aucun tag publié. La progression npm indique la proportion des deux paquets effectivement mis en cache avant installation hors ligne. Essai local npm 11.19.1 dans un préfixe temporaire Linux avec @openai/codex 0.177.4, sans exécuter de script d’installation. L’installation Windows reste à tester. Les 39 tests frontend passent localement. Premiers relevés Chromium simulés à 960 et 1 280 px, corrections du dimensionnement des boutons et des notifications.
+
+À terminer avant publication : textes i18next et revue des contrôles, tests des 17 composants et des parcours, matrices Chromium complètes, mesures, documentation de test et revue, CI Windows finale. Aucun accord utilisateur pour une stable.
+
 ## Contrôle Windows intermédiaire rc.3
 
 CI [49157782965](https://github.com/Alln13k/Roomify/actions/runs/49157782965) verte pour 81e7d8b. Sur 1d1f1e8, 62 tests Rust Linux et 39 frontend réussis localement. [49158156749](https://github.com/Alln13k/Roomify/actions/runs/49158156749) a trouvé un import fs inutilisé dans la cible Windows hors tests. Import limité aux tests, sans désactiver de contrôle. Continuer la phase 2 suivant le brief en préparation, vérifier la nouvelle CI avant toute fusion.

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Check } from "lucide-react";
+import { CardMenu } from "./components/uiverse/CardMenu";
+import { ChevronDown, Check, CircleDot } from "lucide-react";
 import { Button, Clip } from "./ui";
 import { sound } from "./sound";
 export type Option = {
@@ -7,6 +8,8 @@ export type Option = {
   label: string;
   disabled?: boolean;
   group?: string;
+  detail?: string;
+  badge?: string;
 };
 export function Choice({
   label,
@@ -118,7 +121,7 @@ export function Choice({
           }
         }}
       >
-        {icon}
+        {icon ?? <CircleDot />}
         <Clip text={selected} />
         <ChevronDown />
       </Button>
@@ -153,47 +156,54 @@ export function Choice({
             e.preventDefault();
           }}
         >
-          {items.length > 6 && (
-            <input
-              type="search"
-              aria-label={"Filtrer · " + label}
-              placeholder="Rechercher…"
-              value={q}
-              onChange={(e) => {
-                search(e.target.value);
-                move(0);
-              }}
-            />
-          )}
-          <div
-            id={id}
-            role="listbox"
-            aria-label={label}
-            aria-activedescendant={list[index] ? id + index : undefined}
-          >
-            {list.map((i, n) => (
-              <div key={i.value}>
-                {i.group && i.group !== list[n - 1]?.group && (
-                  <small>{i.group}</small>
-                )}
-                <Button
-                  tabIndex={-1}
-                  role="option"
-                  value={i.value}
-                  aria-selected={value === i.value}
-                  id={id + n}
-                  disabled={i.disabled}
-                  className={index === n ? "highlight" : ""}
-                  onClick={() => pick(i)}
-                >
-                  <span className="grow">{i.label}</span>
-                  {value === i.value && <Check />}
-                </Button>
-              </div>
-            ))}
-            {!list.length && <p>Aucun résultat</p>}
-          </div>
-          {children}
+          <CardMenu>
+            {items.length > 6 && (
+              <input
+                type="search"
+                aria-label={"Filtrer · " + label}
+                placeholder="Rechercher…"
+                value={q}
+                onChange={(e) => {
+                  search(e.target.value);
+                  move(0);
+                }}
+              />
+            )}
+            <div
+              id={id}
+              role="listbox"
+              aria-label={label}
+              aria-activedescendant={list[index] ? id + index : undefined}
+            >
+              {list.map((i, n) => (
+                <div key={i.value}>
+                  {i.group && i.group !== list[n - 1]?.group && (
+                    <small>{i.group}</small>
+                  )}
+                  <Button
+                    tabIndex={-1}
+                    role="option"
+                    value={i.value}
+                    aria-selected={value === i.value}
+                    id={id + n}
+                    disabled={i.disabled}
+                    className={index === n ? "highlight" : ""}
+                    onClick={() => pick(i)}
+                  >
+                    <CircleDot />
+                    <span className="grow" title={i.label}>
+                      {i.label}
+                      {i.detail && <small>{i.detail}</small>}
+                    </span>
+                    {i.badge && <small className="count">{i.badge}</small>}
+                    {value === i.value && <Check />}
+                  </Button>
+                </div>
+              ))}
+              {!list.length && <p>Aucun résultat</p>}
+            </div>
+            {children}
+          </CardMenu>
         </div>
       )}
     </>

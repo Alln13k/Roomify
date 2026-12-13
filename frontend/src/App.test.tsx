@@ -9,8 +9,12 @@ it("retient le profil et la réduction des animations", () => {
   expect(screen.getByText("Minimale").getAttribute("aria-pressed")).toBe(
     "true",
   );
-  fireEvent.click(screen.getByRole("switch"));
-  expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(screen.getByRole("switch", { name: "Animations réduites" }));
+  expect(
+    screen
+      .getByRole("switch", { name: "Animations réduites" })
+      .getAttribute("aria-checked"),
+  ).toBe("true");
   expect(JSON.parse(localStorage.getItem("roomify.display.v1")!).state).toEqual(
     { level: "Minimale", reduce: true },
   );

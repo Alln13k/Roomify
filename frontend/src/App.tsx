@@ -1,7 +1,20 @@
+import { Sky } from "./Sky";
+import { Tabs } from "./components/uiverse/Tabs";
+import { Vertical } from "./components/uiverse/Vertical";
+import { Toggle } from "./components/uiverse/Toggle";
+import { Bell } from "./components/uiverse/Bell";
+import { AI } from "./components/uiverse/AI";
+import { Star } from "./components/uiverse/Star";
+import { credits } from "./components/uiverse/credits";
+import { CardMenu } from "./components/uiverse/CardMenu";
+import { useTheme } from "./Appearance";
+import { Search, Users } from "lucide-react";
+import { tools } from "./Tools";
+import { localDate } from "./display";
 import { Quota } from "./Quota";
 import { Appearance, appearance, tone } from "./Appearance";
 import { Tools, ToolMonitor } from "./Tools";
-import { Crystal } from "./Art";
+
 import { useEffect, useState, type ReactNode } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -17,10 +30,8 @@ import {
   Volume2,
   VolumeX,
   Play,
-  Keyboard,
   ChevronsUpDown,
   CircleUserRound,
-  Layers,
   MessageSquare,
   ArrowUpRight,
   ShieldCheck,
@@ -50,14 +61,11 @@ function Audio() {
   const audio = mix();
   return (
     <div className="stack">
-      <label>
-        <input
-          type="checkbox"
-          checked={audio.enabled}
-          onChange={() => mix.setState({ enabled: !audio.enabled })}
-        />
-        Activer les sons
-      </label>
+      <Toggle
+        label="Activer les sons"
+        value={audio.enabled}
+        change={(enabled) => mix.setState({ enabled })}
+      />{" "}
       <div className="grid">
         {(["master", "Interface", "Notifications", "Alertes"] as const).map(
           (k) => (
@@ -108,14 +116,11 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
       {section("Thèmes et densité", <Appearance />)}
       {section(
         "Apparence",
-        <label>
-          <input
-            type="checkbox"
-            checked={lines}
-            onChange={() => options.setState({ lines: !lines })}
-          />
-          Numéros de ligne dans le code
-        </label>,
+        <Toggle
+          label="Numéros de ligne dans le code"
+          value={lines}
+          change={(lines) => options.setState({ lines })}
+        />,
       )}
       {section("Sons", <Audio />)}
       {section(
@@ -133,21 +138,16 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
             ))}
           </div>
           <div className="wrap">
-            <Button
-              role="switch"
-              aria-checked={reduce}
-              onClick={() => display.setState({ reduce: !reduce })}
-            >
-              Animations réduites · {reduce ? "oui" : "non"}
-            </Button>
-            <label>
-              <input
-                type="checkbox"
-                checked={off}
-                onChange={() => options.setState({ off: !off })}
-              />
-              Aucune animation
-            </label>
+            <Toggle
+              label="Animations réduites"
+              value={reduce}
+              change={(reduce) => display.setState({ reduce })}
+            />
+            <Toggle
+              label="Aucune animation"
+              value={off}
+              change={(off) => options.setState({ off })}
+            />
           </div>
           <small>
             Animations complètes par défaut. La réduction demandée par Windows
@@ -163,17 +163,19 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
         </Button>,
       )}
       {section("Outils · Codex", <Tools />)}
-      {section("Projets et contexte", <ContextSettings />)}
+      {section("Projets et pièces jointes", <ContextSettings />)}
       {section("Sécurité et autorisations", <Protection />)}
     </>
   );
 }
 export function App() {
-  const { theme, accent, compact: dense } = appearance();
+  const useLoaded = useAccounts((s) => s.loaded);
+  const theme = useTheme();
+  const { accent, compact: dense } = appearance();
   const [page, go] = useState<"chat" | "accounts" | "settings" | "about">(
     "chat",
   );
-  const [mini, fold] = useState(false),
+  const [mini, fold] = useState(() => innerWidth < 1100),
     [menu, toggle] = useState(false),
     [error, fail] = useState(false),
     [query, filter] = useState("");
@@ -182,13 +184,46 @@ export function App() {
     meta = useMetadata();
   const projects = useProjects(go, () => fold(false));
   const active = projects.owner;
-  const [transition, animate] = useState(false);
+  const [bell, notify] = useState(false),
+    [section, choose] = useState("Thèmes et densité"),
+    [update, notice] = useState("");
+  const tool = tools((s) => s.notice);
+  const count = accounts.filter(
+    (a) => a.enabled && !checking[a.id] && statuses[a.id] !== "connected",
+  ).length;
+  const notifications = [
+    update,
+    tool,
+    active && meta[active.id]?.windows.some((w) => w.remaining === 0)
+      ? "Quota épuisé · " + active.displayName
+      : "",
+  ].filter(Boolean);
   useEffect(() => {
-    if (!active) return;
-    animate(true);
-    const timer = setTimeout(() => animate(false), 260);
-    return () => clearTimeout(timer);
-  }, [active?.id]);
+    const resize = () => fold(innerWidth < 1100);
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  useEffect(() => {
+    if (!window.IntersectionObserver) return;
+    const observer = new IntersectionObserver((entries) =>
+      entries.forEach((e) =>
+        e.target.toggleAttribute("data-away", !e.isIntersecting),
+      ),
+    );
+    const observe = () =>
+      document
+        .querySelectorAll(
+          ".rmx-Peg,.rmx-AI,.rmx-Pyramid,.rmx-Liquid,.rmx-Cubes,.rmx-Generating",
+        )
+        .forEach((el) => observer.observe(el));
+    const updates = new MutationObserver(observe);
+    updates.observe(document.body, { subtree: true, childList: true });
+    observe();
+    return () => {
+      observer.disconnect();
+      updates.disconnect();
+    };
+  }, []);
   const state = (a: (typeof accounts)[number]) =>
     t(
       "accounts." +
@@ -249,284 +284,377 @@ export function App() {
   const version = "v" + __VERSION__ + " · " + channel(__VERSION__);
   const q = settings ? query.trim().toLowerCase() : "";
   const status = active ? state(active) : "Aucun compte sélectionné";
-  return (
-    <div
-      className="app"
-      data-theme={theme}
-      style={{ "--accent": tone(accent, theme) } as React.CSSProperties}
-      onPointerMove={(e) => {
-        if (e.currentTarget.dataset.still === "true") return;
-        const el = (e.target as Element).closest<HTMLElement>(".empty");
-        if (el) {
-          el.style.setProperty(
-            "--px",
-            String((e.clientX / innerWidth - 0.5) * 8) + "px",
-          );
-          el.style.setProperty(
-            "--py",
-            String((e.clientY / innerHeight - 0.5) * 8) + "px",
-          );
-        }
-      }}
-      data-mini={mini}
-      data-level={profile}
-      data-compact={dense}
-      data-lines={lines}
-      data-still={!!(off || system || reduce || profile === "Minimale")}
-      data-off={off}
-      onClickCapture={(e) => {
-        const node = e.target as HTMLElement;
-        if (node.closest("[data-preview]")) return;
-        if (node.closest("input[type=checkbox]"))
-          sound((node as HTMLInputElement).checked ? "activer" : "désactiver");
-        else if (node.closest("button"))
-          sound(
-            node.closest("dialog .primary,button[type=submit]")
-              ? "valider"
-              : "clic",
-          );
-      }}
+  const names = [
+    "Thèmes et densité",
+    "Apparence",
+    "Sons",
+    "Animations et performances",
+    "Outils · Codex",
+    "Projets et pièces jointes",
+    "Sécurité et autorisations",
+    "Mises à jour",
+    "À propos",
+  ].filter((v) => v.toLowerCase().includes(q));
+  function jump(title: string) {
+    choose(title);
+    document
+      .getElementById(
+        title === "Mises à jour" ? "update-host" : "pref-" + title,
+      )
+      ?.scrollIntoView?.({ block: "start" });
+  }
+  const avatar = (
+    <Button
+      className="avatar"
+      aria-label="Compte actif"
+      title={active?.displayName ?? "Comptes"}
+      onClick={() => toggle(true)}
     >
-      <header className="title row">
-        <Button
-          title="Réduire ou étendre le rail"
-          aria-label="Rail latéral"
-          onClick={() => fold(!mini)}
-        >
-          <PanelLeft />
-        </Button>
-        <Layers />
-        <b>Roomify</b>
-        {projects.path && (
-          <div className="row trail">
-            <span>/</span>
-            <Clip text={projects.path} />
-            {active && (
-              <>
-                <span>/</span>
-                <Clip text={active.displayName} />
-              </>
-            )}
-          </div>
-        )}
-        <div className="drag grow" data-tauri-drag-region="" />
-        <Button title="Raccourcis · Ctrl+/" onClick={projects.help}>
-          <Keyboard />
-        </Button>
-        {isTauri() &&
-          (
-            [
-              ["Réduire", Minus, "minimize"],
-              ["Agrandir ou restaurer", Square, "toggleMaximize"],
-              ["Fermer la fenêtre", X, "close"],
-            ] as const
-          ).map(([label, Icon, k]) => (
-            <Button
-              key={k}
-              title={label}
-              aria-label={label}
-              onClick={() => {
-                const handle = getCurrentWindow();
-                void handle[k]().catch(() => fail(true));
-              }}
-            >
-              <Icon />
-            </Button>
-          ))}
-      </header>
-      <aside className="rail">
-        <MotionConfig
-          reducedMotion={
-            off || system || reduce || profile === "Minimale"
-              ? "always"
-              : "user"
-          }
-        >
-          {projects.sidebar}
-        </MotionConfig>
-        <nav className="stack">
-          <Quota id={active?.id} />
-          <Button
-            title="Conversation"
-            aria-current={page === "chat" ? "page" : undefined}
-            onClick={() => go("chat")}
-          >
-            <MessageSquare />
-            <span>Conversation</span>
-          </Button>
-          <Button
-            title="Paramètres"
-            aria-current={settings ? "page" : undefined}
-            onClick={() => {
-              filter("");
-              go("settings");
-            }}
-          >
-            <Settings />
-            <span>Paramètres</span>
-          </Button>
-          <Button
-            className="identity"
-            title={status}
-            onClick={() => toggle(true)}
-          >
-            {transition ? <Crystal small /> : <CircleUserRound />}
-            <span className="grow">
-              <Clip text={active?.displayName ?? "Comptes"} />
-              <small>
-                {status}
-                {active &&
-                  meta[active.id]?.windows[0] &&
-                  statuses[active.id] === "connected" && (
-                    <span className="quota">
-                      {" "}
-                      · {meta[active.id].windows[0].remaining} %
-                    </span>
-                  )}
-              </small>
-            </span>
-            <ChevronsUpDown />
-          </Button>
-        </nav>
-      </aside>
-      <main>
-        {error && <Toast>Commande de fenêtre indisponible</Toast>}
-        {page === "chat" ? (
-          projects.body
-        ) : page === "accounts" ? (
-          <AccountsPage />
-        ) : (
-          <div className={settings ? "page stack preferences" : "page stack"}>
-            <h1>{about ? "À propos et mises à jour" : "Paramètres"}</h1>
-            {settings && (
-              <>
-                <nav className="stack prefNav" aria-label="Sections">
-                  {[
-                    "Thèmes et densité",
-                    "Apparence",
-                    "Sons",
-                    "Animations et performances",
-                    "Comptes",
-                    "Outils · Codex",
-                    "Projets et contexte",
-                    "Sécurité et autorisations",
-                    "Mises à jour",
-                  ]
-                    .filter((t) => t.toLowerCase().includes(q))
-                    .map((t) => (
-                      <Button
-                        key={t}
-                        onClick={() =>
-                          document
-                            .getElementById(
-                              t === "Mises à jour"
-                                ? "update-host"
-                                : "pref-" + t,
-                            )
-                            ?.scrollIntoView({ block: "start" })
-                        }
-                      >
-                        {t}
-                      </Button>
-                    ))}
-                </nav>
-                <input
-                  type="search"
-                  placeholder="Rechercher une section"
-                  aria-label="Rechercher une section"
-                  value={query}
-                  onChange={(e) => filter(e.target.value)}
-                />
-                <Preferences query={q} go={() => go("accounts")} />
-              </>
-            )}
-            <div id="update-host" hidden={!"mises à jour".includes(q)}>
-              <h2>Mises à jour</h2>
-              <p>Contrôle au démarrage puis toutes les six heures.</p>
-            </div>
-            {settings && "langue".includes(q) && (
-              <section>Langue · Français</section>
-            )}
-            {"à propos".includes(q) && (
-              <section>
-                <h2>À propos de Roomify</h2>
-                <p>{version} · Alln13k · Licence MIT</p>
-                <p>Inter et JetBrains Mono · SIL OFL 1.1</p>
-              </section>
-            )}
-          </div>
-        )}
-        <Updates settings={(settings || about) && "mises à jour".includes(q)} />
-      </main>
-      <div className="stack toastStack" id="notices" />
-      <ToolMonitor />
-      <footer className="row">
-        <ShieldCheck />
-        <Clip text={(active?.displayName ?? "Comptes") + " · " + status} />
-        <Clip text={projects.model} />
-        <span>{write ? "Build" : "Plan"}</span>
-        <div className="grow">
-          <Clip text={quota(active)} />
+      {active?.displayName.slice(0, 1).toUpperCase() || <CircleUserRound />}
+    </Button>
+  );
+  return (
+    <MotionConfig
+      reducedMotion={
+        off || system || reduce || profile === "Minimale" ? "always" : "user"
+      }
+    >
+      <div
+        className="app"
+        data-theme={theme}
+        style={{ "--accent": tone(accent, theme) } as React.CSSProperties}
+        data-mini={mini}
+        data-level={profile}
+        data-compact={dense}
+        data-lines={lines}
+        data-still={!!(off || system || reduce || profile === "Minimale")}
+        data-off={off}
+        onClickCapture={(e) => {
+          const node = e.target as HTMLElement;
+          if (node.closest("[data-preview]")) return;
+          if (node.closest("input[type=checkbox]"))
+            sound(
+              (node as HTMLInputElement).checked ? "activer" : "désactiver",
+            );
+          else if (node.closest("button"))
+            sound(
+              node.closest("dialog .primary,button[type=submit]")
+                ? "valider"
+                : "clic",
+            );
+        }}
+      >
+        <div className="skyHost">
+          <Sky />
         </div>
-        <Button
-          aria-label="Couper ou rétablir le son"
-          aria-pressed={!audio.enabled}
-          onClick={() => mix.setState({ enabled: !audio.enabled })}
-        >
-          {audio.enabled ? <Volume2 /> : <VolumeX />}
-        </Button>
-        <Button onClick={() => go("about")}>{version}</Button>
-      </footer>
-      {menu && (
-        <Modal title="Comptes" className="picker" onClose={() => toggle(false)}>
-          {providers.map((p) => (
-            <div className="stack" key={p.id}>
-              <strong>{p.name}</strong>
-              {accounts
-                .filter((a) => a.providerId === p.id)
-                .map((a) => (
+        <header className="title">
+          <div className="row brand">
+            <Button
+              className="mark"
+              aria-label="Rail latéral"
+              title="Réduire ou étendre le rail"
+              onClick={() => fold(!mini)}
+            >
+              R
+            </Button>
+            <strong>Roomify</strong>
+            <span className="drag grow" data-tauri-drag-region="">
+              {projects.path && <Clip text={"/ " + projects.path} />}
+            </span>
+          </div>
+          <Tabs
+            label="Navigation"
+            items={[
+              { name: "Conversation", icon: <MessageSquare /> },
+              { name: "Comptes", count, icon: <Users /> },
+              { name: "Paramètres", icon: <Settings /> },
+            ]}
+            index={page === "chat" ? 0 : page === "accounts" ? 1 : 2}
+            onChange={(i) => {
+              filter("");
+              go((["chat", "accounts", "settings"] as const)[i]);
+            }}
+          />
+          <div className="row actionsTop">
+            <Button
+              title="Commandes · Ctrl+K"
+              aria-label="Rechercher"
+              onClick={projects.palette}
+            >
+              <Search />
+              <span>Rechercher</span>
+              <kbd>Ctrl K</kbd>
+            </Button>
+            <Bell
+              key={notifications.length}
+              aria-label="Notifications"
+              title="Notifications"
+              onClick={() => notify(true)}
+            >
+              {!!notifications.length && <b>{notifications.length}</b>}
+            </Bell>
+            <Quota id={active?.id} />
+            {avatar}
+            {isTauri() &&
+              (
+                [
+                  ["Réduire", Minus, "minimize"],
+                  ["Agrandir ou restaurer", Square, "toggleMaximize"],
+                  ["Fermer la fenêtre", X, "close"],
+                ] as const
+              ).map(([label, Icon, k]) => (
+                <Button
+                  key={k}
+                  title={label}
+                  aria-label={label}
+                  onClick={() => {
+                    const handle = getCurrentWindow();
+                    void handle[k]().catch(() => fail(true));
+                  }}
+                >
+                  <Icon />
+                </Button>
+              ))}
+          </div>
+        </header>
+        {bell && (
+          <Modal title="Notifications" onClose={() => notify(false)}>
+            <CardMenu>
+              {!notifications.length ? (
+                <p>Aucune notification</p>
+              ) : (
+                notifications.map((v) => (
                   <Button
-                    className="profile"
-                    key={a.id}
+                    key={v}
                     onClick={() => {
-                      toggle(false);
-                      if (
-                        projects.canPick &&
-                        a.enabled &&
-                        statuses[a.id] === "connected"
-                      ) {
-                        projects.pick(a.id);
-                        return;
-                      }
-                      projects.inspect(a.id);
-                      go("accounts");
+                      notify(false);
+                      go(
+                        v === tool
+                          ? "settings"
+                          : v === update
+                            ? "about"
+                            : "accounts",
+                      );
+                      if (v === tool)
+                        requestAnimationFrame(() => jump("Outils · Codex"));
                     }}
                   >
-                    <CircleUserRound />
-                    <Clip text={a.displayName} />
-                    <small>
-                      {state(a)} · {quota(a)} ·{" "}
-                      {projects.canPick &&
-                      a.enabled &&
-                      statuses[a.id] === "connected"
-                        ? "Proposer par défaut pour ce projet"
-                        : "Détails"}
-                    </small>
+                    {v}
                   </Button>
-                ))}
-            </div>
-          ))}
+                ))
+              )}
+            </CardMenu>
+          </Modal>
+        )}
+        <aside className="rail">
           <Button
-            className="primary"
-            onClick={() => {
-              toggle(false);
-              go("accounts");
-            }}
+            title="Afficher ou masquer les projets"
+            aria-label="Afficher ou masquer les projets"
+            className="railToggle"
+            onClick={() => fold(!mini)}
           >
-            Gérer les comptes
+            <PanelLeft />
           </Button>
-        </Modal>
-      )}
-    </div>
+          <MotionConfig
+            reducedMotion={
+              off || system || reduce || profile === "Minimale"
+                ? "always"
+                : "user"
+            }
+          >
+            {projects.sidebar}
+          </MotionConfig>
+          <div className="railAccount">
+            <Button
+              className="identity"
+              title={status}
+              aria-label="Sélectionner un compte"
+              onClick={() => toggle(true)}
+            >
+              <CircleUserRound />
+              <span className="grow">
+                <Clip text={active?.displayName ?? "Compte"} />
+                <small>{status}</small>
+              </span>
+              <ChevronsUpDown />
+            </Button>
+            <Quota id={active?.id} />
+          </div>
+        </aside>
+        <main>
+          <div className="stack toastStack" id="notices" />
+          {error && <Toast>Commande de fenêtre indisponible</Toast>}
+          {!useLoaded && (
+            <div className="startup">
+              <AI />
+            </div>
+          )}
+          <div className="workspace" hidden={page !== "chat"}>
+            {projects.body}
+          </div>
+          {page === "accounts" && <AccountsPage />}
+          {(about || settings) && (
+            <div className="settingsLayout" data-about={about}>
+              {settings && (
+                <nav className="prefNav stack">
+                  <input
+                    type="search"
+                    placeholder="Rechercher une section"
+                    aria-label="Rechercher une section"
+                    value={query}
+                    onChange={(e) => filter(e.target.value)}
+                  />
+                  <Vertical
+                    options={names}
+                    label="Sections"
+                    value={section}
+                    choose={jump}
+                  />
+                </nav>
+              )}
+              <div className="page stack preferences">
+                {settings && (
+                  <>
+                    <Tabs
+                      label="Réglages"
+                      items={[
+                        { name: "Interface" },
+                        { name: "Outils" },
+                        { name: "Sécurité" },
+                      ]}
+                      index={
+                        section.includes("Outils")
+                          ? 1
+                          : section.includes("Sécurité")
+                            ? 2
+                            : 0
+                      }
+                      onChange={(i) =>
+                        jump(
+                          [
+                            "Thèmes et densité",
+                            "Outils · Codex",
+                            "Sécurité et autorisations",
+                          ][i],
+                        )
+                      }
+                    />
+                    <Preferences query={q} go={() => go("accounts")} />
+                  </>
+                )}
+                <section id="update-host" hidden={!"mises à jour".includes(q)}>
+                  <h2>Mises à jour</h2>
+                  <p>Vérification au démarrage puis toutes les six heures.</p>
+                </section>
+                {"à propos".includes(q) && (
+                  <section id="pref-À propos" className="stack">
+                    <div className="row">
+                      <AI calm />
+                      <div>
+                        <h2>À propos de Roomify</h2>
+                        <p>{version} · Alln13k · Licence MIT</p>
+                      </div>
+                    </div>
+                    <Star />
+                    <p>Inter et JetBrains Mono · SIL OFL 1.1</p>
+                    <details>
+                      <summary>Composants Uiverse · Licence MIT</summary>
+                      {credits.map(([name, author, url]) => (
+                        <p key={name} title={url}>
+                          {name} · {author} · MIT
+                        </p>
+                      ))}
+                    </details>
+                  </section>
+                )}
+              </div>
+            </div>
+          )}
+          <Updates
+            announce={notice}
+            settings={(settings || about) && "mises à jour".includes(q)}
+          />
+        </main>
+
+        <ToolMonitor />
+        <footer className="row">
+          <ShieldCheck />
+          <Clip text={(active?.displayName ?? "Comptes") + " · " + status} />
+          <Clip text={projects.model} />
+          <span>{write ? "Build" : "Plan"}</span>
+          <div className="grow">
+            <Clip text={quota(active)} />
+          </div>
+          <Button
+            aria-label="Couper ou rétablir le son"
+            aria-pressed={!audio.enabled}
+            onClick={() => mix.setState({ enabled: !audio.enabled })}
+          >
+            {audio.enabled ? <Volume2 /> : <VolumeX />}
+          </Button>
+          <Button onClick={() => go("about")}>{version}</Button>
+        </footer>
+        {menu && (
+          <Modal
+            title="Comptes"
+            className="picker"
+            onClose={() => toggle(false)}
+          >
+            <CardMenu>
+              {providers.map((p) => (
+                <div className="stack" key={p.id}>
+                  <strong>{p.name}</strong>
+                  {accounts
+                    .filter((a) => a.providerId === p.id)
+                    .map((a) => (
+                      <Button
+                        className="profile"
+                        key={a.id}
+                        onClick={() => {
+                          toggle(false);
+                          if (
+                            projects.canPick &&
+                            a.enabled &&
+                            statuses[a.id] === "connected"
+                          ) {
+                            projects.pick(a.id);
+                            return;
+                          }
+                          projects.inspect(a.id);
+                          go("accounts");
+                        }}
+                      >
+                        <CircleUserRound />
+                        <Clip text={a.displayName} />
+                        <small>
+                          {state(a)} ·{" "}
+                          {a.lastCheckedAt
+                            ? localDate(a.lastCheckedAt)
+                            : "Jamais vérifié"}{" "}
+                          · {quota(a)} ·{" "}
+                          {projects.canPick &&
+                          a.enabled &&
+                          statuses[a.id] === "connected"
+                            ? "Proposer par défaut pour ce projet"
+                            : "Détails"}
+                        </small>
+                      </Button>
+                    ))}
+                </div>
+              ))}
+              <Button
+                className="primary"
+                onClick={() => {
+                  toggle(false);
+                  go("accounts");
+                }}
+              >
+                Gérer les comptes
+              </Button>
+            </CardMenu>
+          </Modal>
+        )}
+      </div>
+    </MotionConfig>
   );
 }

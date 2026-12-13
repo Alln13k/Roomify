@@ -1,3 +1,5 @@
+import { Liquid } from "./components/uiverse/Liquid";
+import { Glow } from "./components/uiverse/Glow";
 import { createPortal } from "react-dom";
 import { sound } from "./sound";
 import { Download } from "lucide-react";
@@ -9,7 +11,13 @@ import { Button, Modal, Toast } from "./ui";
 const interval = 6 * 60 * 60 * 1000;
 const none = "Aucune mise à jour disponible";
 const network = "Connexion impossible. Vérifiez votre accès à Internet.";
-export function Updates({ settings }: { settings: boolean }) {
+export function Updates({
+  settings,
+  announce,
+}: {
+  settings: boolean;
+  announce?: (v: string) => void;
+}) {
   const active = useRef(false);
   const pending = useRef<Update | null>(null);
   const [update, setUpdate] = useState<Update | null>(null);
@@ -33,6 +41,7 @@ export function Updates({ settings }: { settings: boolean }) {
       const result = await check({ timeout: 15000 });
       pending.current = result;
       setUpdate(result);
+      announce?.(result ? "Roomify " + result.version + " disponible" : "");
       if (result) sound("miseÀJour");
       if (!result) setMessage(none);
     } catch (error) {
@@ -73,6 +82,7 @@ export function Updates({ settings }: { settings: boolean }) {
     void pending.current?.close().catch(() => {});
     pending.current = null;
     setUpdate(null);
+    announce?.("");
     setMessage("");
   }
   async function install() {
@@ -148,15 +158,13 @@ export function Updates({ settings }: { settings: boolean }) {
           <div className="prose" data-update>
             {update.body}
           </div>
-          {phase === "download" && (
-            <progress aria-label="Téléchargement" value={percent} max={100} />
-          )}
+          {phase === "download" && <Liquid percent={percent} />}
           {message && <Toast>{message}</Toast>}
           <div className="wrap">
             <Button disabled={busy} onClick={dismiss}>
               Plus tard
             </Button>
-            <Button disabled={busy} className="primary" onClick={install}>
+            <Glow disabled={busy} className="primary" onClick={install}>
               <Download />
               {phase === "download"
                 ? percent === undefined
@@ -167,7 +175,7 @@ export function Updates({ settings }: { settings: boolean }) {
                   : message
                     ? "Réessayer"
                     : "Mettre à jour"}
-            </Button>
+            </Glow>
           </div>
         </Modal>
       )}

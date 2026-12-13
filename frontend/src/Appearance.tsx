@@ -1,75 +1,81 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { Button } from "./ui";
-import { Check } from "lucide-react";
+import { Tabs } from "./components/uiverse/Tabs";
+import { Vertical } from "./components/uiverse/Vertical";
+import { Toggle } from "./components/uiverse/Toggle";
+import { useSyncExternalStore } from "react";
 export const appearance = create(
-  persist(() => ({ theme: "Graphite", accent: "Glacier", compact: false }), {
+  persist(() => ({ theme: "Windows", accent: "Glacier", compact: false }), {
     name: "roomify.surface.1",
+    merge: (saved, initial) => {
+      const pref = { ...initial, ...(saved as typeof initial) };
+      if (pref.theme === "Givre") pref.theme = "Ciel";
+      if (["Graphite", "Minuit"].includes(pref.theme)) pref.theme = "Nuit";
+      return pref;
+    },
   }),
 );
-const accents = {
-  Glacier: ["#abd9ff", "#15578a"],
-  Jade: ["#8ce9c6", "#096449"],
-  Lavande: ["#c8baff", "#6044aa"],
-  Rose: ["#ffbacf", "#973459"],
-  Ambre: ["#ffd398", "#804905"],
-  Lagune: ["#86e4ed", "#07606b"],
+const tones: Record<string, string[]> = {
+  Glacier: ["#1956a2", "#a4cdff"],
+  Jade: ["#00624a", "#78dfbf"],
+  Lavande: ["#643bad", "#d2baff"],
+  Rose: ["#963053", "#ffb5ce"],
+  Ambre: ["#824407", "#ffcf87"],
+  Lagune: ["#006273", "#85e1ee"],
 };
 export function tone(accent: string, theme: string) {
-  return (accents[accent as keyof typeof accents] ?? accents.Glacier)[
-    Number(theme === "Givre")
-  ];
+  return (tones[accent] ?? tones.Glacier)[Number(theme === "Nuit")];
+}
+const windows =
+  typeof matchMedia === "function"
+    ? matchMedia("(prefers-color-scheme: dark)")
+    : undefined;
+function subscribe(fn: () => void) {
+  windows?.addEventListener?.("change", fn);
+  return () => windows?.removeEventListener?.("change", fn);
+}
+export function useTheme() {
+  const theme = appearance((s) => s.theme);
+  const dark = useSyncExternalStore(subscribe, () => windows?.matches ?? false);
+  return theme === "Windows" ? (dark ? "Nuit" : "Ciel") : theme;
 }
 export function Appearance() {
-  const { theme, accent, compact } = appearance();
+  const { theme, accent, compact } = appearance(),
+    active = useTheme();
   return (
-    <div className="stack">
-      <div className="swatches">
-        {["Graphite", "Minuit", "Givre"].map((t) => (
-          <Button
-            key={t}
-            data-theme={t}
-            aria-pressed={t === theme}
-            onClick={() => appearance.setState({ theme: t })}
-          >
-            <span aria-hidden className="miniature">
-              <i />
-              <i />
-              <i style={{ background: tone(accent, t) }} />
-            </span>
-            <span className="row">
-              {t}
-              {t === theme && <Check />}
-            </span>
-          </Button>
-        ))}
+    <div className="themePick">
+      <div className="stack">
+        <strong>Thème</strong>
+        <Vertical
+          label="Thème"
+          options={["Windows", "Ciel", "Nuit"]}
+          value={theme}
+          choose={(theme) => appearance.setState({ theme })}
+        />
+        <Toggle
+          label="Thème Nuit"
+          value={active === "Nuit"}
+          change={(on) => appearance.setState({ theme: on ? "Nuit" : "Ciel" })}
+        />
       </div>
-      <div className="wrap">
-        <small>Accent · {accent}</small>
-        {Object.keys(accents).map((a) => (
-          <Button
-            key={a}
-            title={a}
-            aria-label={a}
-            aria-pressed={accent === a}
-            className="pigment"
-            onClick={() => appearance.setState({ accent: a })}
-          >
-            <span style={{ background: tone(a, theme) }} />
-          </Button>
-        ))}
+      <div className="stack">
+        <strong>Accent</strong>
+        <Vertical
+          colors={(name) => tone(name, active)}
+          label="Accent"
+          options={Object.keys(tones)}
+          value={accent}
+          choose={(accent) => appearance.setState({ accent })}
+        />
       </div>
-      <div className="wrap">
-        <small>Densité</small>
-        {["Confortable", "Compacte"].map((t, i) => (
-          <Button
-            key={t}
-            aria-pressed={Number(compact) === i}
-            onClick={() => appearance.setState({ compact: !!i })}
-          >
-            {t}
-          </Button>
-        ))}
+      <div className="stack">
+        <strong>Densité</strong>
+        <Tabs
+          label="Densité"
+          items={[{ name: "Confortable" }, { name: "Compacte" }]}
+          index={+compact}
+          onChange={(i) => appearance.setState({ compact: !!i })}
+        />
       </div>
     </div>
   );

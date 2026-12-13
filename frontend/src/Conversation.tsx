@@ -7,7 +7,11 @@ import { recheck, useAccounts } from "./features/accounts/store";
 import { Fragment } from "react";
 import { WrapText, RotateCcw } from "lucide-react";
 import { Inspector } from "./Inspector";
-import { Crystal } from "./Art";
+import { Tabs } from "./components/uiverse/Tabs";
+import { AI } from "./components/uiverse/AI";
+import { Cubes } from "./components/uiverse/Cubes";
+import { Generating } from "./components/uiverse/Generating";
+import { MessageBox } from "./components/uiverse/MessageBox";
 import { sound } from "./sound";
 import { localDate } from "./display";
 import { Clip } from "./ui";
@@ -16,7 +20,7 @@ import {
   ArrowDown,
   ArrowUp,
   PanelRight,
-  Paperclip,
+  Plus,
   FolderPlus,
   Square,
   ShieldAlert,
@@ -298,7 +302,7 @@ export function Conversation({
   const [history, set] = useState<Message[]>([]);
   const [text, edit] = useState("");
   const [pending, start] = useState("");
-  const [pulse, setPulse] = useState<"success" | "error">();
+  const [loading, loaded] = useState(true);
   const [answer, append] = useState("");
   const [error, fail] = useState("");
   const [frame, update] = useState<Frame>({});
@@ -391,7 +395,10 @@ export function Conversation({
       .then((m) => {
         if (active) set(m);
       })
-      .catch(() => fail(t("conversation.history")));
+      .catch(() => fail(t("conversation.history")))
+      .finally(() => {
+        if (active) loaded(false);
+      });
     return () => {
       active = false;
       if (live.current)
@@ -465,13 +472,13 @@ export function Conversation({
       setPlan(proposed);
       files.clear();
       if (accountId) localStorage.setItem("roomify.recent", accountId);
-      setPulse("success");
+
       sound("fin");
       edit("");
     } catch (e) {
       if (accountId && typeof e === "string" && e.includes("Compte déconnecté"))
         void recheck(accountId);
-      setPulse("error");
+
       sound("erreur");
       edit(sent);
       reload((v) => v + 1);
@@ -512,7 +519,14 @@ export function Conversation({
     <div className="stage" onPaste={files.paste}>
       {files.overlay}
       <div className="chat">
-        <header className="row">
+        <header className="row chatHeading">
+          <Tabs
+            label="Mode de conversation"
+            items={[{ name: "Plan" }, { name: "Build" }]}
+            index={+write}
+            disabled={!!pending}
+            onChange={(i) => changeMode(i ? "Build" : "Plan")}
+          />
           <Clip
             text={
               (account || "Choisissez un compte") +
@@ -540,10 +554,16 @@ export function Conversation({
             setUp(el.scrollHeight - el.scrollTop - el.clientHeight > 50);
           }}
         >
-          {!history.length && !pending && (
+          {loading && (
+            <div className="historyLoad" role="status">
+              <Cubes />
+              Ouverture de la conversation…
+            </div>
+          )}
+          {!loading && !history.length && !pending && (
             <div className="empty">
               <Bot />
-              <h2>Nouvelle discussion</h2>
+              <h2>Nouvelle conversation</h2>
               <p>Décrivez votre demande et joignez les fichiers utiles.</p>
             </div>
           )}
@@ -616,11 +636,14 @@ export function Conversation({
             <>
               <article className="user prose">{pending}</article>
               <article className="prose typing">
-                <div className="row">
-                  <Crystal small state="thinking" />
-                  {t("conversation.wait")}
-                </div>
-                {answer}
+                {!answer ? (
+                  <div className="thinking" role="status">
+                    <AI />
+                    <Generating />
+                  </div>
+                ) : (
+                  <Answer body={answer} />
+                )}
               </article>
             </>
           )}
@@ -631,7 +654,7 @@ export function Conversation({
             Aller en bas
           </Button>
         )}
-        <section className="composer stack glass">
+        <MessageBox>
           <div className="chips">
             {accountPicker?.(!!pending)}
             <Quota id={accountId} />
@@ -729,15 +752,13 @@ export function Conversation({
             </small>
           )}
           {error && <div role="alert">{error}</div>}
-          <div className="row">
-            {pulse && !pending && <Crystal small state={pulse} />}
-            {summary}
-          </div>
+          <div className="row">{summary}</div>
           {files.strip}
           <textarea
             disabled={!ready || !!pending}
             aria-label="Message"
             value={text}
+            rows={1}
             placeholder={t("conversation.message") + " · Ctrl + Entrée"}
             onKeyDown={(e) => {
               if (e.ctrlKey && e.key === "Enter") void send();
@@ -751,7 +772,7 @@ export function Conversation({
               disabled={!!pending || files.busy}
               onClick={files.pick}
             >
-              <Paperclip />
+              <Plus />
             </Button>
             <Button
               disabled={!!pending || files.busy}
@@ -770,6 +791,7 @@ export function Conversation({
               <RefreshCw />
             </Button>
             <span className="grow" />
+            {pending && answer && <AI small />}
             {pending ? (
               <Button className="danger" onClick={() => void control()}>
                 <Square />
@@ -792,7 +814,7 @@ export function Conversation({
               </Button>
             )}
           </div>
-        </section>
+        </MessageBox>
       </div>
       {panel && (
         <Inspector
@@ -803,6 +825,9 @@ export function Conversation({
           context={
             <>
               {summary}
+              {files.files.map((f) => (
+                <Clip key={f.id} text={f.name} />
+              ))}
               {context}
             </>
           }

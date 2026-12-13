@@ -88,16 +88,16 @@ it("conserve un contraste AA sur le verre au-dessus du blanc", () => {
     4.5,
   );
 });
-it("applique Givre, Jade et la densité compacte et les conserve", () => {
+it("applique Ciel, Jade et la densité compacte et les conserve", () => {
   const view = render(<App />);
   fireEvent.click(screen.getByText("Paramètres"));
-  for (const title of ["Givre", "Jade", "Compacte"])
+  for (const title of ["Ciel", "Jade", "Compacte"])
     fireEvent.click(screen.getByRole("button", { name: title }));
   const root = view.container.querySelector(".app")!;
-  expect(root.getAttribute("data-theme")).toBe("Givre");
+  expect(root.getAttribute("data-theme")).toBe("Ciel");
   expect(root.getAttribute("data-compact")).toBe("true");
   expect(JSON.parse(localStorage.getItem("roomify.surface.1")!).state).toEqual({
-    theme: "Givre",
+    theme: "Ciel",
     accent: "Jade",
     compact: true,
   });

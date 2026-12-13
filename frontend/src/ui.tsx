@@ -1,29 +1,49 @@
 import { createPortal } from "react-dom";
 import {
+  Children,
+  isValidElement,
   useEffect,
-  useId,
   useRef,
-  type ComponentProps,
+  useId,
   type ReactNode,
+  type ComponentProps,
 } from "react";
 import { X, Info } from "lucide-react";
 import { sound } from "./sound";
+import { displayPath } from "./display";
 export function Button({
   className = "",
   type = "button",
-  ...props
+  children,
+  title,
+  ...rest
 }: ComponentProps<"button">) {
-  return <button type={type} className={"btn " + className} {...props} />;
+  const content = Children.toArray(children);
+  const icon =
+    content.length === 1 &&
+    isValidElement(content[0]) &&
+    content[0].type !== Clip;
+  return (
+    <button
+      type={type}
+      title={title ?? rest["aria-label"]}
+      data-icon={icon}
+      className={("btn " + className).trim()}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
 }
 export function Toast({ children }: { children: ReactNode }) {
-  const toast = (
-    <div className="toast glass row" role="status">
-      <Info />
-      {children}
-    </div>
-  );
   const host = document.getElementById("notices");
-  return host ? createPortal(toast, host) : toast;
+  const content = (
+    <aside role="status" className="toast glass">
+      <Info />
+      <div className="grow">{children}</div>
+    </aside>
+  );
+  return host ? createPortal(content, host) : content;
 }
 export function Modal({
   title,
@@ -38,46 +58,48 @@ export function Modal({
   children: ReactNode;
   className?: string;
 }) {
-  const ref = useRef<HTMLDialogElement>(null),
-    id = useId();
+  const node = useRef<HTMLDialogElement>(null);
+  const heading = useId();
   useEffect(() => {
-    const d = ref.current!;
-    d.showModal();
-    d.querySelector<HTMLElement>("[data-initial]")?.focus({
-      preventScroll: true,
-    });
+    const sheet = node.current!;
+    sheet.showModal();
+    const first =
+      sheet.querySelector<HTMLElement>("[data-initial]") ??
+      sheet.querySelector<HTMLElement>("input:not([type=checkbox])");
+    first?.focus({ preventScroll: true });
     sound(title === "Commandes" ? "palette" : "ouvrir");
     return () => {
-      d.close();
+      sheet.close();
       sound("fermer");
     };
   }, [title]);
   return (
     <dialog
-      className={"glass " + className}
-      aria-labelledby={id}
-      ref={ref}
+      ref={node}
+      className={"sheet " + className}
+      aria-labelledby={heading}
       onCancel={(e) => {
         e.preventDefault();
         if (!locked) onClose();
       }}
     >
       <header className="row">
-        <h2 className="grow" id={id}>
+        <h2 title={title} id={heading}>
           {title}
         </h2>
-        <Button disabled={locked} onClick={onClose} aria-label="Fermer">
+        <Button aria-label="Fermer" disabled={locked} onClick={onClose}>
           <X />
         </Button>
       </header>
-      <div className="dialogBody stack">{children}</div>
+      <section className="dialogBody stack">{children}</section>
     </dialog>
   );
 }
 export function Clip({ text }: { text: string }) {
+  const label = displayPath(text);
   return (
-    <span title={text} className="clip">
-      {text}
+    <span dir="auto" className="clip" title={label}>
+      {label}
     </span>
   );
 }

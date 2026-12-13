@@ -1,3 +1,4 @@
+import { Tabs } from "./components/uiverse/Tabs";
 import { Choice } from "./Choice";
 import { useState, type ReactNode } from "react";
 import { Button } from "./ui";
@@ -58,8 +59,8 @@ export function Inspector({
   const names = [
     "Fichiers modifiés",
     "Sortie des commandes",
-    "Contexte joint",
-    "Détails",
+    "Pièces jointes",
+    "Informations",
   ];
   function adjust(w: number) {
     const value = Math.round(Math.max(256, Math.min(640, w)));
@@ -88,17 +89,17 @@ export function Inspector({
         }}
       />
       <div className="row">
-        {[Files, Terminal, Paperclip, Info].map((Icon, i) => (
-          <Button
-            key={i}
-            title={names[i]}
-            aria-label={names[i]}
-            aria-pressed={tab === i}
-            onClick={() => select(i)}
-          >
-            <Icon />
-          </Button>
-        ))}
+        <Tabs
+          label="Inspecteur"
+          icons
+          items={[Files, Terminal, Paperclip, Info].map((Icon, i) => ({
+            name: names[i],
+            icon: <Icon />,
+            count: i === 0 && diff ? diff.split(/\n(?=diff --git )/).length : 0,
+          }))}
+          index={tab}
+          onChange={select}
+        />{" "}
         <span className="grow" />
         <Button onClick={close} title="Replier">
           <X />

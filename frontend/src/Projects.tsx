@@ -1,6 +1,10 @@
 import { motion } from "motion/react";
 import { useInspection } from "./features/accounts/store";
-import { Crystal } from "./Art";
+import { Round } from "./components/uiverse/Round";
+import { Glass } from "./components/uiverse/Glass";
+import { CardMenu } from "./components/uiverse/CardMenu";
+import { Pyramid } from "./components/uiverse/Pyramid";
+import { Glow } from "./components/uiverse/Glow";
 import { Clip } from "./ui";
 import { Choice } from "./Choice";
 
@@ -64,6 +68,7 @@ export function useProjects(
   const { t } = useTranslation();
   const { accounts, statuses, providers } = useAccounts();
   const [data, setData] = useState<Data>({ projects: [], chats: [] });
+  const [menu, contextual] = useState<"project" | "chat">();
   const [pid, setPid] = useState("");
   const [cid, setCid] = useState("");
   const [modal, open] = useState("");
@@ -310,7 +315,15 @@ export function useProjects(
         .filter((p) => fuzzy(p.name, filter))
         .map((p) => (
           <div key={p.id} className="branch">
-            <Button
+            <Glass
+              onContextMenu={(e) => {
+                e.preventDefault();
+                if (p === project) contextual("project");
+                else
+                  void run("open", { id: p.id }).then(() =>
+                    contextual("project"),
+                  );
+              }}
               title={displayPath(p.folder)}
               disabled={busy}
               aria-expanded={p === project}
@@ -321,7 +334,7 @@ export function useProjects(
               <small className="count">
                 {data.chats.filter((c) => c.project === p.id).length}
               </small>
-            </Button>
+            </Glass>
             {p === project && modal !== "Changer de projet" && (
               <div className="tree stack">
                 <div className="row">
@@ -354,6 +367,11 @@ export function useProjects(
                     )}
                     <div className="row">
                       <Button
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          setCid(c.id);
+                          contextual("chat");
+                        }}
                         aria-pressed={chat === c}
                         onClick={() => {
                           navigate("chat");
@@ -430,8 +448,49 @@ export function useProjects(
       <div className="treeScroll">
         <h3>Projets récents</h3>
         {projects}
-        {busy && <div className="skeleton">Chargement…</div>}
+        {busy && (
+          <div className="skeleton">
+            <Pyramid />
+            Chargement…
+          </div>
+        )}
       </div>
+      {menu && project && (
+        <Modal
+          title={(menu === "chat" ? chat?.title : project.name) ?? "Projet"}
+          onClose={() => contextual(undefined)}
+        >
+          <CardMenu>
+            {(menu === "chat"
+              ? [commands[11], commands[12], commands[15]]
+              : [commands[2], commands[10]]
+            )
+              .filter(Boolean)
+              .map(([k, title, fn]) => (
+                <Button
+                  key={k}
+                  onClick={() => {
+                    contextual(undefined);
+                    fn();
+                  }}
+                >
+                  {title}
+                </Button>
+              ))}
+            {menu === "project" && (
+              <Button
+                className="danger"
+                onClick={() => {
+                  contextual(undefined);
+                  show("Retirer le projet");
+                }}
+              >
+                Retirer le projet
+              </Button>
+            )}
+          </CardMenu>
+        </Modal>
+      )}
       {modal && (
         <Modal
           title={modal}
@@ -630,7 +689,7 @@ export function useProjects(
       )}
       {!project || !chat ? (
         <div className="empty">
-          <Crystal />
+          <span className="welcomeMark">R</span>
           <h1>
             {project ? "Commencer une conversation" : t("projects.empty")}
           </h1>
@@ -658,10 +717,10 @@ export function useProjects(
           )}
           <div className="wrap">
             {!accounts.length && (
-              <Button onClick={add}>
+              <Glow onClick={add}>
                 <UserPlus />
                 Ajouter un compte
-              </Button>
+              </Glow>
             )}
             <Button
               className="primary"
@@ -743,14 +802,13 @@ export function useProjects(
                 outils.
               </small>
               {chat.context.map((name) => (
-                <Button
+                <Round
                   key={name}
-                  onClick={() => void run("detach", { id: cid, name })}
-                >
-                  <Trash />
-                  <Clip text={name} />
-                </Button>
-              ))}
+                  label={name}
+                  value
+                  change={() => void run("detach", { id: cid, name })}
+                />
+              ))}{" "}
             </>
           }
           details={
@@ -770,6 +828,7 @@ export function useProjects(
     </div>
   );
   return {
+    palette: () => show("Commandes"),
     path: project?.name,
     sidebar,
     body,

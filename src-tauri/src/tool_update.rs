@@ -117,7 +117,7 @@ fn npm_paths() -> Option<(PathBuf, PathBuf, PathBuf)> {
     }
     Some((node, npm, prefix))
 }
-async fn install(root: &Path, version: &semver::Version) -> Result<()> {
+async fn install(window: &tauri::Window, root: &Path, version: &semver::Version) -> Result<()> {
     let (node, npm, prefix) = npm_paths().ok_or(TRUST)?;
     let env: Vec<_> = [
         "SystemRoot",
@@ -135,42 +135,58 @@ async fn install(root: &Path, version: &semver::Version) -> Result<()> {
     if config.exists() {
         return Err(TRUST.into());
     }
-    let args = [
-        npm.to_str().ok_or(TRUST)?,
-        "install",
-        "--global",
-        "--prefix",
-        prefix.to_str().ok_or(TRUST)?,
-        "--registry=https://registry.npmjs.org/",
-        "--userconfig",
-        config.to_str().ok_or(TRUST)?,
-        "--globalconfig",
-        "NUL",
-        "--ignore-scripts",
-        "--no-audit",
-        "--no-fund",
-        "--logs-max=0",
-        &package,
+    use tauri::Emitter;
+    // Count completed npm downloads, never infer byte progress from elapsed time.
+    let cache = tempfile::Builder::new()
+        .prefix("npm-")
+        .tempdir_in(root)
+        .map_err(|_| TRUST)?;
+    let target = format!("{package}-win32-x64");
+    let steps = [
+        vec!["cache", "add", &package],
+        vec!["cache", "add", &target],
+        vec![
+            "install",
+            "--offline",
+            "--global",
+            "--prefix",
+            prefix.to_str().ok_or(TRUST)?,
+            &package,
+        ],
     ];
-    if crate::process::run(
-        &node,
-        &args,
-        &env.iter()
-            .map(|(k, v)| (*k, v.as_os_str()))
-            .collect::<Vec<_>>(),
-        None,
-        Duration::from_secs(180),
-    )
-    .await
-    .is_ok_and(|r| r.success)
-    {
-        Ok(())
-    } else {
-        Err(
-            "Installation npm échouée. Vérifiez les sessions ouvertes et les droits utilisateur."
-                .into(),
+    for (n, step) in steps.into_iter().enumerate() {
+        let _ = window.emit("roomify-tool-progress", n);
+        let mut args = vec![npm.to_str().ok_or(TRUST)?];
+        args.extend(step);
+        args.extend([
+            "--cache",
+            cache.path().to_str().ok_or(TRUST)?,
+            "--registry=https://registry.npmjs.org/",
+            "--userconfig",
+            config.to_str().ok_or(TRUST)?,
+            "--globalconfig",
+            "NUL",
+            "--ignore-scripts",
+            "--no-audit",
+            "--no-fund",
+            "--logs-max=0",
+        ]);
+        if !crate::process::run(
+            &node,
+            &args,
+            &env.iter()
+                .map(|(k, v)| (*k, v.as_os_str()))
+                .collect::<Vec<_>>(),
+            None,
+            Duration::from_secs(180),
         )
+        .await
+        .is_ok_and(|r| r.success)
+        {
+            return Err("Téléchargement ou installation npm en échec. Vérifiez le réseau, les sessions ouvertes et les droits utilisateur.".into());
+        }
     }
+    Ok(())
 }
 fn chat_accounts(state: &AppState, id: &str) -> Result<Vec<accounts::Account>> {
     let db = state.db.lock().map_err(|_| DB)?;
@@ -222,6 +238,7 @@ pub(crate) async fn validate_replacement(
 }
 #[tauri::command]
 pub async fn tool_update(
+    window: tauri::Window,
     state: tauri::State<'_, AppState>,
     provider: String,
     action: Action,
@@ -304,7 +321,7 @@ pub async fn tool_update(
                     status.saved.previous = Some(before.to_string());
                     save(&state, &key, &status.saved)?;
                     let rollback=format!("Outil non activé. Retour dans PowerShell : npm install -g @openai/codex@{before} puis vérifiez l’empreinte dans Comptes.");
-                    install(&state.root, &latest)
+                    install(&window, &state.root, &latest)
                         .await
                         .map_err(|e| format!("{e} {rollback}"))?;
                     let (candidate, identity) = tooling::initialize(

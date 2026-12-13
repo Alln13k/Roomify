@@ -1,6 +1,6 @@
 import { toolApproved } from "../../Tools";
 import { displayPath } from "../../display";
-import { Crystal } from "../../Art";
+import { Glow } from "../../components/uiverse/Glow";
 import { Manager } from "./Manager";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -87,10 +87,10 @@ export function AccountsPage() {
           <h1>{t("accounts.title")}</h1>
           <p>{t("accounts.description")}</p>
         </div>
-        <Button className="primary" onClick={() => openAssistant()}>
+        <Glow onClick={() => openAssistant()}>
           <Plus />
           {t("accounts.add")}
-        </Button>
+        </Glow>
       </header>
       {!accountService.available() && (
         <p role="status">{t("accounts.unavailableBrowser")}</p>
@@ -108,7 +108,9 @@ export function AccountsPage() {
       )}
       {!loading && !error && !accounts.length && (
         <div className="empty">
-          <Crystal />
+          <span className="welcomeMark">
+            <Users />
+          </span>
           <h2>{t("accounts.empty")}</h2>
           <p>{t("accounts.emptyDescription")}</p>
           <Button onClick={() => openAssistant()}>
@@ -225,7 +227,7 @@ export function AccountsPage() {
               ).length;
               return (
                 <section
-                  className="tile stack"
+                  className="tile stack rmx-glasscard"
                   key={p.id}
                   onPointerMove={(e) => {
                     const el = e.currentTarget,

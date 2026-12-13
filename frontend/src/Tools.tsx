@@ -1,3 +1,5 @@
+import { listen } from "@tauri-apps/api/event";
+import { Liquid } from "./components/uiverse/Liquid";
 import { useEffect, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useMetadata } from "./features/accounts/metadata";
@@ -26,7 +28,8 @@ type Action =
   | "install"
   | "automatic"
   | { configure: { policy: string } };
-const tools = create(() => ({
+export const tools = create(() => ({
+  progress: undefined as number | undefined,
   busy: false,
   error: "",
   status: null as Status | null,
@@ -34,7 +37,14 @@ const tools = create(() => ({
 }));
 async function run(action: Action) {
   if (tools.getState().busy) return;
-  tools.setState({ busy: true, error: "" });
+  tools.setState({ busy: true, error: "", progress: undefined });
+  const stop =
+    (action === "automatic" || action === "install") &&
+    "__TAURI_INTERNALS__" in window
+      ? await listen<number>("roomify-tool-progress", (e) =>
+          tools.setState({ progress: e.payload }),
+        ).catch(() => undefined)
+      : undefined;
   try {
     const s = await invoke<Status>("tool_update", {
       provider: "openai.codex",
@@ -66,7 +76,8 @@ async function run(action: Action) {
       error: typeof e === "string" ? e : "Vérification indisponible.",
     });
   } finally {
-    tools.setState({ busy: false });
+    stop?.();
+    tools.setState({ busy: false, progress: undefined });
   }
 }
 export async function toolApproved(providerId: string) {
@@ -124,7 +135,7 @@ export function ToolMonitor() {
   ) : null;
 }
 export function Tools() {
-  const { status: s, busy, error } = tools();
+  const { status: s, busy, error, progress } = tools();
   const [confirm, set] = useState<Action>();
   const npm = s?.method === "Npm";
   return (
@@ -202,6 +213,15 @@ export function Tools() {
           </Button>
         )}
       </div>
+      {progress !== undefined && (
+        <div>
+          <Liquid percent={progress * 50} />
+          <small>
+            {progress} / 2 paquets téléchargés
+            {progress === 2 ? " · Installation et vérification…" : ""}
+          </small>
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
       {confirm && (
         <Modal title="Mise à jour de Codex" onClose={() => set(undefined)}>

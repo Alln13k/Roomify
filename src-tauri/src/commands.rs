@@ -583,6 +583,13 @@ pub fn installation_help(
     if !tooling::trusted_documentation(&url) {
         return Err("Adresse non autorisée".into());
     }
+    open_fixed(&url)
+}
+#[tauri::command]
+pub fn open_repository() -> Result<(), String> {
+    open_fixed("https://github.com/Alln13k/Roomify")
+}
+fn open_fixed(url: &str) -> Result<(), String> {
     #[link(name = "shell32")]
     extern "system" {
         fn ShellExecuteW(

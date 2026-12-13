@@ -58,6 +58,7 @@ fn main() -> anyhow::Result<()> {
             update_diagnostics::diagnose_update_server,
             tool_update::tool_update,
             commands::installation_help,
+            commands::open_repository,
             attachments::attachment,
             commands::list_providers,
             workspace::workspace,

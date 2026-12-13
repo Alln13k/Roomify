@@ -35,7 +35,7 @@ try {
   console.log("Cadence rAF Chromium, canevas observé", stats);
   assert(stats.dpr <= 1.51);
   await page.getByText("Paramètres", { exact: true }).click();
-  for (const theme of ["Graphite", "Minuit", "Givre"]) {
+  for (const theme of ["Nuit", "Ciel", "Windows"]) {
     await page.getByRole("button", { name: theme, exact: true }).click();
     for (const accent of [
       "Glacier",
