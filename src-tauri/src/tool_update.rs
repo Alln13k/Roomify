@@ -1,6 +1,6 @@
 use crate::{
     accounts,
-    commands::{begin_authentication, AppState},
+    commands::{begin_authentication, probe_catalog, AppState},
     providers::{
         tooling::{self, ToolIdentity},
         updates::*,
@@ -206,8 +206,8 @@ pub(crate) async fn validate_replacement(
         .and_then(|v| serde_json::from_str::<Saved>(&v).ok())
         .unwrap_or_default();
     for account in accounts {
-        if let Ok(report) = candidate.verify(&account.id).await {
-            if report.state == ConnectionState::Connected && !report.models.is_empty() {
+        if let Ok((models, _)) = probe_catalog(candidate, &account.id, true).await {
+            if !models.is_empty() {
                 return Ok(());
             }
         }
@@ -283,7 +283,13 @@ pub async fn tool_update(
                     let account = chat_accounts(&state, &provider)?.into_iter().next().ok_or(
                         "Un compte ChatGPT actif est nécessaire pour tester la compatibilité.",
                     )?;
-                    let check = current.verify(&account.id).await.map_err(|_| TRUST)?;
+                    let check = state
+                        .reports
+                        .lock()
+                        .map_err(|_| DB)?
+                        .get(&account.id)
+                        .cloned()
+                        .ok_or("Vérifiez le compte avant la mise à jour.")?;
                     if check.state != ConnectionState::Connected || check.models.is_empty() {
                         return Err(
                             "Vérifiez le premier compte ChatGPT actif avant la mise à jour.".into(),
@@ -318,15 +324,14 @@ pub async fn tool_update(
                         .ok()
                         .and_then(|r| r.version)
                         .unwrap_or_default();
-                    let report = candidate
-                        .verify(&account.id)
+                    let (models, _) = probe_catalog(candidate.as_ref(), &account.id, true)
                         .await
                         .map_err(|_| rollback.clone())?;
                     if !compatible(
                         &latest,
                         &version,
-                        report.state == ConnectionState::Connected,
-                        report.models.len(),
+                        check.state == ConnectionState::Connected,
+                        models.len(),
                     ) {
                         return Err(format!("Échec de l’auto-test. {rollback}"));
                     }
@@ -339,11 +344,7 @@ pub async fn tool_update(
                         .map_err(|_| DB)?;
                     status.updated = true;
                     status.installed = Some(version);
-                    let count = report
-                        .models
-                        .iter()
-                        .filter(|m| !check.models.contains(m))
-                        .count();
+                    let count = models.iter().filter(|m| !check.models.contains(m)).count();
                     status.notice = format!("Codex mis à jour. {count} nouveau(x) modèle(s).");
                 }
             }

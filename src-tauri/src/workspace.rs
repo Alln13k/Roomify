@@ -98,154 +98,150 @@ pub fn clean(text: &str) -> bool {
             })
         })
 }
-#[derive(serde::Serialize, serde::Deserialize, Clone)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Limits {
-    pub files: usize,
-    pub bytes: u64,
-    pub confirm_tokens: u64,
-}
-impl Default for Limits {
-    fn default() -> Self {
-        Self {
-            files: 128,
-            bytes: 524288,
-            confirm_tokens: 16384,
-        }
-    }
-}
-impl Limits {
-    pub fn validate(&self) -> Result<()> {
-        ensure!(
-            (1..=4096).contains(&self.files)
-                && (1024..=33554432).contains(&self.bytes)
-                && self.confirm_tokens > 0
-                && self.confirm_tokens <= 524288,
-            Kind::Size
-        );
-        Ok(())
-    }
-}
-pub fn references(files: &[(String, String)]) -> Vec<&str> {
-    files.iter().map(|(n, _)| n.as_str()).collect()
-}
-pub fn technical() -> Limits {
-    Limits {
-        files: 4096,
-        bytes: 32 * 1024 * 1024,
-        confirm_tokens: 1,
-    }
-}
+// Historical volume policies are only used by migration/regression fixtures.
 #[cfg(test)]
-pub fn limits(db: &Connection) -> Result<Limits> {
-    use rusqlite::OptionalExtension;
-    let v: Option<String> = db
-        .query_row(
-            "SELECT value FROM settings WHERE name='context_limits'",
-            [],
-            |r| r.get(0),
-        )
-        .optional()?;
-    let mut value = v
-        .map(|v| serde_json::from_str::<Limits>(&v))
-        .transpose()?
-        .unwrap_or_default();
-    // Retire les anciennes préférences de volume, garde les garde-fous Rust.
-    value.files = 512;
-    value.bytes = 2097152;
-    value.validate()?;
-    Ok(value)
-}
-pub fn context(root: &Path, paths: &[String]) -> Result<Vec<(String, String)>> {
-    context_with(
-        root,
-        paths,
-        &Limits {
-            files: 32,
-            bytes: 65536,
-            confirm_tokens: 16384,
-        },
-    )
-}
-pub fn context_with(
-    root: &Path,
-    paths: &[String],
-    limits: &Limits,
-) -> Result<Vec<(String, String)>> {
-    use std::io::Read;
-    let mut result = vec![];
-    let mut left = limits.bytes;
-    limits.validate()?;
-    ensure!(paths.len() <= limits.files, Kind::Count);
-    for name in paths {
-        ensure!(name.len() <= 1024 && !name.contains(':'), Kind::Outside);
-        ensure!(clean(name), Kind::Sensitive);
-        let mut path = root.to_owned();
-        for part in Path::new(name).components() {
-            let std::path::Component::Normal(part) = part else {
-                anyhow::bail!(Kind::Outside)
-            };
-            let n = part.to_string_lossy().to_lowercase();
-            ensure!(
-                !n.starts_with('.')
-                    && !n.ends_with(".pem")
-                    && !n.ends_with(".key")
-                    && !n.contains("credentials")
-                    && !n.contains("secret")
-                    && n != "id_rsa",
-                Kind::Sensitive
-            );
-            path.push(part);
-            let m = fs::symlink_metadata(&path)?;
-            ensure!(!m.is_symlink(), Kind::Link);
-            #[cfg(windows)]
-            {
-                use std::os::windows::fs::MetadataExt;
-                ensure!(m.file_attributes() & 0x400 == 0, Kind::Link);
+pub use legacy::*;
+#[cfg(test)]
+mod legacy {
+    use super::*;
+    #[derive(serde::Serialize, serde::Deserialize, Clone)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    pub struct Limits {
+        pub files: usize,
+        pub bytes: u64,
+        pub confirm_tokens: u64,
+    }
+    impl Default for Limits {
+        fn default() -> Self {
+            Self {
+                files: 128,
+                bytes: 524288,
+                confirm_tokens: 16384,
             }
         }
+    }
+    impl Limits {
+        pub fn validate(&self) -> Result<()> {
+            ensure!(
+                (1..=4096).contains(&self.files)
+                    && (1024..=33554432).contains(&self.bytes)
+                    && self.confirm_tokens > 0
+                    && self.confirm_tokens <= 524288,
+                Kind::Size
+            );
+            Ok(())
+        }
+    }
+    pub fn references(files: &[(String, String)]) -> Vec<&str> {
+        files.iter().map(|(n, _)| n.as_str()).collect()
+    }
+    pub fn technical() -> Limits {
+        Limits {
+            files: 4096,
+            bytes: 32 * 1024 * 1024,
+            confirm_tokens: 1,
+        }
+    }
+    #[cfg(test)]
+    pub fn limits(db: &Connection) -> Result<Limits> {
+        use rusqlite::OptionalExtension;
+        let v: Option<String> = db
+            .query_row(
+                "SELECT value FROM settings WHERE name='context_limits'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let mut value = v
+            .map(|v| serde_json::from_str::<Limits>(&v))
+            .transpose()?
+            .unwrap_or_default();
+        // Retire les anciennes préférences de volume, garde les garde-fous Rust.
+        value.files = 512;
+        value.bytes = 2097152;
+        value.validate()?;
+        Ok(value)
+    }
+    pub fn context(root: &Path, paths: &[String]) -> Result<Vec<(String, String)>> {
+        context_with(
+            root,
+            paths,
+            &Limits {
+                files: 32,
+                bytes: 65536,
+                confirm_tokens: 16384,
+            },
+        )
+    }
+    pub fn context_with(
+        root: &Path,
+        paths: &[String],
+        limits: &Limits,
+    ) -> Result<Vec<(String, String)>> {
+        use std::io::Read;
+        let mut result = vec![];
+        let mut left = limits.bytes;
+        limits.validate()?;
+        ensure!(paths.len() <= limits.files, Kind::Count);
+        for name in paths {
+            ensure!(name.len() <= 1024 && !name.contains(':'), Kind::Outside);
+            ensure!(clean(name), Kind::Sensitive);
+            let mut path = root.to_owned();
+            for part in Path::new(name).components() {
+                let std::path::Component::Normal(part) = part else {
+                    anyhow::bail!(Kind::Outside)
+                };
+                let n = part.to_string_lossy().to_lowercase();
+                ensure!(
+                    !n.starts_with('.')
+                        && !n.ends_with(".pem")
+                        && !n.ends_with(".key")
+                        && !n.contains("credentials")
+                        && !n.contains("secret")
+                        && n != "id_rsa",
+                    Kind::Sensitive
+                );
+                path.push(part);
+                let m = fs::symlink_metadata(&path)?;
+                ensure!(!m.is_symlink(), Kind::Link);
+                #[cfg(windows)]
+                {
+                    use std::os::windows::fs::MetadataExt;
+                    ensure!(m.file_attributes() & 0x400 == 0, Kind::Link);
+                }
+            }
+            ensure!(
+                path.canonicalize()?.starts_with(root) && path.is_file(),
+                Kind::Outside
+            );
+            let mut body = String::new();
+            fs::File::open(path)?
+                .take(left + 1)
+                .read_to_string(&mut body)
+                .map_err(|_| Kind::Binary)?;
+            ensure!(!body.contains('\0'), Kind::Binary);
+            ensure!(body.len() as u64 <= left, Kind::Size);
+            ensure!(clean(&body), Kind::Sensitive);
+            left -= body.len() as u64;
+            result.push((name.clone(), body));
+        }
+        Ok(result)
+    }
+}
+pub fn project_refs(root: &Path, app: &Path, data: &str) -> Result<Vec<String>> {
+    let names: Vec<String> = serde_json::from_str(data)?;
+    for name in &names {
         ensure!(
-            path.canonicalize()?.starts_with(root) && path.is_file(),
+            clean(name)
+                && !name.contains(':')
+                && Path::new(name)
+                    .components()
+                    .all(|c| matches!(c, std::path::Component::Normal(_))),
             Kind::Outside
         );
-        let mut body = String::new();
-        fs::File::open(path)?
-            .take(left + 1)
-            .read_to_string(&mut body)
-            .map_err(|_| Kind::Binary)?;
-        ensure!(!body.contains('\0'), Kind::Binary);
-        ensure!(body.len() as u64 <= left, Kind::Size);
-        ensure!(clean(&body), Kind::Sensitive);
-        left -= body.len() as u64;
-        result.push((name.clone(), body));
+        crate::attachments::validate(&root.join(name), app).map_err(|_| Kind::Link)?;
     }
-    Ok(result)
-}
-fn expand(
-    root: &Path,
-    path: &Path,
-    items: &mut Vec<String>,
-    depth: usize,
-    max: usize,
-) -> Result<()> {
-    ensure!(depth <= 8 && items.len() < max, Kind::Count);
-    let relative = path
-        .strip_prefix(root)?
-        .to_str()
-        .ok_or_else(|| anyhow::anyhow!("Nom invalide"))?;
-    ensure!(!relative.is_empty() && Path::new(relative).components().all(|c|matches!(c,std::path::Component::Normal(n) if !n.to_string_lossy().starts_with('.'))),Kind::Sensitive);
-    for p in path.ancestors().skip(1).take_while(|p| *p != root) {
-        crate::environment::validate_component(p).map_err(|_| Kind::Link)?;
-    }
-    if path.is_dir() {
-        crate::environment::validate_component(path).map_err(|_| Kind::Link)?;
-        for child in fs::read_dir(path)?.take(max + 1) {
-            expand(root, &child?.path(), items, depth + 1, max)?
-        }
-    } else {
-        items.push(relative.into())
-    }
-    Ok(())
+    Ok(names)
 }
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
@@ -281,6 +277,7 @@ pub enum Action {
     Delete {
         id: String,
     },
+    #[serde(skip_deserializing)]
     Attach {
         id: String,
         folder: bool,
@@ -338,9 +335,7 @@ pub fn apply(
         Preview { id } => {
             let (folder,refs):(String,String)=db.query_row("SELECT folder,context FROM conversations JOIN projects ON project=projects.id WHERE conversations.id=?",[id],|r|Ok((r.get(0)?,r.get(1)?)))?;
             let root = checked(Path::new(&folder), app)?;
-            let l = technical();
-            let files = context_with(&root, &serde_json::from_str::<Vec<String>>(&refs)?, &l)?;
-            let names = references(&files);
+            let names = project_refs(&root, app, &refs)?;
             let bytes = json!(names).to_string().len();
             return Ok(json!({"files":names.len(),"bytes":bytes,"tokens":bytes.div_ceil(4)}));
         }
@@ -448,16 +443,13 @@ pub fn apply(
                     .strip_prefix(dunce::simplified(&root))
                     .or_else(|_| path.strip_prefix(&root))
                     .map_err(|_| Kind::Outside)?;
-                expand(
-                    &root,
-                    &root.join(relative),
-                    &mut names,
-                    0,
-                    technical().files,
-                )?;
+                let name = relative.to_str().ok_or(Kind::Name)?;
+                ensure!(!name.is_empty() && clean(name), Kind::Sensitive);
+                crate::attachments::validate(&path, app).map_err(|_| Kind::Link)?;
+                names.push(name.into());
                 names.sort();
                 names.dedup();
-                context_with(&root, &names, &technical())?;
+                project_refs(&root, app, &serde_json::to_string(&names)?)?;
             }
             db.execute(
                 "UPDATE conversations SET context=? WHERE id=?",

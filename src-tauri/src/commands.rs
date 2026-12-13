@@ -496,35 +496,13 @@ pub async fn refresh_catalog(
     account_id: String,
     state: tauri::State<'_, AppState>,
 ) -> Result<providers::Verification, CommandError> {
-    use std::process::Stdio;
     let _guard = begin_authentication(&state, &account_id)?;
     let (account, provider) = provider_for_account(&state, &account_id)?;
     let unavailable = || error("models", "Catalogue indisponible.");
     if !account.enabled || account.lifecycle != "active" {
         return Err(unavailable());
     }
-    let (mut cmd, _file) = provider
-        .session_command(&account.id)
-        .await
-        .map_err(provider_error)?;
-    let mut child = cmd
-        .creation_flags(0x08000000)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .kill_on_drop(true)
-        .spawn()
-        .map_err(|_| unavailable())?;
-    let _job = crate::conversation::contain(&child).map_err(|_| unavailable())?;
-    let _registration = crate::process::owned::track(&child).ok_or_else(unavailable)?;
-    let result = tokio::time::timeout(
-        std::time::Duration::from_secs(10),
-        providers::codex_rpc::models_only(&mut child),
-    )
-    .await;
-    let _ = child.kill().await;
-    let _ = child.wait().await;
-    let (models, features) = result.map_err(|_| unavailable())?.map_err(provider_error)?;
+    let (models, features) = probe_catalog(provider.as_ref(), &account.id, false).await?;
     let mut cache = state.reports.lock().map_err(|_| unavailable())?;
     let report = cache.get_mut(&account_id).ok_or_else(unavailable)?;
     report.models = models;
@@ -624,4 +602,33 @@ pub fn installation_help(
     } else {
         Ok(())
     }
+}
+
+pub(crate) async fn probe_catalog(
+    provider: &dyn providers::Provider,
+    id: &str,
+    validate: bool,
+) -> Result<(Vec<String>, providers::Features), CommandError> {
+    use std::process::Stdio;
+    let unavailable = || error("models", "Catalogue indisponible.");
+    let (mut cmd, _file) = provider.session_command(id).await.map_err(provider_error)?;
+    let mut child = cmd
+        .creation_flags(0x08000000)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(|_| unavailable())?;
+    let _job = crate::conversation::contain(&child).map_err(|_| unavailable())?;
+    let _registration = crate::process::owned::track(&child).ok_or_else(unavailable)?;
+    let result = tokio::time::timeout(
+        std::time::Duration::from_secs(10),
+        providers::codex_rpc::models_only(&mut child, validate),
+    )
+    .await;
+    let _ = child.kill().await;
+    let _ = child.wait().await;
+    let (models, features) = result.map_err(|_| unavailable())?.map_err(provider_error)?;
+    Ok((models, features))
 }

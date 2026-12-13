@@ -29,11 +29,13 @@ fn policy(req: &Request) -> &'static str {
 }
 fn turn_params(req: &Request, thread: &str, model: &str) -> Value {
     let mut input = vec![json!({"type":"text","text":req.input})];
-    input.extend(
-        req.images
-            .iter()
-            .map(|url| json!({"type":"image","url":url})),
-    );
+    input.extend(req.images.iter().map(|url| {
+        if url.starts_with("data:image/") {
+            json!({"type":"image","url":url})
+        } else {
+            json!({"type":"localImage","path":url})
+        }
+    }));
     let mut params = json!({"threadId":thread,"input":input,"approvalPolicy":policy(req),"approvalsReviewer":"user"});
     params["collaborationMode"] = json!({"mode":if req.write{"default"}else{"plan"},"settings":{"model":model,"reasoning_effort":req.effort,"developer_instructions":null}});
     if req.write {

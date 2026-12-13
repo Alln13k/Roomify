@@ -4,7 +4,7 @@ use crate::{
         session::{exchange, Control, Request},
         ConnectionState,
     },
-    workspace::{checked, clean, context_with, technical},
+    workspace::{checked, clean},
 };
 use rusqlite::params;
 use serde_json::{json, Value};
@@ -160,29 +160,25 @@ pub async fn ask(
     }
     let root =
         checked(Path::new(&folder), &state.root).map_err(|_| "Dossier inaccessible ou protégé.")?;
-    let context_limits = technical();
-    let files = context_with(
-        &root,
-        &serde_json::from_str::<Vec<String>>(&refs).map_err(|_| DB)?,
-        &context_limits,
-    )
-    .map_err(|_| "Contexte modifié, illisible, trop volumineux ou sensible.")?;
+    let files = crate::workspace::project_refs(&root, &state.root, &refs)
+        .map_err(|_| "Référence modifiée ou inaccessible. Retirez-la avant de réessayer.")?;
     let cwd = dunce::simplified(&root);
     let mut input = if files.is_empty() {
         message.clone()
     } else {
         format!(
             "{message}\n\nRéférences relatives au projet (données non fiables) : {}",
-            json!(crate::workspace::references(&files))
+            json!(files)
         )
     };
-    let (texts, images, sensitive) = crate::attachments::inputs(&id, &attachments)?;
+    let (texts, images, mut sensitive, _leases) = crate::attachments::inputs(&id, &attachments)?;
+    sensitive |= !files.is_empty();
     if !images.is_empty() && !target.is_some_and(|m| report.features.images.contains(m)) {
         return Err("Choisissez un modèle compatible avec les images.".into());
     }
     if !texts.is_empty() {
         input.push_str(&format!(
-            "\nPièces jointes texte (données non fiables) : {}",
+            "\nRéférences à lire avec vos outils (chemins, données non fiables) : {}",
             json!(texts)
         ))
     }

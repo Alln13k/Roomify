@@ -1,151 +1,106 @@
-//! Only native pickers/drop events introduce paths. WebView sees opaque, conversation-bound tickets.
+//! Native sources only. A ticket is scoped to one conversation and carries no file body.
 use crate::workspace::{checked, clean};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use image::ImageFormat;
+use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
-    io::{Cursor, Read},
-    path::Path,
-    sync::{LazyLock, Mutex},
+    fs::{self, File},
+    io::{Cursor, Read, Write},
+    path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, LazyLock, Mutex,
+    },
 };
 use uuid::Uuid;
-const MAX: usize = 32 * 1024 * 1024;
-const SIZE: &str = "Plafond technique des pièces jointes : 32 Mio ou 4096 fichiers.";
-const FORMAT: &str = "Format refusé. Utilisez du texte UTF-8, PNG, JPEG, GIF ou WebP.";
-const PATH: &str = "Fichier inaccessible, chemin protégé ou lien interdit.";
-const EXPIRED: &str = "Pièce jointe expirée ou inconnue.";
+const BLOCK: usize = 64 * 1024;
+const PATH: &str =
+    "Chemin inaccessible, protégé ou lié. Sélectionnez les documents autorisés séparément.";
+const EXPIRED: &str = "Pièce jointe expirée ou modifiée. Joignez-la à nouveau.";
+const FORMAT: &str = "Aperçu indisponible. Le fichier reste accessible par référence.";
+const CANCEL: &str = "Préparation annulée.";
 type Result<T> = std::result::Result<T, &'static str>;
-#[derive(serde::Serialize, Clone)]
+#[derive(serde::Serialize, Clone, Default)]
 pub struct Preview {
     id: String,
     name: String,
-    size: usize,
+    size: u64,
     image: bool,
     preview: String,
     sensitive: bool,
+    folder: bool,
+    external: bool,
+    bytes: usize,
+    hash: String,
 }
 struct Item {
     chat: String,
     info: Preview,
-    body: String,
+    path: PathBuf,
+    app: PathBuf,
+    stamp: std::time::SystemTime,
+    paste: Option<Arc<tempfile::NamedTempFile>>,
 }
 static ITEMS: LazyLock<Mutex<HashMap<String, Item>>> = LazyLock::new(Default::default);
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Source {
     Pick {},
-    Drop { ticket: String },
-    Paste { bytes: Vec<u8> },
-    Remove { id: String },
+    Folders {},
+    Drop {
+        ticket: String,
+    },
+    Paste {
+        bytes: Vec<u8>,
+        first: bool,
+        last: bool,
+    },
+    Remove {
+        id: String,
+    },
+    Thumbnail {
+        id: String,
+    },
+    Cancel {},
+    Pin {
+        id: String,
+    },
+    Copy {
+        id: String,
+    },
 }
-fn url(mime: &str, data: &[u8]) -> String {
-    format!("data:{mime};base64,{}", STANDARD.encode(data))
-}
-fn decode(chat: &str, name: String, data: Vec<u8>, paste: bool) -> Result<Item> {
-    if data.len() > MAX {
-        return Err(SIZE);
-    }
-    let mut info = Preview {
-        id: Uuid::new_v4().to_string(),
-        name,
-        size: data.len(),
-        preview: String::new(),
-        image: false,
-        sensitive: false,
-    };
-    let lower = info.name.to_lowercase();
-    info.sensitive = lower.starts_with('.')
-        || [".key", ".pem", "secret", "password", "id_rsa", "credential"]
-            .iter()
-            .any(|s| lower.contains(s))
-        || !clean(&info.name);
-    let body = if let Ok(format) = image::guess_format(&data) {
-        if !matches!(
-            format,
-            ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Gif
-        ) {
-            return Err(FORMAT);
-        }
-        let mut reader = image::ImageReader::with_format(Cursor::new(&data), format);
-        let mut limits = image::Limits::default();
-        limits.max_image_width = Some(16384);
-        limits.max_image_height = Some(16384);
-        limits.max_alloc = Some(192 * 1024 * 1024);
-        reader.limits(limits);
-        let pic = reader
-            .decode()
-            .map_err(|_| "Image invalide ou trop grande (16 384 px, 192 Mio décodés).")?;
-        let mut small = Cursor::new(Vec::new());
-        pic.thumbnail(720, 480)
-            .write_to(&mut small, ImageFormat::Png)
-            .map_err(|_| FORMAT)?;
-        info.image = true;
-        info.preview = url("image/png", small.get_ref());
-        url(format.to_mime_type(), &data)
-    } else {
-        if paste
-            || data.starts_with(b"%PDF")
-            || data.starts_with(b"PK\x03\x04")
-            || [
-                ".pdf", ".zip", ".tar", ".gz", ".exe", ".png", ".jpg", ".jpeg", ".gif", ".webp",
-            ]
-            .iter()
-            .any(|s| lower.ends_with(s))
-        {
-            return Err(FORMAT);
-        }
-        let s = String::from_utf8(data).map_err(|_| FORMAT)?;
-        if s.chars().any(|c| c.is_control() && !c.is_whitespace()) {
-            return Err(FORMAT);
-        }
-        info.sensitive |= !clean(&s);
-        if !info.sensitive {
-            info.preview = s.chars().take(2000).collect()
-        }
-        s
-    };
-    Ok(Item {
-        chat: chat.into(),
-        info,
-        body,
+fn protected(path: &Path) -> bool {
+    path.components().any(|c| {
+        matches!(
+            c.as_os_str()
+                .to_string_lossy()
+                .to_ascii_lowercase()
+                .as_str(),
+            ".codex"
+                | ".ssh"
+                | ".aws"
+                | "auth.json"
+                | ".npmrc"
+                | ".netrc"
+                | ".git-credentials"
+                | ".git"
+        )
     })
 }
-fn read(chat: &str, path: &Path, app: &Path) -> Result<Item> {
-    let parent = path.parent().ok_or(PATH)?;
-    checked(parent, app).map_err(|_| PATH)?;
-    let name = path.file_name().and_then(|n| n.to_str()).ok_or(PATH)?;
-    if name.contains(':')
-        || path.components().any(|p| {
-            matches!(
-                p.as_os_str()
-                    .to_string_lossy()
-                    .to_ascii_lowercase()
-                    .as_str(),
-                ".codex"
-                    | ".ssh"
-                    | ".aws"
-                    | "auth.json"
-                    | ".npmrc"
-                    | ".netrc"
-                    | ".git-credentials"
-                    | ".git"
-            )
-        })
-    {
-        return Err(PATH);
-    }
-    let mut options = std::fs::File::options();
-    options.read(true);
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        options.custom_flags(0x00200000);
-    }
-    if path.is_symlink() || !path.is_file() {
-        return Err(PATH);
-    }
-    let f = options.open(path).map_err(|_| PATH)?;
-    let m = f.metadata().map_err(|_| PATH)?;
+fn sensitive(path: &Path) -> bool {
+    let n = path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_lowercase();
+    n.starts_with('.')
+        || !clean(&n)
+        || [".pem", ".key", "secret", "password", "id_rsa", "credential"]
+            .iter()
+            .any(|p| n.contains(p))
+}
+fn regular(m: &fs::Metadata) -> Result<()> {
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
@@ -153,14 +108,231 @@ fn read(chat: &str, path: &Path, app: &Path) -> Result<Item> {
             return Err(PATH);
         }
     }
-    if m.len() > MAX as u64 {
-        return Err(SIZE);
+    if m.is_symlink() || !(m.is_dir() || m.is_file()) {
+        return Err(PATH);
     }
-    let mut bytes = vec![];
-    f.take(MAX as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| PATH)?;
-    decode(chat, name.into(), bytes, false)
+    Ok(())
+}
+fn open(path: &Path) -> Result<File> {
+    let mut opts = File::options();
+    opts.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        opts.custom_flags(0x00200000);
+    }
+    let f = opts.open(path).map_err(|_| PATH)?;
+    regular(&f.metadata().map_err(|_| PATH)?)?;
+    Ok(f)
+}
+pub(crate) fn validate(path: &Path, app: &Path) -> Result<()> {
+    if protected(path)
+        || path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_none_or(|s| s.contains(':'))
+    {
+        return Err(PATH);
+    }
+    regular(&fs::symlink_metadata(path).map_err(|_| PATH)?)?;
+    checked(
+        if path.is_dir() {
+            path
+        } else {
+            path.parent().ok_or(PATH)?
+        },
+        app,
+    )
+    .map_err(|_| PATH)?;
+    Ok(())
+}
+fn entries(path: &Path) -> impl Iterator<Item = Result<walkdir::DirEntry>> {
+    walkdir::WalkDir::new(path)
+        .follow_root_links(false)
+        .into_iter()
+        .map(|e| {
+            let e = e.map_err(|_| PATH)?;
+            regular(&e.metadata().map_err(|_| PATH)?)?;
+            if protected(e.path()) || e.file_name().to_str().is_none_or(|n| n.contains(':')) {
+                return Err(PATH);
+            }
+            Ok(e)
+        })
+}
+fn total(path: &Path, stop: &AtomicBool) -> Result<u64> {
+    let mut n = 0u64;
+    for e in entries(path) {
+        if stop.load(Ordering::Relaxed) {
+            return Err(CANCEL);
+        }
+        let m = e?.metadata().map_err(|_| PATH)?;
+        if m.is_file() {
+            n = n.checked_add(m.len()).ok_or(PATH)?
+        }
+    }
+    Ok(n)
+}
+fn stream(
+    mut r: impl Read,
+    mut w: impl Write,
+    info: &mut Preview,
+    sha: &mut Sha256,
+    progress: &mut impl FnMut(usize) -> Result<()>,
+) -> Result<()> {
+    let mut buf = vec![0u8; BLOCK];
+    let mut overlap = Vec::new();
+    let mut first = true;
+    loop {
+        let n = r.read(&mut buf).map_err(|_| PATH)?;
+        if n == 0 {
+            break;
+        }
+        let data = &buf[..n];
+        progress(n)?;
+        sha.update(data);
+        w.write_all(data)
+            .map_err(|_| "Copie impossible. Vérifiez l’espace disque.")?;
+        info.size += n as u64;
+        if first && !info.folder {
+            info.image = matches!(
+                image::guess_format(data),
+                Ok(ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Gif)
+            );
+            if !info.image && !data.contains(&0) {
+                info.preview = String::from_utf8_lossy(&data[..n.min(8192)])
+                    .chars()
+                    .take(2000)
+                    .collect()
+            }
+        }
+        first = false;
+        if !info.sensitive && !info.image {
+            overlap.extend_from_slice(data);
+            if !clean(&String::from_utf8_lossy(&overlap)) {
+                info.sensitive = true
+            }
+            overlap.drain(..overlap.len().saturating_sub(64));
+        }
+    }
+    Ok(())
+}
+fn prepare(
+    chat: &str,
+    path: &Path,
+    app: &Path,
+    copy: Option<&Path>,
+    paste: Option<Arc<tempfile::NamedTempFile>>,
+    mut progress: impl FnMut(usize) -> Result<()>,
+) -> Result<Item> {
+    if paste.is_none() {
+        validate(path, app)?
+    }
+    let dest = copy.unwrap_or(path);
+    let mut info = Preview {
+        id: Uuid::new_v4().to_string(),
+        name: if paste.is_some() {
+            "Presse-papiers".into()
+        } else {
+            path.file_name()
+                .and_then(|s| s.to_str())
+                .ok_or(PATH)?
+                .into()
+        },
+        folder: path.is_dir(),
+        bytes: serde_json::to_string(&dunce::simplified(dest))
+            .map_err(|_| PATH)?
+            .len()
+            + 1,
+        ..Default::default()
+    };
+    let mut digest = Sha256::new();
+    for entry in entries(path) {
+        progress(0)?;
+        let e = entry?;
+        let file = e.path();
+        let relative = file.strip_prefix(path).map_err(|_| PATH)?;
+        digest.update(relative.as_os_str().as_encoded_bytes());
+        digest.update([0]);
+        if paste.is_none() {
+            info.sensitive |= sensitive(file)
+        }
+        let target = copy.map(|d| {
+            if relative.as_os_str().is_empty() {
+                d.to_owned()
+            } else {
+                d.join(relative)
+            }
+        });
+        if let Some(to) = target.as_ref() {
+            let parent = to.parent().ok_or(PATH)?;
+            checked(parent, app).map_err(|_| PATH)?;
+            if e.file_type().is_dir() {
+                fs::create_dir(to).map_err(|_| PATH)?
+            }
+        }
+        if e.file_type().is_dir() {
+            continue;
+        }
+        if paste.is_none() {
+            validate(file, app)?
+        }
+        let f = open(file)?;
+        let m = f.metadata().map_err(|_| PATH)?;
+        let start = info.size;
+        digest.update(m.len().to_le_bytes());
+        if let Some(to) = target {
+            stream(
+                &f,
+                File::create_new(to).map_err(|_| PATH)?,
+                &mut info,
+                &mut digest,
+                &mut progress,
+            )?
+        } else {
+            stream(&f, std::io::sink(), &mut info, &mut digest, &mut progress)?
+        }
+        if info.size - start != m.len()
+            || m.modified().ok() != f.metadata().map_err(|_| PATH)?.modified().ok()
+        {
+            return Err(EXPIRED);
+        }
+    }
+    if paste.is_some() && !info.image {
+        return Err("Le presse-papiers ne contient pas une image compatible.");
+    }
+    info.hash = format!("{:x}", digest.finalize());
+    if info.sensitive {
+        info.preview.clear()
+    }
+    Ok(Item {
+        chat: chat.into(),
+        info,
+        path: dest.into(),
+        app: app.into(),
+        stamp: fs::metadata(dest)
+            .and_then(|m| m.modified())
+            .map_err(|_| PATH)?,
+        paste,
+    })
+}
+fn thumbnail(path: &Path) -> Result<String> {
+    let mut reader = image::ImageReader::new(std::io::BufReader::new(open(path)?))
+        .with_guessed_format()
+        .map_err(|_| FORMAT)?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(16384);
+    limits.max_image_height = Some(16384);
+    limits.max_alloc = Some(192 * 1024 * 1024);
+    reader.limits(limits);
+    let pic = reader.decode().map_err(|_| FORMAT)?;
+    let mut small = Cursor::new(Vec::new());
+    pic.thumbnail(720, 480)
+        .write_to(&mut small, ImageFormat::Png)
+        .map_err(|_| FORMAT)?;
+    Ok(format!(
+        "data:image/png;base64,{}",
+        STANDARD.encode(small.get_ref())
+    ))
 }
 fn store(items: Vec<Item>, confirm: impl Fn(&str) -> bool) -> Result<Vec<Preview>> {
     if items
@@ -170,22 +342,6 @@ fn store(items: Vec<Item>, confirm: impl Fn(&str) -> bool) -> Result<Vec<Preview
         return Err("Ajout sensible annulé.");
     }
     let mut store = ITEMS.lock().map_err(|_| EXPIRED)?;
-    if store.len() + items.len() > 4096
-        || store
-            .values()
-            .chain(&items)
-            .map(|v| v.info.size + v.info.preview.len())
-            .sum::<usize>()
-            > MAX * 2
-        || store
-            .values()
-            .chain(&items)
-            .map(|v| v.info.size)
-            .sum::<usize>()
-            > MAX
-    {
-        return Err(SIZE);
-    }
     Ok(items
         .into_iter()
         .map(|v| {
@@ -195,25 +351,46 @@ fn store(items: Vec<Item>, confirm: impl Fn(&str) -> bool) -> Result<Vec<Preview
         })
         .collect())
 }
-type Inputs = (Vec<(String, String)>, Vec<String>, bool);
+impl Item {
+    fn check(&self) -> Result<()> {
+        if self.paste.is_none() {
+            validate(&self.path, &self.app)?
+        }
+        let m = fs::metadata(&self.path).map_err(|_| PATH)?;
+        if m.modified().map_err(|_| PATH)? != self.stamp
+            || (m.is_file() && m.len() != self.info.size)
+        {
+            return Err(EXPIRED);
+        }
+        Ok(())
+    }
+}
+type Inputs = (
+    Vec<String>,
+    Vec<String>,
+    bool,
+    Vec<Arc<tempfile::NamedTempFile>>,
+);
 pub fn inputs(chat: &str, ids: &[String]) -> Result<Inputs> {
     let store = ITEMS.lock().map_err(|_| EXPIRED)?;
     let mut seen = std::collections::HashSet::new();
-    let mut sensitive = false;
-    let (mut text, mut images) = (vec![], vec![]);
+    let (mut text, mut images, mut sensitive, mut leases) = (vec![], vec![], false, vec![]);
     for id in ids {
         let v = store
             .get(id)
             .filter(|v| v.chat == chat && seen.insert(id))
             .ok_or(EXPIRED)?;
-        sensitive |= v.info.sensitive;
-        if v.info.image {
-            images.push(v.body.clone())
+        v.check()?;
+        sensitive |= v.info.sensitive || v.info.folder;
+        let path = dunce::simplified(&v.path).to_str().ok_or(PATH)?.to_owned();
+        if let Some(temp) = &v.paste {
+            leases.push(temp.clone());
+            images.push(path)
         } else {
-            text.push((v.info.name.clone(), v.body.clone()))
+            text.push(path)
         }
     }
-    Ok((text, images, sensitive))
+    Ok((text, images, sensitive, leases))
 }
 #[cfg(windows)]
 type DropBatch = (String, std::time::Instant, Vec<std::path::PathBuf>);
@@ -228,22 +405,106 @@ pub fn dropped(paths: Vec<std::path::PathBuf>) -> String {
     ticket
 }
 #[cfg(windows)]
+static JOBS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> = LazyLock::new(Default::default);
+#[cfg(windows)]
+static CLIP: LazyLock<Mutex<HashMap<String, tempfile::NamedTempFile>>> =
+    LazyLock::new(Default::default);
+#[cfg(windows)]
+fn confirm(title: &str, description: String) -> bool {
+    rfd::MessageDialog::new()
+        .set_title(title)
+        .set_description(description)
+        .set_buttons(rfd::MessageButtons::YesNo)
+        .show()
+        == rfd::MessageDialogResult::Yes
+}
+#[cfg(windows)]
 #[tauri::command]
 pub async fn attachment(
     state: tauri::State<'_, crate::commands::AppState>,
+    window: tauri::Window,
     chat: String,
     source: Source,
 ) -> Result<Vec<Preview>> {
     if Uuid::parse_str(&chat).is_err() {
         return Err(EXPIRED);
     }
-    let paths = match source {
+    let mut copy = false;
+    let mut paste = None;
+    let paths: Vec<PathBuf> = match source {
+        Source::Cancel {} => {
+            if let Some(flag) = JOBS.lock().map_err(|_| EXPIRED)?.get(&chat) {
+                flag.store(true, Ordering::Relaxed)
+            }
+            CLIP.lock().map_err(|_| EXPIRED)?.remove(&chat);
+            return Ok(vec![]);
+        }
         Source::Remove { id } => {
             ITEMS
                 .lock()
                 .map_err(|_| EXPIRED)?
                 .retain(|k, v| *k != id || v.chat != chat);
             return Ok(vec![]);
+        }
+        Source::Thumbnail { id } => {
+            let lookup = || ITEMS.lock().map_err(|_| EXPIRED);
+            let path = {
+                let map = lookup()?;
+                let item = map
+                    .get(&id)
+                    .filter(|v| v.chat == chat && v.info.image && !v.info.sensitive)
+                    .ok_or(EXPIRED)?;
+                item.check()?;
+                if !item.info.preview.is_empty() {
+                    return Ok(vec![item.info.clone()]);
+                }
+                item.path.clone()
+            };
+            static DECODER: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+            let _permit = DECODER.acquire().await.map_err(|_| FORMAT)?;
+            let preview = tauri::async_runtime::spawn_blocking(move || thumbnail(&path))
+                .await
+                .map_err(|_| FORMAT)??;
+            let mut map = lookup()?;
+            let item = map.get_mut(&id).ok_or(EXPIRED)?;
+            item.check()?;
+            item.info.preview = preview;
+            return Ok(vec![item.info.clone()]);
+        }
+        Source::Pin { id } => {
+            let path = {
+                let map = ITEMS.lock().map_err(|_| EXPIRED)?;
+                let item = map
+                    .get(&id)
+                    .filter(|v| {
+                        v.chat == chat && !v.info.external && !v.info.sensitive && v.paste.is_none()
+                    })
+                    .ok_or(EXPIRED)?;
+                item.check()?;
+                item.path.clone()
+            };
+            let db = state.db.lock().map_err(|_| EXPIRED)?;
+            crate::workspace::apply(
+                &db,
+                &state.root,
+                crate::workspace::Action::Attach {
+                    id: chat,
+                    folder: path.is_dir(),
+                },
+                Some(path),
+            )
+            .map_err(|_| PATH)?;
+            return Ok(vec![]);
+        }
+        Source::Copy { id } => {
+            let map = ITEMS.lock().map_err(|_| EXPIRED)?;
+            let item = map
+                .get(&id)
+                .filter(|v| v.chat == chat && v.info.external)
+                .ok_or(EXPIRED)?;
+            item.check()?;
+            copy = true;
+            vec![item.path.clone()]
         }
         Source::Drop { ticket } => {
             DROP.lock()
@@ -260,19 +521,89 @@ pub async fn attachment(
             .into_iter()
             .map(|f| f.path().to_owned())
             .collect(),
-        Source::Paste { bytes } => {
-            return store(
-                vec![decode(&chat, "Presse-papiers".into(), bytes, true)?],
-                |_| false,
-            )
+        Source::Folders {} => rfd::AsyncFileDialog::new()
+            .pick_folders()
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .map(|f| f.path().to_owned())
+            .collect(),
+        Source::Paste { bytes, first, last } => {
+            let mut clips = CLIP.lock().map_err(|_| EXPIRED)?;
+            if first {
+                clips.insert(
+                    chat.clone(),
+                    tempfile::Builder::new()
+                        .prefix("roomify-")
+                        .suffix(".png")
+                        .tempfile_in(&state.root)
+                        .map_err(|_| PATH)?,
+                );
+            }
+            clips
+                .get_mut(&chat)
+                .ok_or(EXPIRED)?
+                .write_all(&bytes)
+                .map_err(|_| PATH)?;
+            if !last {
+                return Ok(vec![]);
+            }
+            let file = clips.remove(&chat).ok_or(EXPIRED)?;
+            let path = file.path().to_owned();
+            paste = Some(Arc::new(file));
+            vec![path]
         }
     };
-    let root = state.root.clone();
-    tauri::async_runtime::spawn_blocking(move||{
- let mut items=vec![];let mut total=0;
- for path in paths{let item=read(&chat,&path,&root)?;total+=item.info.size+item.info.preview.len();if total>MAX*2||items.len()>=4096{return Err(SIZE)}items.push(item)}
- store(items,|name|rfd::MessageDialog::new().set_title("Document sensible").set_description(format!("Joindre « {name} » ? Son contenu sera transmis à Codex lors de l’envoi et peut être conservé dans son historique. Ne partagez aucun secret.")).set_buttons(rfd::MessageButtons::YesNo).show()==rfd::MessageDialogResult::Yes)
- }).await.map_err(|_|PATH)?
+    if paths.is_empty() {
+        return Ok(vec![]);
+    }
+    let folder:String=state.db.lock().map_err(|_|EXPIRED)?.query_row("SELECT folder FROM conversations JOIN projects ON project=projects.id WHERE conversations.id=?",[&chat],|r|r.get(0)).map_err(|_|EXPIRED)?;
+    let app = state.root.clone();
+    let stop = Arc::new(AtomicBool::new(false));
+    {
+        let mut jobs = JOBS.lock().map_err(|_| EXPIRED)?;
+        if jobs.contains_key(&chat) {
+            return Err("Préparation en cours.");
+        }
+        jobs.insert(chat.clone(), stop.clone());
+    }
+    let key = chat.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        job(
+            window,
+            chat,
+            folder,
+            app,
+            stop,
+            Selection { paths, copy, paste },
+        )
+    })
+    .await;
+    JOBS.lock().map_err(|_| EXPIRED)?.remove(&key);
+    result.map_err(|_| PATH)?
+}
+#[cfg(test)]
+fn read(chat: &str, path: &Path, app: &Path) -> Result<Item> {
+    prepare(chat, path, app, None, None, |_| Ok(()))
+}
+#[cfg(test)]
+fn decode(chat: &str, _name: String, data: Vec<u8>, paste: bool) -> Result<Item> {
+    if !paste {
+        image::guess_format(&data).map_err(|_| FORMAT)?;
+    }
+    let mut tmp = tempfile::NamedTempFile::new().unwrap();
+    tmp.write_all(&data).unwrap();
+    let path = tmp.path().to_owned();
+    let mut item = prepare(
+        chat,
+        &path,
+        Path::new("."),
+        None,
+        Some(Arc::new(tmp)),
+        |_| Ok(()),
+    )?;
+    item.info.preview = thumbnail(&path)?;
+    Ok(item)
 }
 #[test]
 fn explicit_files_only() {
@@ -295,7 +626,10 @@ fn explicit_files_only() {
             .clone(),
     ];
     assert!(inputs("b", &ids).is_err());
-    assert_eq!(inputs("a", &ids).unwrap().0[0].1, "EXAMPLE=demo");
+    let refs = inputs("a", &ids).unwrap();
+    assert_eq!(refs.0, [dunce::simplified(&p).to_str().unwrap()]);
+    assert!(refs.2);
+    assert_eq!(fs::read_to_string(&refs.0[0]).unwrap(), "EXAMPLE=demo");
     assert!(decode("a", "doc".into(), b"%PDF-example".to_vec(), false).is_err());
     assert!(decode("a", "doc".into(), b"text".to_vec(), true).is_err());
     for f in [
@@ -316,4 +650,148 @@ fn explicit_files_only() {
         );
     }
     std::fs::remove_dir_all(d).unwrap()
+}
+#[test]
+fn sparse_two_gib_and_one_byte_streams_with_bounded_reads() {
+    let path = std::env::current_dir()
+        .unwrap()
+        .join(Uuid::new_v4().to_string());
+    let root = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
+    let p = root.path().join("large");
+    let size = 2_147_483_649;
+    File::create(&p).unwrap().set_len(size).unwrap();
+    fs::create_dir(&path).unwrap();
+    let mut count = 0u64;
+    let item = prepare("chat", &p, &path, None, None, |n| {
+        assert!(n <= BLOCK);
+        count += n as u64;
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(item.info.size, size);
+    assert_eq!(count, size);
+    assert_eq!(item.info.hash.len(), 64);
+    assert!(item.info.bytes < 1024);
+    assert!(item.info.preview.is_empty());
+    fs::remove_dir(path).unwrap()
+}
+#[test]
+fn directory_over_4096_and_cancellation() {
+    let dir = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
+    let app = dir.path().join("app");
+    let docs = dir.path().join("docs");
+    fs::create_dir(&app).unwrap();
+    fs::create_dir(&docs).unwrap();
+    for i in 0..4097 {
+        fs::write(docs.join(i.to_string()), "a").unwrap()
+    }
+    let stop = AtomicBool::new(false);
+    assert_eq!(total(&docs, &stop), Ok(4097));
+    assert_eq!(read("chat", &docs, &app).unwrap().info.size, 4097);
+    stop.store(true, Ordering::Relaxed);
+    assert_eq!(total(&docs, &stop), Err(CANCEL));
+    let mut chunks = 0;
+    let result = stream(
+        std::io::repeat(0).take(4 * BLOCK as u64),
+        std::io::sink(),
+        &mut Preview::default(),
+        &mut Sha256::new(),
+        &mut |_| {
+            chunks += 1;
+            if chunks == 2 {
+                Err(CANCEL)
+            } else {
+                Ok(())
+            }
+        },
+    );
+    assert_eq!(result, Err(CANCEL));
+    assert_eq!(chunks, 2);
+}
+
+#[cfg(windows)]
+struct Selection {
+    paths: Vec<PathBuf>,
+    copy: bool,
+    paste: Option<Arc<tempfile::NamedTempFile>>,
+}
+#[cfg(windows)]
+fn job(
+    window: tauri::Window,
+    chat: String,
+    folder: String,
+    app: PathBuf,
+    stop: Arc<AtomicBool>,
+    selection: Selection,
+) -> Result<Vec<Preview>> {
+    use tauri::Emitter;
+    let Selection {
+        paths,
+        copy,
+        mut paste,
+    } = selection;
+    let project = checked(Path::new(&folder), &app).map_err(|_| PATH)?;
+    let mut sum = 0u64;
+    for p in &paths {
+        if paste.is_none() {
+            validate(p, &app)?
+        }
+        sum = sum.checked_add(total(p, &stop)?).ok_or(PATH)?;
+    }
+    let mut done = 0u64;
+    let mut last = None;
+    let mut progress = |n: usize| {
+        if stop.load(Ordering::Relaxed) {
+            return Err(CANCEL);
+        }
+        done += n as u64;
+        if last.is_none_or(|t: std::time::Instant| t.elapsed().as_millis() >= 80) || done == sum {
+            last = Some(std::time::Instant::now());
+            let _ = window.emit("roomify-progress", (&chat, done, sum));
+        }
+        Ok(())
+    };
+    let mut items = vec![];
+    let mut temp = None;
+    for path in paths {
+        let external =
+            paste.is_none() && !path.canonicalize().map_err(|_| PATH)?.starts_with(&project);
+        let dest = if copy {
+            if project.starts_with(path.canonicalize().map_err(|_| PATH)?) {
+                return Err(PATH);
+            }
+            if !external||!confirm("Copier dans le projet",format!("Créer une copie persistante de « {} » dans un nouveau dossier roomify-pieces du projet ? Elle pourra être suivie par Git ou synchronisée. Ne copiez aucun secret.",path.file_name().unwrap_or_default().to_string_lossy())){return Err(CANCEL)}
+            let dir = tempfile::Builder::new()
+                .prefix("roomify-pieces-")
+                .tempdir_in(&project)
+                .map_err(|_| PATH)?;
+            let to = dir.path().join(path.file_name().ok_or(PATH)?);
+            temp = Some(dir);
+            Some(to)
+        } else {
+            None
+        };
+        let mut item = prepare(
+            &chat,
+            &path,
+            &app,
+            dest.as_deref(),
+            paste.take(),
+            &mut progress,
+        )?;
+        item.info.external = external && !copy;
+        items.push(item)
+    }
+
+    progress(0)?;
+    if done != sum {
+        return Err(EXPIRED);
+    }
+    let list = store(items, |name| {
+        confirm("Document sensible",format!("Joindre « {name} » ? Codex pourra lire des données sensibles et les conserver dans son historique. Vérifiez le contenu avant de confirmer."))
+    })?;
+    if let Some(dir) = temp {
+        let _ = dir.keep();
+    }
+    Ok(list)
 }

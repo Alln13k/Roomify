@@ -155,6 +155,7 @@ fn official_capabilities_only() {
 #[cfg(windows)]
 pub async fn models_only(
     child: &mut tokio::process::Child,
+    validate: bool,
 ) -> Result<(Vec<String>, super::Features), ProviderError> {
     let mut w = child.stdin.take().ok_or(ProviderError::OperationFailed)?;
     let mut r = BufReader::new(child.stdout.take().ok_or(ProviderError::OperationFailed)?);
@@ -163,6 +164,13 @@ pub async fn models_only(
         return Err(ProviderError::OperationFailed);
     }
     send(&mut w, &json!({"method":"initialized","params":{}})).await?;
+    if validate {
+        // Compatibility check for a replacement binary, independent of the cached account status.
+        send(&mut w, &json!({"method":"account/rateLimits/read","id":3})).await?;
+        if !online_verified(&response(&mut r, 3).await?) {
+            return Err(ProviderError::OperationFailed);
+        }
+    }
     catalog(&mut w, &mut r).await
 }
 async fn catalog(

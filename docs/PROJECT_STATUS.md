@@ -1,3 +1,9 @@
+# rc.3 · phase 1 sur feat/rc3
+
+Développé en branche, sans publication. Le cache de connexion est distinct de la sonde de compatibilité des binaires (quotas et catalogue). Les contrôles locaux couvrent le sélecteur, les politiques Plan/Build et les trames de quota simulées, la réouverture d’une base de schéma 5 avec données, le dépôt simulé, un fichier temporaire de 2 Gio + 1 octet, un dossier de 4 097 fichiers et l’annulation du traitement. Les essais du protocole ne prouvent pas le comportement réel du modèle. La CI Windows est à consulter sur la branche.
+
+Suite dans l’ordre demandé : rédiger le brief, remplacer la présentation, contrôler les deux thèmes, les composants et les performances, documenter et vérifier la CI Windows finale. Aucune fusion avant CI verte, aucune stable. Ne pas intégrer feat/jalon-6-reprise. Tester sur Windows le dépôt et le collage natifs, la copie externe, les comptes, les modes et les quotas. Dernière publication rc.2, stable 0.3.0, aucune validation d’Allan pour la rc.3.
+
 # Jalon 5 · préparation rc.3 sur feat/rc3
 
 Phase 1 en cours. Cache de connexion, catalogue séparé, Plan et Build natifs, questions de Codex, approbations et jauge de quota en développement. Dernière publication rc.2, stable 0.3.0. Pas de validation réelle de la rc.3 ni de fusion autorisée avant CI Windows verte. Continuer avec les pièces jointes par référence en flux, puis le brief et la phase 2. Ne pas intégrer feat/jalon-6-reprise. Les essais du protocole par trames simulées ne démontrent ni les permissions natives ni le comportement avec de vrais comptes.

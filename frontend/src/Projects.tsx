@@ -233,7 +233,13 @@ export function useProjects(
       "Joindre un fichier",
       () => {
         navigate("chat");
-        void run("attach", { id: cid, folder: false });
+        window.requestAnimationFrame(() =>
+          window.dispatchEvent(
+            new CustomEvent("roomify-pick", {
+              detail: { chat: cid, folder: false },
+            }),
+          ),
+        );
       },
     ],
     [
@@ -241,7 +247,13 @@ export function useProjects(
       "Joindre un dossier",
       () => {
         navigate("chat");
-        void run("attach", { id: cid, folder: true });
+        window.requestAnimationFrame(() =>
+          window.dispatchEvent(
+            new CustomEvent("roomify-pick", {
+              detail: { chat: cid, folder: true },
+            }),
+          ),
+        );
       },
     ],
     [
@@ -722,7 +734,7 @@ export function useProjects(
           accountId={owner?.id}
           ready={ready}
           contextKey={JSON.stringify(chat.context)}
-          attach={(folder) => void run("attach", { id: cid, folder })}
+
           context={
             <>
               <p>{project.instructions || "Aucune instruction"}</p>

@@ -1,6 +1,6 @@
 import { Quota } from "./Quota";
 import { Choice } from "./Choice";
-import { RefreshCw, FilePlus } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useAttachments } from "./Attachments";
 import { refreshCatalog } from "./features/accounts/service";
 import { recheck, useAccounts } from "./features/accounts/store";
@@ -261,7 +261,7 @@ export function Conversation({
   contextKey,
   ready,
   refresh,
-  attach,
+
   details,
   context,
 }: {
@@ -274,7 +274,7 @@ export function Conversation({
   ready: boolean;
   contextKey?: string;
   refresh: () => void;
-  attach?: (folder: boolean) => void;
+
   details?: ReactNode;
   context?: ReactNode;
 }) {
@@ -309,7 +309,7 @@ export function Conversation({
     tokens: number;
   }>();
   const [revision, reload] = useState(0);
-  const files = useAttachments(id, !!pending, fail);
+  const files = useAttachments(id, !!pending, fail, refresh);
   const live = useRef(false);
   useEffect(() => {
     if (!ready) return;
@@ -502,7 +502,7 @@ export function Conversation({
       {preview.tokens +
         Math.ceil(
           (new TextEncoder().encode(text).length +
-            files.files.reduce((s, f) => s + (f.image ? 0 : f.size), 0)) /
+            files.files.reduce((s, f) => s + (f.bytes ?? 0), 0)) /
             4,
         )}{" "}
       jetons hors images (estimation approximative)
@@ -747,27 +747,20 @@ export function Conversation({
           <div className="row">
             <Button
               aria-label="Joindre des documents ou images"
-              title="Pièces jointes temporaires · texte, PNG, JPEG, GIF, WebP"
+              title="Joindre par référence · Ctrl+J"
               disabled={!!pending || files.busy}
               onClick={files.pick}
             >
               <Paperclip />
             </Button>
-            {attach &&
-              [false, true].map((folder) => (
-                <Button
-                  disabled={!!pending}
-                  title={folder ? "Joindre un dossier" : "Joindre un fichier"}
-                  key={String(folder)}
-                  onClick={() => {
-                    select(2);
-                    show(true);
-                    attach(folder);
-                  }}
-                >
-                  {folder ? <FolderPlus /> : <FilePlus />}
-                </Button>
-              ))}
+            <Button
+              disabled={!!pending || files.busy}
+              title="Joindre un dossier"
+              aria-label="Joindre un dossier"
+              onClick={files.folders}
+            >
+              <FolderPlus />
+            </Button>
             <Button
               aria-label="Actualiser les modèles"
               title="Actualiser les modèles"
