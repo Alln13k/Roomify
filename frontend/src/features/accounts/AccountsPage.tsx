@@ -1,3 +1,4 @@
+import { toolApproved } from "../../Tools";
 import { displayPath } from "../../display";
 import { Crystal } from "../../Art";
 import { Manager } from "./Manager";
@@ -68,6 +69,7 @@ export function AccountsPage() {
       await accountService.approve(detectProvider.id, candidate);
       setDetectProvider(null);
       await refresh();
+      await toolApproved(detectProvider.id);
     } catch (err) {
       setToolError(true);
       setReport(typeof err === "string" ? err : t("accounts.toolError"));

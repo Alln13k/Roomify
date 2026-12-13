@@ -1,3 +1,7 @@
+# Contrôle avant publication · 0.4.0-rc.2
+
+Dernière revue de la maintenance manuelle. Vérifier la compatibilité avant de remplacer une ancienne empreinte lorsqu’un compte actif est disponible, puis rafraîchir modèles et efforts. Test de réapprobation simulé ajouté. Aucune fusion avant succès de la CI du dernier commit. Après publication vérifier les deux fichiers, la signature, le canal stable et consigner les liens. Aucun test utilisateur de cette candidate.
+
 # Jalon 5 · phase 3 · candidate 0.4.0-rc.2
 
 Développé sur feat/rc2. Composants, thèmes, conversation, son et orbe documentés dans design-system.md. 35 tests frontend, contrôle Chromium de charge réussi sur 15 formats, 585 captures étendues contrôlées, 57 tests Rust Linux réussis et 10 répétitions de l’annulation réussies. Les premières CI de branche ont détecté un test créant sa fixture en zone protégée et un appel TLS déprécié, corrigés sans levée de protection. Sous Linux, correction d’une course dans le test d’annulation (marqueur PID vide). Voir design-review.md. Attendre la CI Windows verte avant fusion. Aucune publication rc.2 ni validation sur PC utilisateur.

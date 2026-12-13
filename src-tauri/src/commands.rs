@@ -193,6 +193,7 @@ pub async fn approve_provider_tool(
         tooling::initialize(&provider_id, path, state.root.clone(), system_root, None)
             .await
             .map_err(|err| format!("{err} · {display}"))?;
+    crate::tool_update::validate_replacement(&state, &identity, provider.as_ref()).await?;
     let descriptor = provider.descriptor();
     let value = serde_json::to_string(&identity)
         .map_err(|_| "Impossible d’enregistrer l’outil.".to_owned())?;

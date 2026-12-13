@@ -39,3 +39,34 @@ it("outil simulé · accord avant installation et proposition de retour sans app
     "install",
   ]);
 });
+it("après approbation manuelle relit modèles et efforts des seuls comptes actifs", async () => {
+  const { toolApproved } = await import("./Tools");
+  const { useMetadata } = await import("./features/accounts/metadata");
+  const profile = {
+    id: "a",
+    enabled: true,
+    providerId: "openai.codex",
+    lifecycle: "active",
+  } as import("./features/accounts/service").Account;
+  useAccounts.setState({
+    accounts: [profile, { ...profile, id: "b", enabled: false }],
+  });
+  invoke.mockClear().mockImplementation((cmd) =>
+    Promise.resolve(
+      cmd === "check_account_status"
+        ? {
+            state: "connected",
+            models: ["disponible"],
+            efforts: { disponible: ["low"] },
+            windows: [],
+          }
+        : { policy: "never" },
+    ),
+  );
+  await toolApproved("openai.codex");
+  expect(
+    invoke.mock.calls.filter((c) => c[0] === "check_account_status"),
+  ).toEqual([["check_account_status", { accountId: "a" }]]);
+  expect(useMetadata.getState().a.efforts?.disponible).toEqual(["low"]);
+  expect(useMetadata.getState().a.models).toEqual(["disponible"]);
+});

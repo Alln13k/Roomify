@@ -20,6 +20,7 @@ const TRUST: &str = "Outil absent ou modifié. Vérifiez son origine puis approu
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default)]
 struct Saved {
+    last_verified: Option<String>,
     policy: Policy,
     latest: Option<String>,
     checked: Option<u64>,
@@ -171,6 +172,54 @@ async fn install(root: &Path, version: &semver::Version) -> Result<()> {
         )
     }
 }
+fn chat_accounts(state: &AppState, id: &str) -> Result<Vec<accounts::Account>> {
+    let db = state.db.lock().map_err(|_| DB)?;
+    Ok(accounts::list(&db)
+        .map_err(|_| DB)?
+        .into_iter()
+        .filter(|a| {
+            a.enabled
+                && a.lifecycle == "active"
+                && a.provider_id == id
+                && a.auth_method == "account"
+        })
+        .collect())
+}
+pub(crate) async fn validate_replacement(
+    state: &AppState,
+    identity: &ToolIdentity,
+    candidate: &dyn crate::providers::Provider,
+) -> Result<()> {
+    let id = &identity.provider_id;
+    let Some(previous) = load(state, &format!("trusted_tool:{id}"))? else {
+        return Ok(());
+    };
+    let old: ToolIdentity = serde_json::from_str(&previous).map_err(|_| DB)?;
+    if old.fingerprint == identity.fingerprint {
+        return Ok(());
+    }
+    let accounts = chat_accounts(state, id)?;
+    if accounts.is_empty() {
+        return Ok(());
+    }
+    let saved = load(state, &format!("updates:{id}"))?
+        .and_then(|v| serde_json::from_str::<Saved>(&v).ok())
+        .unwrap_or_default();
+    for account in accounts {
+        if let Ok(report) = candidate.verify(&account.id).await {
+            if report.state == ConnectionState::Connected && !report.models.is_empty() {
+                return Ok(());
+            }
+        }
+    }
+    let version = saved
+        .last_verified
+        .as_deref()
+        .and_then(stable)
+        .map(|v| v.to_string())
+        .unwrap_or_else(|| "précédente".into());
+    Err(format!("Auto-test du compte, des quotas ou du catalogue en échec. Empreinte non remplacée. Vérifiez le réseau ou restaurez la version {version} par le canal d’installation initial."))
+}
 #[tauri::command]
 pub async fn tool_update(
     state: tauri::State<'_, AppState>,
@@ -231,10 +280,9 @@ pub async fn tool_update(
                 let before = status.installed.as_deref().and_then(stable).ok_or(TRUST)?;
                 let _lease=begin_authentication(&state,"update").map_err(|_|"Mise à jour refusée pendant une opération. Réessayez après la génération ou la vérification.")?;
                 if eligible(status.saved.policy, manual, false, &before, &latest) {
-                    let account = {
-                        let db = state.db.lock().map_err(|_| DB)?;
-                        accounts::list(&db).map_err(|_|DB)?.into_iter().find(|a|a.enabled&&a.lifecycle=="active"&&a.provider_id==provider&&a.auth_method=="account").ok_or("Un compte ChatGPT actif est nécessaire pour tester la compatibilité.")?
-                    };
+                    let account = chat_accounts(&state, &provider)?.into_iter().next().ok_or(
+                        "Un compte ChatGPT actif est nécessaire pour tester la compatibilité.",
+                    )?;
                     let check = current.verify(&account.id).await.map_err(|_| TRUST)?;
                     if check.state != ConnectionState::Connected || check.models.is_empty() {
                         return Err(
@@ -304,6 +352,8 @@ pub async fn tool_update(
         }
     }
     if let Some(local) = status.installed.as_deref().and_then(stable) {
+        status.saved.last_verified = Some(local.to_string());
+        save(&state, &key, &status.saved)?;
         status.newer = status
             .saved
             .latest

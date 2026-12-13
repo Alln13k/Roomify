@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { useMetadata } from "./features/accounts/metadata";
 import { create } from "zustand";
 import { Choice } from "./Choice";
 import { Button, Modal, Toast } from "./ui";
@@ -58,6 +59,32 @@ async function run(action: Action) {
   } finally {
     tools.setState({ busy: false });
   }
+}
+export async function toolApproved(providerId: string) {
+  const ids = useAccounts
+    .getState()
+    .accounts.filter(
+      (a) =>
+        a.providerId === providerId && a.enabled && a.lifecycle === "active",
+    )
+    .map((a) => a.id);
+  const snapshot = () =>
+    new Map(ids.map((id) => [id, useMetadata.getState()[id]?.models ?? []]));
+  const before = snapshot();
+  await Promise.all(ids.map(recheck));
+  const after = snapshot();
+  const count = ids.reduce(
+    (sum, id) =>
+      sum +
+      (after.get(id) ?? []).filter((model) => !before.get(id)?.includes(model))
+        .length,
+    0,
+  );
+  if (count)
+    tools.setState({
+      notice: count + " nouveau(x) modèle(s) dans les catalogues actualisés.",
+    });
+  if (isTauri()) await run("read");
 }
 export function ToolMonitor() {
   const loaded = useAccounts((s) => s.loaded),
