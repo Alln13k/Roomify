@@ -1,3 +1,4 @@
+import { uiText } from "./i18n";
 import { Sky } from "./Sky";
 import { Tabs } from "./components/uiverse/Tabs";
 import { Vertical } from "./components/uiverse/Vertical";
@@ -48,7 +49,7 @@ import { mix, sound, unlock, tones, type Cue } from "./sound";
 import { channel } from "./display";
 declare const __VERSION__: string;
 const display = create(
-  persist(() => ({ level: "Automatique", reduce: false }), {
+  persist(() => ({ level: uiText("automatique") as string, reduce: false }), {
     name: "roomify.display.v1",
   }),
 );
@@ -62,25 +63,30 @@ function Audio() {
   return (
     <div className="stack">
       <Toggle
-        label="Activer les sons"
+        label={uiText("activer_les_sons")}
         value={audio.enabled}
         change={(enabled) => mix.setState({ enabled })}
       />{" "}
       <div className="grid">
-        {(["master", "Interface", "Notifications", "Alertes"] as const).map(
-          (k) => (
-            <label key={k}>
-              {k === "master" ? "Volume général" : k} · {audio[k]} %
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={audio[k]}
-                onChange={(e) => mix.setState({ [k]: Number(e.target.value) })}
-              />
-            </label>
-          ),
-        )}
+        {(
+          [
+            "master",
+            uiText("interface"),
+            uiText("notifications"),
+            uiText("alertes"),
+          ] as const
+        ).map((k) => (
+          <label key={k}>
+            {k === "master" ? uiText("volume_general") : k} · {audio[k]} %
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={audio[k]}
+              onChange={(e) => mix.setState({ [k]: Number(e.target.value) })}
+            />
+          </label>
+        ))}
       </div>
       <div className="wrap">
         {(Object.keys(tones) as Cue[]).map((k) => (
@@ -91,7 +97,7 @@ function Audio() {
             onClick={() => sound(k)}
           >
             <Play />
-            {k === "miseÀJour" ? "mise à jour" : k}
+            {k === "miseÀJour" ? uiText("mise_a_jour") : k}
           </Button>
         ))}
       </div>
@@ -113,21 +119,26 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
   }
   return (
     <>
-      {section("Thèmes et densité", <Appearance />)}
+      {section(uiText("themes_et_densite"), <Appearance />)}
       {section(
-        "Apparence",
+        uiText("apparence"),
         <Toggle
-          label="Numéros de ligne dans le code"
+          label={uiText("numeros_de_ligne_dans_le_code")}
           value={lines}
           change={(lines) => options.setState({ lines })}
         />,
       )}
-      {section("Sons", <Audio />)}
+      {section(uiText("sons"), <Audio />)}
       {section(
-        "Animations et performances",
+        uiText("animations_et_performances"),
         <>
           <div className="wrap">
-            {["Automatique", "Minimale", "Équilibrée", "Élevée"].map((l) => (
+            {[
+              uiText("automatique"),
+              uiText("minimale"),
+              uiText("equilibree"),
+              uiText("elevee"),
+            ].map((l) => (
               <Button
                 key={l}
                 aria-pressed={l === level}
@@ -139,32 +150,31 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
           </div>
           <div className="wrap">
             <Toggle
-              label="Animations réduites"
+              label={uiText("animations_reduites")}
               value={reduce}
               change={(reduce) => display.setState({ reduce })}
             />
             <Toggle
-              label="Aucune animation"
+              label={uiText("aucune_animation")}
               value={off}
               change={(off) => options.setState({ off })}
             />
           </div>
           <small>
-            Animations complètes par défaut. La réduction demandée par Windows
-            reste prioritaire.
+            {uiText("animations_completes_par_defaut_la_reduction")}
           </small>
         </>,
       )}
       {section(
-        "Comptes",
+        uiText("comptes"),
         <Button onClick={go}>
-          Gérer les comptes
+          {uiText("gerer_les_comptes")}
           <ArrowUpRight />
         </Button>,
       )}
-      {section("Outils · Codex", <Tools />)}
-      {section("Projets et pièces jointes", <ContextSettings />)}
-      {section("Sécurité et autorisations", <Protection />)}
+      {section(uiText("outils_codex"), <Tools />)}
+      {section(uiText("projets_et_pieces_jointes"), <ContextSettings />)}
+      {section(uiText("securite_et_autorisations"), <Protection />)}
     </>
   );
 }
@@ -185,7 +195,7 @@ export function App() {
   const projects = useProjects(go, () => fold(false));
   const active = projects.owner;
   const [bell, notify] = useState(false),
-    [section, choose] = useState("Thèmes et densité"),
+    [section, choose] = useState<string>(uiText("themes_et_densite")),
     [update, notice] = useState("");
   const tool = tools((s) => s.notice);
   const count = accounts.filter(
@@ -195,7 +205,7 @@ export function App() {
     update,
     tool,
     active && meta[active.id]?.windows.some((w) => w.remaining === 0)
-      ? "Quota épuisé · " + active.displayName
+      ? uiText("quota_epuise") + active.displayName
       : "",
   ].filter(Boolean);
   useEffect(() => {
@@ -239,17 +249,17 @@ export function App() {
     statuses[a.id] === "connected" &&
     meta[a.id]?.windows.length
       ? remaining(meta[a.id])
-      : "Quota non disponible";
+      : uiText("quota_non_disponible");
   const { level, reduce } = display(),
     { off, lines } = options(),
     system = useReducedMotion();
   const profile =
-    level === "Automatique"
+    level === uiText("automatique")
       ? navigator.hardwareConcurrency <= 2
-        ? "Minimale"
+        ? uiText("minimale")
         : navigator.hardwareConcurrency >= 8
-          ? "Élevée"
-          : "Équilibrée"
+          ? uiText("elevee")
+          : uiText("equilibree")
       : level;
   const audio = mix(),
     write = useMode((s) => s.activeWrite);
@@ -283,31 +293,31 @@ export function App() {
     about = page === "about";
   const version = "v" + __VERSION__ + " · " + channel(__VERSION__);
   const q = settings ? query.trim().toLowerCase() : "";
-  const status = active ? state(active) : "Aucun compte sélectionné";
+  const status = active ? state(active) : uiText("aucun_compte_selectionne");
   const names = [
-    "Thèmes et densité",
-    "Apparence",
-    "Sons",
-    "Animations et performances",
-    "Outils · Codex",
-    "Projets et pièces jointes",
-    "Sécurité et autorisations",
-    "Mises à jour",
-    "À propos",
+    uiText("themes_et_densite"),
+    uiText("apparence"),
+    uiText("sons"),
+    uiText("animations_et_performances"),
+    uiText("outils_codex"),
+    uiText("projets_et_pieces_jointes"),
+    uiText("securite_et_autorisations"),
+    uiText("mises_a_jour"),
+    uiText("about"),
   ].filter((v) => v.toLowerCase().includes(q));
   function jump(title: string) {
     choose(title);
     document
       .getElementById(
-        title === "Mises à jour" ? "update-host" : "pref-" + title,
+        title === uiText("mises_a_jour") ? "update-host" : "pref-" + title,
       )
       ?.scrollIntoView?.({ block: "start" });
   }
   const avatar = (
     <Button
       className="avatar"
-      aria-label="Compte actif"
-      title={active?.displayName ?? "Comptes"}
+      aria-label={uiText("compte_actif")}
+      title={active?.displayName ?? uiText("comptes")}
       onClick={() => toggle(true)}
     >
       {active?.displayName.slice(0, 1).toUpperCase() || <CircleUserRound />}
@@ -316,7 +326,9 @@ export function App() {
   return (
     <MotionConfig
       reducedMotion={
-        off || system || reduce || profile === "Minimale" ? "always" : "user"
+        off || system || reduce || profile === uiText("minimale")
+          ? "always"
+          : "user"
       }
     >
       <div
@@ -327,7 +339,9 @@ export function App() {
         data-level={profile}
         data-compact={dense}
         data-lines={lines}
-        data-still={!!(off || system || reduce || profile === "Minimale")}
+        data-still={
+          !!(off || system || reduce || profile === uiText("minimale"))
+        }
         data-off={off}
         onClickCapture={(e) => {
           const node = e.target as HTMLElement;
@@ -351,23 +365,23 @@ export function App() {
           <div className="row brand">
             <Button
               className="mark"
-              aria-label="Rail latéral"
-              title="Réduire ou étendre le rail"
+              aria-label={uiText("rail_lateral")}
+              title={uiText("reduire_ou_etendre_le_rail")}
               onClick={() => fold(!mini)}
             >
-              R
+              {uiText("r")}
             </Button>
-            <strong>Roomify</strong>
+            <strong>{uiText("roomify")}</strong>
             <span className="drag grow" data-tauri-drag-region="">
               {projects.path && <Clip text={"/ " + projects.path} />}
             </span>
           </div>
           <Tabs
-            label="Navigation"
+            label={uiText("navigation")}
             items={[
-              { name: "Conversation", icon: <MessageSquare /> },
-              { name: "Comptes", count, icon: <Users /> },
-              { name: "Paramètres", icon: <Settings /> },
+              { name: uiText("conversation"), icon: <MessageSquare /> },
+              { name: uiText("comptes"), count, icon: <Users /> },
+              { name: uiText("parametres"), icon: <Settings /> },
             ]}
             index={page === "chat" ? 0 : page === "accounts" ? 1 : 2}
             onChange={(i) => {
@@ -377,18 +391,18 @@ export function App() {
           />
           <div className="row actionsTop">
             <Button
-              title="Commandes · Ctrl+K"
-              aria-label="Rechercher"
+              title={uiText("commandes_ctrl_k")}
+              aria-label={uiText("rechercher")}
               onClick={projects.palette}
             >
               <Search />
-              <span>Rechercher</span>
-              <kbd>Ctrl K</kbd>
+              <span>{uiText("rechercher")}</span>
+              <kbd>{uiText("ctrl_k")}</kbd>
             </Button>
             <Bell
               key={notifications.length}
-              aria-label="Notifications"
-              title="Notifications"
+              aria-label={uiText("notifications")}
+              title={uiText("notifications")}
               onClick={() => notify(true)}
             >
               {!!notifications.length && <b>{notifications.length}</b>}
@@ -398,9 +412,9 @@ export function App() {
             {isTauri() &&
               (
                 [
-                  ["Réduire", Minus, "minimize"],
-                  ["Agrandir ou restaurer", Square, "toggleMaximize"],
-                  ["Fermer la fenêtre", X, "close"],
+                  [uiText("reduire"), Minus, "minimize"],
+                  [uiText("agrandir_ou_restaurer"), Square, "toggleMaximize"],
+                  [uiText("fermer_la_fenetre"), X, "close"],
                 ] as const
               ).map(([label, Icon, k]) => (
                 <Button
@@ -418,10 +432,10 @@ export function App() {
           </div>
         </header>
         {bell && (
-          <Modal title="Notifications" onClose={() => notify(false)}>
+          <Modal title={uiText("notifications")} onClose={() => notify(false)}>
             <CardMenu>
               {!notifications.length ? (
-                <p>Aucune notification</p>
+                <p>{uiText("aucune_notification")}</p>
               ) : (
                 notifications.map((v) => (
                   <Button
@@ -436,7 +450,9 @@ export function App() {
                             : "accounts",
                       );
                       if (v === tool)
-                        requestAnimationFrame(() => jump("Outils · Codex"));
+                        requestAnimationFrame(() =>
+                          jump(uiText("outils_codex")),
+                        );
                     }}
                   >
                     {v}
@@ -448,8 +464,8 @@ export function App() {
         )}
         <aside className="rail">
           <Button
-            title="Afficher ou masquer les projets"
-            aria-label="Afficher ou masquer les projets"
+            title={uiText("afficher_ou_masquer_les_projets")}
+            aria-label={uiText("afficher_ou_masquer_les_projets")}
             className="railToggle"
             onClick={() => fold(!mini)}
           >
@@ -457,7 +473,7 @@ export function App() {
           </Button>
           <MotionConfig
             reducedMotion={
-              off || system || reduce || profile === "Minimale"
+              off || system || reduce || profile === uiText("minimale")
                 ? "always"
                 : "user"
             }
@@ -468,12 +484,12 @@ export function App() {
             <Button
               className="identity"
               title={status}
-              aria-label="Sélectionner un compte"
+              aria-label={uiText("selectionner_un_compte")}
               onClick={() => toggle(true)}
             >
               <CircleUserRound />
               <span className="grow">
-                <Clip text={active?.displayName ?? "Compte"} />
+                <Clip text={active?.displayName ?? uiText("compte")} />
                 <small>{status}</small>
               </span>
               <ChevronsUpDown />
@@ -483,7 +499,7 @@ export function App() {
         </aside>
         <main>
           <div className="stack toastStack" id="notices" />
-          {error && <Toast>Commande de fenêtre indisponible</Toast>}
+          {error && <Toast>{uiText("commande_de_fenetre_indisponible")}</Toast>}
           {!useLoaded && (
             <div className="startup">
               <AI />
@@ -499,14 +515,14 @@ export function App() {
                 <nav className="prefNav stack">
                   <input
                     type="search"
-                    placeholder="Rechercher une section"
-                    aria-label="Rechercher une section"
+                    placeholder={uiText("rechercher_une_section")}
+                    aria-label={uiText("rechercher_une_section")}
                     value={query}
                     onChange={(e) => filter(e.target.value)}
                   />
                   <Vertical
                     options={names}
-                    label="Sections"
+                    label={uiText("sections")}
                     value={section}
                     choose={jump}
                   />
@@ -516,25 +532,25 @@ export function App() {
                 {settings && (
                   <>
                     <Tabs
-                      label="Réglages"
+                      label={uiText("reglages")}
                       items={[
-                        { name: "Interface" },
-                        { name: "Outils" },
-                        { name: "Sécurité" },
+                        { name: uiText("interface") },
+                        { name: uiText("outils") },
+                        { name: uiText("securite") },
                       ]}
                       index={
-                        section.includes("Outils")
+                        section.includes(uiText("outils"))
                           ? 1
-                          : section.includes("Sécurité")
+                          : section.includes(uiText("securite"))
                             ? 2
                             : 0
                       }
                       onChange={(i) =>
                         jump(
                           [
-                            "Thèmes et densité",
-                            "Outils · Codex",
-                            "Sécurité et autorisations",
+                            uiText("themes_et_densite"),
+                            uiText("outils_codex"),
+                            uiText("securite_et_autorisations"),
                           ][i],
                         )
                       }
@@ -543,25 +559,31 @@ export function App() {
                   </>
                 )}
                 <section id="update-host" hidden={!"mises à jour".includes(q)}>
-                  <h2>Mises à jour</h2>
-                  <p>Vérification au démarrage puis toutes les six heures.</p>
+                  <h2>{uiText("mises_a_jour")}</h2>
+                  <p>{uiText("verification_au_demarrage_puis_toutes_les")}</p>
                 </section>
-                {"à propos".includes(q) && (
-                  <section id="pref-À propos" className="stack">
+                {uiText("about").toLowerCase().includes(q) && (
+                  <section id={"pref-" + uiText("about")} className="stack">
                     <div className="row">
                       <AI calm />
                       <div>
-                        <h2>À propos de Roomify</h2>
-                        <p>{version} · Alln13k · Licence MIT</p>
+                        <h2>{uiText("a_propos_de_roomify")}</h2>
+                        <p>
+                          {version}
+                          {uiText("alln13k_licence_mit")}
+                        </p>
                       </div>
                     </div>
                     <Star />
-                    <p>Inter et JetBrains Mono · SIL OFL 1.1</p>
+                    <p>{uiText("inter_et_jetbrains_mono_sil_ofl")}</p>
                     <details>
-                      <summary>Composants Uiverse · Licence MIT</summary>
+                      <summary>
+                        {uiText("composants_uiverse_licence_mit")}
+                      </summary>
                       {credits.map(([name, author, url]) => (
                         <p key={name} title={url}>
-                          {name} · {author} · MIT
+                          {name} · {author}
+                          {uiText("mit")}
                         </p>
                       ))}
                     </details>
@@ -579,14 +601,16 @@ export function App() {
         <ToolMonitor />
         <footer className="row">
           <ShieldCheck />
-          <Clip text={(active?.displayName ?? "Comptes") + " · " + status} />
+          <Clip
+            text={(active?.displayName ?? uiText("comptes")) + " · " + status}
+          />
           <Clip text={projects.model} />
-          <span>{write ? "Build" : "Plan"}</span>
+          <span>{write ? uiText("build") : uiText("plan")}</span>
           <div className="grow">
             <Clip text={quota(active)} />
           </div>
           <Button
-            aria-label="Couper ou rétablir le son"
+            aria-label={uiText("couper_ou_retablir_le_son")}
             aria-pressed={!audio.enabled}
             onClick={() => mix.setState({ enabled: !audio.enabled })}
           >
@@ -596,7 +620,7 @@ export function App() {
         </footer>
         {menu && (
           <Modal
-            title="Comptes"
+            title={uiText("comptes")}
             className="picker"
             onClose={() => toggle(false)}
           >
@@ -630,13 +654,13 @@ export function App() {
                           {state(a)} ·{" "}
                           {a.lastCheckedAt
                             ? localDate(a.lastCheckedAt)
-                            : "Jamais vérifié"}{" "}
+                            : uiText("jamais_verifie")}{" "}
                           · {quota(a)} ·{" "}
                           {projects.canPick &&
                           a.enabled &&
                           statuses[a.id] === "connected"
-                            ? "Proposer par défaut pour ce projet"
-                            : "Détails"}
+                            ? uiText("proposer_par_defaut_pour_ce_projet")
+                            : uiText("details")}
                         </small>
                       </Button>
                     ))}
@@ -649,7 +673,7 @@ export function App() {
                   go("accounts");
                 }}
               >
-                Gérer les comptes
+                {uiText("gerer_les_comptes")}
               </Button>
             </CardMenu>
           </Modal>

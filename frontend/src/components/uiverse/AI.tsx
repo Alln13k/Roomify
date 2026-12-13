@@ -1,5 +1,6 @@
 /* From Uiverse.io by andrew-manzyk - https://uiverse.io/andrew-manzyk/young-walrus-64
 MIT License, Copyright (c) andrew-manzyk (Andrew Manzyk) */
+import { uiText } from "./../../i18n";
 import "./AI.css";
 import { useId } from "react";
 export function AI({
@@ -33,7 +34,7 @@ export function AI({
         </svg>
         <div className="box"></div>
       </div>
-      <b>R</b>
+      <b>{uiText("r")}</b>
     </div>
   );
 }

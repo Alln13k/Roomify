@@ -1,3 +1,4 @@
+import { uiText } from "./../../i18n";
 import { Square } from "../../components/uiverse/Square";
 import { Glass } from "../../components/uiverse/Glass";
 import { CardMenu } from "../../components/uiverse/CardMenu";
@@ -14,6 +15,7 @@ import {
   Info,
 } from "lucide-react";
 import { useMetadata, remaining } from "./metadata";
+import { motion } from "motion/react";
 import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Modal, Clip } from "../../ui";
@@ -113,7 +115,7 @@ export function Manager({
     setBusy(id);
     try {
       await operation();
-      sound("succès");
+      sound(uiText("succes"));
       close();
     } catch (e) {
       sound("erreur");
@@ -201,7 +203,7 @@ export function Manager({
                   "pending",
                   "cleanup_required",
                   "toolMissing",
-                ].map((v) => [v, v === "active" ? "Activé" : label(v)]),
+                ].map((v) => [v, v === "active" ? uiText("active") : label(v)]),
               },
             ].map((f) => (
               <Choice
@@ -247,14 +249,14 @@ export function Manager({
             {label("used")} · {date(picked.lastUsedAt)}
           </p>
           <details>
-            <summary>Détails techniques</summary>
+            <summary>{uiText("details_techniques")}</summary>
             <code>{picked.id}</code>
             {Object.entries(
               providers.find((p) => p.id === picked.providerId)?.capabilities ??
                 {},
             ).map(([k, v]) => (
               <p key={k}>
-                {label(k)} · {v ? "Oui" : "Non"}
+                {label(k)} · {v ? uiText("oui") : uiText("non")}
               </p>
             ))}
           </details>
@@ -268,6 +270,9 @@ export function Manager({
           <section key={id} aria-label={source?.name ?? id}>
             <div className="group row">
               <h2>{source?.name ?? id}</h2>
+              <span className="count" title={uiText("profiles")}>
+                {group.filter(match).length}
+              </span>
               <Button
                 disabled={!!busy}
                 onClick={() => useAccounts.getState().openAssistant(source)}
@@ -293,7 +298,12 @@ export function Manager({
                 return api.reorder(ids);
               }
               return (
-                <div key={a.id} className="account">
+                <motion.div
+                  layout="position"
+                  transition={{ duration: 0.18 }}
+                  key={a.id}
+                  className="account"
+                >
                   <Glass
                     title={label("details")}
                     disabled={!!busy}
@@ -313,7 +323,7 @@ export function Manager({
                       )}
                       {label(checking[a.id] ? "checking" : badge(a))}
                     </div>
-                    <small title="Dernière vérification">
+                    <small title={uiText("derniere_verification_2")}>
                       {date(a.lastCheckedAt)}
                     </small>
                   </div>
@@ -376,7 +386,10 @@ export function Manager({
                         if (e.key === "Escape") e.currentTarget.open = false;
                       }}
                     >
-                      <summary className="btn" aria-label="Autres actions">
+                      <summary
+                        className="btn"
+                        aria-label={uiText("autres_actions")}
+                      >
                         <MoreHorizontal />
                       </summary>
                       <CardMenu>
@@ -422,7 +435,7 @@ export function Manager({
                       </CardMenu>
                     </details>
                   </fieldset>
-                </div>
+                </motion.div>
               );
             })}
           </section>
@@ -436,17 +449,15 @@ export function Manager({
         >
           <div className="stack">
             {action === "disconnect" && (
-              <p>
-                Déconnecter ce profil de la CLI officielle ? L’historique, les
-                réglages et la clé personnelle Roomify restent sur cet
-                ordinateur.
-              </p>
+              <p>{uiText("deconnecter_ce_profil_de_la_cli")}</p>
             )}
             {action === "login" && (
               <>
                 <progress max={3} value={busy ? 3 : 2} />
                 <small>
-                  {busy ? "3 · Connexion" : "2 · Profil et méthode"}
+                  {busy
+                    ? uiText("connectionStep")
+                    : uiText("2_profil_et_methode")}
                 </small>
               </>
             )}

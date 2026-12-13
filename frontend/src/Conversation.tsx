@@ -1,3 +1,4 @@
+import { uiText } from "./i18n";
 import { Quota } from "./Quota";
 import { Choice } from "./Choice";
 import { RefreshCw } from "lucide-react";
@@ -46,6 +47,7 @@ import { Button, Modal } from "./ui";
 
 type Message = { role: string; body: string; created?: string };
 type Frame = {
+  contextWindow?: number;
   windows?: import("./features/accounts/metadata").Metadata["windows"];
   plan?: string;
   ticket?: string;
@@ -99,10 +101,10 @@ function Code({ source, language }: { source: string; language: string }) {
   return (
     <section className="code">
       <div className="row">
-        <small className="grow">{language || "Texte"}</small>
+        <small className="grow">{language || uiText("texte")}</small>
         <Button
-          title="Retour à la ligne"
-          aria-label="Retour à la ligne"
+          title={uiText("retour_a_la_ligne")}
+          aria-label={uiText("retour_a_la_ligne")}
           aria-pressed={wrap}
           onClick={() => wrapLines(!wrap)}
         >
@@ -117,7 +119,7 @@ function Code({ source, language }: { source: string; language: string }) {
           }
         >
           <Copy />
-          {copied ? "Copié" : "Copier"}
+          {copied ? uiText("copie") : uiText("copier")}
         </Button>
       </div>
       <pre className={wrap ? "wrapCode" : ""}>
@@ -178,12 +180,12 @@ function readable(v: unknown): string {
 export function ApprovalDetail({ frame }: { frame: Frame }) {
   const info = frame.info ?? {};
   const labels: Record<string, string> = {
-    commande: "Commande",
-    dossier: "Dossier",
-    motif: "Motif donné par Codex",
-    réseau: "Accès réseau demandé",
-    changements: "Modifications de fichiers",
-    permissions: "Permissions demandées",
+    commande: uiText("commande"),
+    dossier: uiText("dossier"),
+    motif: uiText("motif_donne_par_codex"),
+    réseau: uiText("acces_reseau_demande"),
+    changements: uiText("modifications_de_fichiers"),
+    permissions: uiText("permissions_demandees"),
   };
   const rename =
     typeof info.commande === "string" && /\bRename-Item\b/i.test(info.commande);
@@ -192,12 +194,12 @@ export function ApprovalDetail({ frame }: { frame: Frame }) {
       <h3 className="row">
         <ShieldAlert />
         {rename
-          ? "Codex veut renommer un élément"
+          ? uiText("codex_veut_renommer_un_element")
           : frame.action?.includes("commandExecution")
-            ? "Exécuter une commande"
+            ? uiText("executer_une_commande")
             : frame.action?.includes("fileChange")
-              ? "Modifier des fichiers"
-              : "Étendre les permissions du tour"}
+              ? uiText("modifier_des_fichiers")
+              : uiText("etendre_les_permissions_du_tour")}
       </h3>
       {Object.entries(info)
         .filter(([, v]) => v != null)
@@ -209,11 +211,11 @@ export function ApprovalDetail({ frame }: { frame: Frame }) {
         ))}
       <div role="note">
         {frame.sandbox === "workspace-write"
-          ? "Build · Accepter autorise cette action une fois, potentiellement hors du bac à sable. Les permissions supplémentaires durent jusqu’à la fin du tour. Refuser bloque la demande."
-          : "Plan · Les extensions de permission sont bloquées pour protéger les fichiers. Refusez ou arrêtez la génération."}
+          ? uiText("build_accepter_autorise_cette_action_une")
+          : uiText("plan_les_extensions_de_permission_sont")}
       </div>
       <details>
-        <summary>Détails techniques</summary>
+        <summary>{uiText("details_techniques")}</summary>
         <pre>
           {frame.policy} · {frame.sandbox}
         </pre>
@@ -222,36 +224,25 @@ export function ApprovalDetail({ frame }: { frame: Frame }) {
   );
 }
 export function ContextSettings() {
-  return (
-    <small>
-      Fichiers et dossiers joints par référence. Codex choisit les extraits à
-      lire avec ses outils.
-    </small>
-  );
+  return <small>{uiText("fichiers_et_dossiers_joints_par_reference")}</small>;
 }
 export function Protection() {
   const automatic = useMode((s) => s.automatic);
   return (
     <section>
       <Choice
-        label="Autorisations"
+        label={uiText("autorisations")}
         value={automatic ? "auto" : "ask"}
         items={[
-          { value: "ask", label: "Demander avant d’agir" },
-          { value: "auto", label: "Automatique" },
+          { value: "ask", label: uiText("demander_avant_d_agir") },
+          { value: "auto", label: uiText("automatique") },
         ]}
         onChange={(v) => {
           localStorage.setItem("roomify.policy", v);
           useMode.setState({ automatic: v === "auto" });
         }}
       />
-      <p>
-        En mode automatique, Codex peut exécuter des commandes dans le bac à
-        sable sans vous consulter, notamment modifier le projet en Build. Les
-        extensions restent soumises à votre accord en Build et bloquées en Plan.
-        Même avec confirmation, Codex peut exécuter les commandes reconnues
-        comme fiables.
-      </p>
+      <p>{uiText("en_mode_automatique_codex_peut_executer")}</p>
     </section>
   );
 }
@@ -299,6 +290,7 @@ export function Conversation({
   const unavailable =
     !!choice &&
     (!models?.includes(choice) || (!!effort && !levels?.includes(effort)));
+  const [capacity, measure] = useState<{ key: string; limit: number }>();
   const [history, set] = useState<Message[]>([]);
   const [text, edit] = useState("");
   const [pending, start] = useState("");
@@ -342,7 +334,7 @@ export function Conversation({
   const buildKey = "roomify.build." + (projectId ?? id);
   function changeMode(mode: string) {
     execute(false);
-    if (mode === "Plan") enable(false);
+    if (mode === uiText("plan")) enable(false);
     else if (localStorage.getItem(buildKey) === "yes") enable(true);
     else promptWrite(true);
   }
@@ -357,13 +349,15 @@ export function Conversation({
   const [up, setUp] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
   const current =
-    frame.model || model || "modèle inconnu avant le prochain échange";
+    frame.model || model || uiText("modele_inconnu_avant_le_prochain_echange");
   useEffect(() => {
     useMode.setState({
       id,
       model:
         (choice || current) +
-        (levels?.length ? " · " + (effort || "Par défaut du modèle") : ""),
+        (levels?.length
+          ? " · " + (effort || uiText("par_defaut_du_modele"))
+          : ""),
       activeWrite: write,
     });
     return () => useMode.setState({ activeWrite: false });
@@ -386,7 +380,7 @@ export function Conversation({
 
   function control(ticket?: string, accept = false) {
     return invoke("control", { id, ticket: ticket ?? null, accept }).catch(() =>
-      fail("Action expirée."),
+      fail(uiText("action_expiree")),
     );
   }
   useEffect(() => {
@@ -411,7 +405,7 @@ export function Conversation({
     if (files.busy || unavailable || !ready || live.current || !message.trim())
       return;
     if (!preview) {
-      fail("Vérifiez le contexte avant l’envoi.");
+      fail(uiText("verifiez_le_contexte_avant_l_envoi"));
       return;
     }
     const sent = message;
@@ -428,6 +422,7 @@ export function Conversation({
     const events = new Channel<Frame>();
     let first = true;
     events.onmessage = (f) => {
+      if (f.contextWindow) measure({ key, limit: f.contextWindow });
       if (f.plan) proposed = f.plan;
       if (f.windows && accountId) {
         useMetadata.setState((s) => ({
@@ -476,7 +471,11 @@ export function Conversation({
       sound("fin");
       edit("");
     } catch (e) {
-      if (accountId && typeof e === "string" && e.includes("Compte déconnecté"))
+      if (
+        accountId &&
+        typeof e === "string" &&
+        e.includes(uiText("compte_deconnecte"))
+      )
         void recheck(accountId);
 
       sound("erreur");
@@ -501,18 +500,24 @@ export function Conversation({
       refresh();
     }
   }
-  const mode = write ? "Build" : "Plan";
+  const mode = write ? uiText("build") : uiText("plan");
+  const count = (preview?.files ?? 0) + files.files.length;
+  const bytes =
+    (preview?.bytes ?? 0) +
+    files.files.reduce((sum, f) => sum + (f.bytes ?? 0), 0);
+  const estimate = Math.ceil(
+    (bytes + new TextEncoder().encode(text).length) / 4,
+  );
   const summary = preview && (
     <small>
-      {preview.files} fichier{preview.files === 1 ? "" : "s"} · {preview.bytes}{" "}
-      octets de références ·{" "}
-      {preview.tokens +
-        Math.ceil(
-          (new TextEncoder().encode(text).length +
-            files.files.reduce((s, f) => s + (f.bytes ?? 0), 0)) /
-            4,
-        )}{" "}
-      jetons hors images (estimation approximative)
+      {count} {uiText("fichier")}
+      {count === 1 ? "" : "s"} · {bytes} {uiText("octets_de_references")}{" "}
+      {estimate} {uiText("jetons_hors_images_estimation_approximative")}
+      {capacity?.key === key && estimate > capacity.limit && (
+        <strong role="alert">
+          {uiText("contextWarning")} {capacity.limit}
+        </strong>
+      )}
     </small>
   );
   return (
@@ -521,15 +526,15 @@ export function Conversation({
       <div className="chat">
         <header className="row chatHeading">
           <Tabs
-            label="Mode de conversation"
-            items={[{ name: "Plan" }, { name: "Build" }]}
+            label={uiText("mode_de_conversation")}
+            items={[{ name: uiText("plan") }, { name: uiText("build") }]}
             index={+write}
             disabled={!!pending}
-            onChange={(i) => changeMode(i ? "Build" : "Plan")}
+            onChange={(i) => changeMode(i ? uiText("build") : uiText("plan"))}
           />
           <Clip
             text={
-              (account || "Choisissez un compte") +
+              (account || uiText("choisissez_un_compte")) +
               " · " +
               mode +
               " · " +
@@ -539,11 +544,15 @@ export function Conversation({
           <span className="grow" />
           <Button
             aria-pressed={panel}
-            title="Fichiers, commandes et contexte"
+            title={uiText("fichiers_commandes_et_contexte")}
             onClick={() => show(!panel)}
           >
             <PanelRight />
-            {frame.diff ? "Diff" : frame.output ? "Sortie" : "Inspecter"}
+            {frame.diff
+              ? uiText("diff")
+              : frame.output
+                ? uiText("sortie")
+                : uiText("inspecter")}
           </Button>
         </header>
         <div
@@ -557,14 +566,14 @@ export function Conversation({
           {loading && (
             <div className="historyLoad" role="status">
               <Cubes />
-              Ouverture de la conversation…
+              {uiText("ouverture_de_la_conversation")}
             </div>
           )}
           {!loading && !history.length && !pending && (
             <div className="empty">
               <Bot />
-              <h2>Nouvelle conversation</h2>
-              <p>Décrivez votre demande et joignez les fichiers utiles.</p>
+              <h2>{uiText("nouvelle_conversation")}</h2>
+              <p>{uiText("decrivez_votre_demande_et_joignez_les")}</p>
             </div>
           )}
           {history.map((m, i) => (
@@ -583,32 +592,32 @@ export function Conversation({
                   {m.role === "user" ? (
                     <>
                       <UserRound />
-                      Vous
+                      {uiText("vous")}
                     </>
                   ) : (
                     <>
                       <Bot />
-                      <Clip text={account || "Codex"} />
+                      <Clip text={account || uiText("codex")} />
                     </>
                   )}
                   <small>{m.created && localDate(m.created).slice(11)}</small>
                   <span className="messageActions row">
                     <Button
-                      title="Copier le message"
-                      aria-label="Copier le message"
+                      title={uiText("copier_le_message")}
+                      aria-label={uiText("copier_le_message")}
                       onClick={() =>
                         void navigator.clipboard
                           .writeText(m.body)
                           .then(() => mark(i))
-                          .catch(() => fail("Copie impossible."))
+                          .catch(() => fail(uiText("copie_impossible")))
                       }
                     >
-                      {copied === i ? "Copié" : <Copy />}
+                      {copied === i ? uiText("copie") : <Copy />}
                     </Button>
                     {m.role === "user" && (
                       <Button
-                        title="Réessayer · reprendre dans le brouillon"
-                        aria-label="Réessayer"
+                        title={uiText("reessayer_reprendre_dans_le_brouillon")}
+                        aria-label={uiText("reessayer")}
                         disabled={!!pending || !!text}
                         onClick={() => {
                           edit(m.body);
@@ -651,7 +660,7 @@ export function Conversation({
         {up && (
           <Button className="bottom glass" onClick={() => setUp(false)}>
             <ArrowDown />
-            Aller en bas
+            {uiText("aller_en_bas")}
           </Button>
         )}
         <MessageBox>
@@ -659,17 +668,27 @@ export function Conversation({
             {accountPicker?.(!!pending)}
             <Quota id={accountId} />
             <Choice
-              label="Modèle de cette conversation"
+              label={uiText("modele_de_cette_conversation")}
               disabled={!!pending || !ready || checking}
               value={choice}
               onChange={(v) => save(preference, v)}
               items={[
-                { value: "", label: "Automatique" },
-                ...(models ?? []).map((value) => ({ value, label: value })),
+                { value: "", label: uiText("automatique") },
+                ...(models ?? []).map((value) => ({
+                  value,
+                  label: value,
+                  detail: meta?.images?.includes(value)
+                    ? uiText("texte_et_images")
+                    : uiText("modele_du_compte"),
+                  badge:
+                    value === meta?.automatic
+                      ? uiText("par_defaut")
+                      : undefined,
+                })),
                 ...(choice && !models?.includes(choice)
                   ? [
                       {
-                        label: choice + " · indisponible",
+                        label: choice + uiText("indisponible"),
                         value: choice,
                         disabled: true,
                       },
@@ -678,32 +697,36 @@ export function Conversation({
               ]}
             >
               {models?.length && !models.includes("gpt-6.3-astra") ? (
-                <small>
-                  gpt-6.3-astra absent ? Sur 0.173.0, ce modèle nécessite une
-                  version plus récente de Codex. Consultez la mise à jour des
-                  outils. Accès selon le compte.
-                </small>
+                <small>{uiText("gpt_6_3_astra_absent_sur")}</small>
               ) : null}
             </Choice>
             {!!levels?.length && (
               <Choice
-                label="Réflexion"
+                label={uiText("reflexion")}
                 value={effort}
                 disabled={!!pending}
                 items={[
-                  { value: "", label: "Par défaut du modèle" },
+                  { value: "", label: uiText("par_defaut_du_modele") },
                   ...levels.map((value) => ({ value, label: value })),
                 ]}
                 onChange={(v) => save(key, v)}
               />
             )}
             <Choice
-              label="Mode"
+              label={uiText("mode")}
               value={mode}
               disabled={!!pending}
               items={[
-                { value: "Plan", label: "Plan" },
-                { value: "Build", label: "Build" },
+                {
+                  value: uiText("plan"),
+                  label: uiText("plan"),
+                  detail: uiText("explorer_et_proposer_sans_modifier"),
+                },
+                {
+                  value: uiText("build"),
+                  label: uiText("build"),
+                  detail: uiText("modifier_le_projet"),
+                },
               ]}
               onChange={changeMode}
             />
@@ -716,15 +739,15 @@ export function Conversation({
                 promptWrite(true);
               }}
             >
-              Exécuter ce plan
+              {uiText("executer_ce_plan")}
             </Button>
           )}
           {confirmWrite && (
-            <Modal title="Activer Build" onClose={() => promptWrite(false)}>
-              <p>
-                Codex pourra modifier les fichiers du projet sans nouvelle
-                confirmation dans cette conversation.
-              </p>
+            <Modal
+              title={uiText("activer_build")}
+              onClose={() => promptWrite(false)}
+            >
+              <p>{uiText("codex_pourra_modifier_les_fichiers_du")}</p>
               <Button
                 className="danger"
                 onClick={() => {
@@ -733,22 +756,22 @@ export function Conversation({
                   promptWrite(false);
                   if (executing) {
                     execute(false);
-                    void send("Exécute ce plan :\n" + plan, true);
+                    void send(uiText("execute_ce_plan") + plan, true);
                   }
                 }}
               >
-                Confirmer Build
+                {uiText("confirmer_build")}
               </Button>
             </Modal>
           )}
           {unavailable && !checking && (
-            <small>Modèle ou effort indisponible. Modifiez la sélection.</small>
+            <small>{uiText("modele_ou_effort_indisponible_modifiez_la")}</small>
           )}
           {!ready && (
             <small>
               {account
-                ? "Vérifiez le compte et Codex 0.173.0 ou ultérieur."
-                : "Aucun compte connecté disponible."}
+                ? uiText("verifiez_le_compte_et_codex_0")
+                : uiText("aucun_compte_connecte_disponible")}
             </small>
           )}
           {error && <div role="alert">{error}</div>}
@@ -756,10 +779,10 @@ export function Conversation({
           {files.strip}
           <textarea
             disabled={!ready || !!pending}
-            aria-label="Message"
+            aria-label={uiText("message")}
             value={text}
             rows={1}
-            placeholder={t("conversation.message") + " · Ctrl + Entrée"}
+            placeholder={t("conversation.message") + uiText("ctrl_entree")}
             onKeyDown={(e) => {
               if (e.ctrlKey && e.key === "Enter") void send();
             }}
@@ -767,8 +790,9 @@ export function Conversation({
           />
           <div className="row">
             <Button
-              aria-label="Joindre des documents ou images"
-              title="Joindre par référence · Ctrl+J"
+              className="attachPlus"
+              aria-label={uiText("joindre_des_documents_ou_images")}
+              title={uiText("joindre_par_reference_ctrl_j")}
               disabled={!!pending || files.busy}
               onClick={files.pick}
             >
@@ -776,15 +800,15 @@ export function Conversation({
             </Button>
             <Button
               disabled={!!pending || files.busy}
-              title="Joindre un dossier"
-              aria-label="Joindre un dossier"
+              title={uiText("joindre_un_dossier")}
+              aria-label={uiText("joindre_un_dossier")}
               onClick={files.folders}
             >
               <FolderPlus />
             </Button>
             <Button
-              aria-label="Actualiser les modèles"
-              title="Actualiser les modèles"
+              aria-label={uiText("actualiser_les_modeles")}
+              title={uiText("actualiser_les_modeles")}
               disabled={!accountId || checking || !!pending}
               onClick={() => accountId && void refreshCatalog(accountId)}
             >
@@ -836,7 +860,10 @@ export function Conversation({
         />
       )}
       {questions?.questions && (
-        <Modal title="Questions de Codex" onClose={() => void control()}>
+        <Modal
+          title={uiText("questions_de_codex")}
+          onClose={() => void control()}
+        >
           {questions.questions.map((q, i) => (
             <fieldset key={q.id}>
               <legend>{q.question}</legend>
@@ -871,10 +898,10 @@ export function Conversation({
                 answers,
               })
                 .then(() => query(undefined))
-                .catch(() => fail("Question expirée."))
+                .catch(() => fail(uiText("question_expiree")))
             }
           >
-            Répondre
+            {uiText("repondre")}
           </Button>
         </Modal>
       )}
@@ -898,7 +925,9 @@ export function Conversation({
                   ask(undefined);
                 }}
               >
-                {ok ? "Accepter une fois" : "Refuser cette demande"}
+                {ok
+                  ? uiText("accepter_une_fois")
+                  : uiText("refuser_cette_demande")}
               </Button>
             ))}
           </div>

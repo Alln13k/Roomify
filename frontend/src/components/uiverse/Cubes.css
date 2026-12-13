@@ -89,104 +89,104 @@ MIT License, Copyright (c) Nawsome */
     --left: 0;
     --translateZ: calc(var(--size) * 3 * -1);
   }
+}
 
-  @-webkit-keyframes rmx-Cubes-box1 {
-    0%,
-    50% {
-      transform: translate(100%, 0);
-    }
-
-    100% {
-      transform: translate(200%, 0);
-    }
+@-webkit-keyframes rmx-Cubes-box1 {
+  0%,
+  50% {
+    transform: translate(100%, 0);
   }
 
-  @keyframes rmx-Cubes-box1 {
-    0%,
-    50% {
-      transform: translate(100%, 0);
-    }
+  100% {
+    transform: translate(200%, 0);
+  }
+}
 
-    100% {
-      transform: translate(200%, 0);
-    }
+@keyframes rmx-Cubes-box1 {
+  0%,
+  50% {
+    transform: translate(100%, 0);
   }
 
-  @-webkit-keyframes rmx-Cubes-box2 {
-    0% {
-      transform: translate(0, 100%);
-    }
+  100% {
+    transform: translate(200%, 0);
+  }
+}
 
-    50% {
-      transform: translate(0, 0);
-    }
-
-    100% {
-      transform: translate(100%, 0);
-    }
+@-webkit-keyframes rmx-Cubes-box2 {
+  0% {
+    transform: translate(0, 100%);
   }
 
-  @keyframes rmx-Cubes-box2 {
-    0% {
-      transform: translate(0, 100%);
-    }
-
-    50% {
-      transform: translate(0, 0);
-    }
-
-    100% {
-      transform: translate(100%, 0);
-    }
+  50% {
+    transform: translate(0, 0);
   }
 
-  @-webkit-keyframes rmx-Cubes-box3 {
-    0%,
-    50% {
-      transform: translate(100%, 100%);
-    }
+  100% {
+    transform: translate(100%, 0);
+  }
+}
 
-    100% {
-      transform: translate(0, 100%);
-    }
+@keyframes rmx-Cubes-box2 {
+  0% {
+    transform: translate(0, 100%);
   }
 
-  @keyframes rmx-Cubes-box3 {
-    0%,
-    50% {
-      transform: translate(100%, 100%);
-    }
-
-    100% {
-      transform: translate(0, 100%);
-    }
+  50% {
+    transform: translate(0, 0);
   }
 
-  @-webkit-keyframes rmx-Cubes-box4 {
-    0% {
-      transform: translate(200%, 0);
-    }
+  100% {
+    transform: translate(100%, 0);
+  }
+}
 
-    50% {
-      transform: translate(200%, 100%);
-    }
-
-    100% {
-      transform: translate(100%, 100%);
-    }
+@-webkit-keyframes rmx-Cubes-box3 {
+  0%,
+  50% {
+    transform: translate(100%, 100%);
   }
 
-  @keyframes rmx-Cubes-box4 {
-    0% {
-      transform: translate(200%, 0);
-    }
+  100% {
+    transform: translate(0, 100%);
+  }
+}
 
-    50% {
-      transform: translate(200%, 100%);
-    }
+@keyframes rmx-Cubes-box3 {
+  0%,
+  50% {
+    transform: translate(100%, 100%);
+  }
 
-    100% {
-      transform: translate(100%, 100%);
-    }
+  100% {
+    transform: translate(0, 100%);
+  }
+}
+
+@-webkit-keyframes rmx-Cubes-box4 {
+  0% {
+    transform: translate(200%, 0);
+  }
+
+  50% {
+    transform: translate(200%, 100%);
+  }
+
+  100% {
+    transform: translate(100%, 100%);
+  }
+}
+
+@keyframes rmx-Cubes-box4 {
+  0% {
+    transform: translate(200%, 0);
+  }
+
+  50% {
+    transform: translate(200%, 100%);
+  }
+
+  100% {
+    transform: translate(100%, 100%);
   }
 }

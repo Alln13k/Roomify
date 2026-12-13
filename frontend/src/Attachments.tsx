@@ -1,3 +1,4 @@
+import { uiText } from "./i18n";
 import { useEffect, useRef, useState, type ClipboardEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -39,7 +40,7 @@ export function useAttachments(
   function remove(id: string) {
     tickets.current.delete(id);
     void invoke("attachment", { chat, source: { kind: "remove", id } }).catch(
-      () => fail("Retrait impossible"),
+      () => fail(uiText("retrait_impossible")),
     );
     set((f) => f.filter((i) => i.id !== id));
   }
@@ -66,8 +67,8 @@ export function useAttachments(
     meter([0, 0]);
     wait(true);
     fail("");
+    const next: FileInfo[] = [];
     try {
-      const next: FileInfo[] = [];
       if (images) {
         const block = 65536;
         for (const image of images) {
@@ -75,7 +76,8 @@ export function useAttachments(
             const bytes = Array.from(
               new Uint8Array(await image.slice(i, i + block).arrayBuffer()),
             );
-            if (cancelled.current || !mounted.current) throw "Collage annulé.";
+            if (cancelled.current || !mounted.current)
+              throw uiText("collage_annule");
             next.push(
               ...(await invoke<FileInfo[]>("attachment", {
                 chat,
@@ -106,7 +108,9 @@ export function useAttachments(
       next.forEach((f) => tickets.current.add(f.id));
       set((old) => old.concat(next));
     } catch (e) {
-      fail(typeof e === "string" ? e : "Ajout impossible.");
+      next.forEach((f) => remove(f.id));
+      if (images) abort();
+      fail(typeof e === "string" ? e : uiText("ajout_impossible"));
     } finally {
       wait(false);
     }
@@ -160,20 +164,22 @@ export function useAttachments(
     pick: () => void add({ kind: "pick" }),
     folders: () => void add({ kind: "folders" }),
     clear: () => files.forEach((f) => remove(f.id)),
-    overlay: over && <div className="dropArea">Déposez pour joindre</div>,
+    overlay: over && (
+      <div className="dropArea">{uiText("deposez_pour_joindre")}</div>
+    ),
     strip: (
       <>
         {busy && (
           <div className="row">
             <Pyramid />
-            <span>Préparation…</span>
+            <span>{uiText("preparation")}</span>
             {progress[1] > 0 && (
               <>
                 <progress value={progress[0]} max={progress[1]} />
                 {Math.floor((100 * progress[0]) / progress[1])} %
               </>
             )}
-            <Button onClick={abort}>Annuler</Button>
+            <Button onClick={abort}>{uiText("annuler")}</Button>
           </div>
         )}
         {!!files.length && (
@@ -197,7 +203,7 @@ export function useAttachments(
                 </Button>
                 <Button
                   disabled={blocked || busy}
-                  aria-label={"Retirer " + f.name}
+                  aria-label={uiText("retirer") + f.name}
                   onClick={() => remove(f.id)}
                 >
                   <X />
@@ -207,32 +213,33 @@ export function useAttachments(
           </div>
         )}
         {focus && (
-          <Modal title="Aperçu" onClose={() => view(undefined)}>
+          <Modal title={uiText("apercu")} onClose={() => view(undefined)}>
             <strong>{focus.name}</strong>
             <p>
-              {focus.size.toLocaleString("fr-FR")} octets ·{" "}
-              {focus.name === "Presse-papiers"
-                ? "Image fournie à Codex"
-                : "Chemin transmis à Codex"}
+              {focus.size.toLocaleString("fr-FR")}
+              {uiText("octets")}{" "}
+              {focus.name === uiText("presse_papiers")
+                ? uiText("image_fournie_a_codex")
+                : uiText("chemin_transmis_a_codex")}
             </p>
             {focus.sensitive ? (
-              <p>Contenu sensible masqué</p>
+              <p>{uiText("contenu_sensible_masque")}</p>
             ) : focus.image ? (
               <Thumbnail chat={chat} file={focus} />
             ) : (
               <pre>
                 {focus.folder
-                  ? "Dossier entier"
-                  : focus.preview || "Aucun extrait texte"}
+                  ? uiText("dossier_entier")
+                  : focus.preview || uiText("aucun_extrait_texte")}
               </pre>
             )}
-            <small>SHA-256 · {focus.hash}</small>
+            <small>
+              {uiText("sha_256")}
+              {focus.hash}
+            </small>
             {focus.external ? (
               <>
-                <p>
-                  Si Codex ne peut pas lire ce chemin externe, vous pouvez créer
-                  une copie persistante dans le projet.
-                </p>
+                <p>{uiText("si_codex_ne_peut_pas_lire")}</p>
                 <Button
                   disabled={busy || blocked}
                   onClick={() =>
@@ -243,12 +250,12 @@ export function useAttachments(
                     )
                   }
                 >
-                  Copier dans le projet
+                  {uiText("copier_dans_le_projet")}
                 </Button>
               </>
             ) : (
               !focus.sensitive &&
-              focus.name !== "Presse-papiers" && (
+              focus.name !== uiText("presse_papiers") && (
                 <Button
                   disabled={busy || blocked}
                   onClick={() =>
@@ -262,11 +269,11 @@ export function useAttachments(
                         refresh();
                       })
                       .catch(() =>
-                        fail("Impossible de conserver cette référence."),
+                        fail(uiText("impossible_de_conserver_cette_reference")),
                       )
                   }
                 >
-                  Conserver pour les prochains messages
+                  {uiText("conserver_pour_les_prochains_messages")}
                 </Button>
               )
             )}
@@ -304,9 +311,13 @@ function Thumbnail({ chat, file }: { chat: string; file: FileInfo }) {
   return (
     <span ref={ref}>
       {src && src !== "error" ? (
-        <img src={src} alt="Miniature" />
+        <img src={src} alt={uiText("miniature")} />
       ) : (
-        <FileText aria-label={src ? "Aperçu indisponible" : "Préparation"} />
+        <FileText
+          aria-label={
+            src ? uiText("apercu_indisponible") : uiText("preparation_2")
+          }
+        />
       )}
     </span>
   );

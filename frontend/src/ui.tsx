@@ -1,3 +1,4 @@
+import { uiText } from "./i18n";
 import { createPortal } from "react-dom";
 import {
   Children,
@@ -67,7 +68,7 @@ export function Modal({
       sheet.querySelector<HTMLElement>("[data-initial]") ??
       sheet.querySelector<HTMLElement>("input:not([type=checkbox])");
     first?.focus({ preventScroll: true });
-    sound(title === "Commandes" ? "palette" : "ouvrir");
+    sound(title === uiText("commandes") ? "palette" : "ouvrir");
     return () => {
       sheet.close();
       sound("fermer");
@@ -87,7 +88,11 @@ export function Modal({
         <h2 title={title} id={heading}>
           {title}
         </h2>
-        <Button aria-label="Fermer" disabled={locked} onClick={onClose}>
+        <Button
+          aria-label={uiText("fermer")}
+          disabled={locked}
+          onClick={onClose}
+        >
           <X />
         </Button>
       </header>

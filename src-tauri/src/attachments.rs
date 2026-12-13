@@ -251,8 +251,10 @@ fn prepare(
         let e = entry?;
         let file = e.path();
         let relative = file.strip_prefix(path).map_err(|_| PATH)?;
-        digest.update(relative.as_os_str().as_encoded_bytes());
-        digest.update([0]);
+        if info.folder {
+            digest.update(relative.as_os_str().as_encoded_bytes());
+            digest.update([0]);
+        }
         if paste.is_none() {
             info.sensitive |= sensitive(file)
         }
@@ -279,7 +281,9 @@ fn prepare(
         let f = open(file)?;
         let m = f.metadata().map_err(|_| PATH)?;
         let start = info.size;
-        digest.update(m.len().to_le_bytes());
+        if info.folder {
+            digest.update(m.len().to_le_bytes());
+        }
         if let Some(to) = target {
             stream(
                 &f,
@@ -365,6 +369,29 @@ impl Item {
         Ok(())
     }
 }
+// Directory stamps cannot detect changes in descendants. Re-check the tree
+// before handing a live reference to the provider, without reading its body.
+pub fn live_references(
+    paths: &[PathBuf],
+    app: &Path,
+    consent: impl FnOnce() -> bool,
+) -> Result<()> {
+    if paths.is_empty() {
+        return Ok(());
+    }
+    if !consent() {
+        return Err(CANCEL);
+    }
+    for path in paths {
+        validate(path, app)?;
+        if path.is_dir() {
+            for entry in entries(path) {
+                entry?;
+            }
+        }
+    }
+    Ok(())
+}
 type Inputs = (
     Vec<String>,
     Vec<String>,
@@ -410,7 +437,7 @@ static JOBS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> = LazyLock::new(D
 static CLIP: LazyLock<Mutex<HashMap<String, tempfile::NamedTempFile>>> =
     LazyLock::new(Default::default);
 #[cfg(windows)]
-fn confirm(title: &str, description: String) -> bool {
+pub(crate) fn confirm(title: &str, description: String) -> bool {
     rfd::MessageDialog::new()
         .set_title(title)
         .set_description(description)
@@ -466,6 +493,20 @@ pub async fn attachment(
                 .await
                 .map_err(|_| FORMAT)??;
             let mut map = lookup()?;
+            // Keep at most eight decoded previews. Tickets and file references are independent.
+            if map
+                .values()
+                .filter(|item| item.info.image && !item.info.preview.is_empty())
+                .count()
+                >= 8
+            {
+                if let Some(old) = map
+                    .values_mut()
+                    .find(|item| item.info.image && !item.info.preview.is_empty())
+                {
+                    old.info.preview = String::new()
+                }
+            }
             let item = map.get_mut(&id).ok_or(EXPIRED)?;
             item.check()?;
             item.info.preview = preview;
@@ -620,6 +661,15 @@ fn explicit_files_only() {
     std::fs::write(&p, "EXAMPLE=demo").unwrap();
     assert!(serde_json::from_str::<Source>(r#"{"kind":"pick","path":"a"}"#).is_err());
     assert!(store(vec![read("a", &p, &app).unwrap()], |_| false).is_err());
+    let live = std::slice::from_ref(&dir);
+    assert_eq!(live_references(live, &app, || false), Err(CANCEL));
+    live_references(live, &app, || true).unwrap();
+    let protected = dir.join(".codex");
+    fs::create_dir(&protected).unwrap();
+    assert_eq!(live_references(live, &app, || true), Err(PATH));
+    fs::remove_dir(&protected).unwrap();
+    let digest = read("a", &p, &app).unwrap().info.hash;
+    assert_eq!(digest, format!("{:x}", Sha256::digest(b"EXAMPLE=demo")));
     let ids = [
         store(vec![read("a", &p, &app).unwrap()], |_| true).unwrap()[0]
             .id
@@ -745,7 +795,9 @@ fn job(
             return Err(CANCEL);
         }
         done += n as u64;
-        if last.is_none_or(|t: std::time::Instant| t.elapsed().as_millis() >= 80) || done == sum {
+        if last.is_none_or(|t: std::time::Instant| t.elapsed().as_millis() >= 80)
+            || (n > 0 && done == sum)
+        {
             last = Some(std::time::Instant::now());
             let _ = window.emit("roomify-progress", (&chat, done, sum));
         }

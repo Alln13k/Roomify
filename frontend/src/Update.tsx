@@ -1,3 +1,4 @@
+import { uiText } from "./i18n";
 import { Liquid } from "./components/uiverse/Liquid";
 import { Glow } from "./components/uiverse/Glow";
 import { createPortal } from "react-dom";
@@ -9,8 +10,8 @@ import { check, type Update } from "@tauri-apps/plugin-updater";
 import { Button, Modal, Toast } from "./ui";
 
 const interval = 6 * 60 * 60 * 1000;
-const none = "Aucune mise à jour disponible";
-const network = "Connexion impossible. Vérifiez votre accès à Internet.";
+const none = uiText("aucune_mise_a_jour_disponible");
+const network = uiText("connexion_impossible_verifiez_votre_acces_a");
 export function Updates({
   settings,
   announce,
@@ -31,7 +32,7 @@ export function Updates({
   async function lookup() {
     if (active.current || pending.current) return;
     if (!isTauri()) {
-      setMessage("Vérification disponible dans l’application Windows.");
+      setMessage(uiText("verification_disponible_dans_l_application_windows"));
       return;
     }
     active.current = true;
@@ -41,7 +42,9 @@ export function Updates({
       const result = await check({ timeout: 15000 });
       pending.current = result;
       setUpdate(result);
-      announce?.(result ? "Roomify " + result.version + " disponible" : "");
+      announce?.(
+        result ? uiText("roomify_2") + result.version + " disponible" : "",
+      );
       if (result) sound("miseÀJour");
       if (!result) setMessage(none);
     } catch (error) {
@@ -52,16 +55,13 @@ export function Updates({
         >("diagnose_update_server");
         const messages = {
           network,
-          httpError: "Le serveur de mises à jour a répondu avec une erreur.",
-          invalidManifest: "Le manifeste de mise à jour est invalide.",
-          unavailable:
-            "Impossible de vérifier les informations de mise à jour.",
+          httpError: uiText("le_serveur_de_mises_a_jour"),
+          invalidManifest: uiText("le_manifeste_de_mise_a_jour"),
+          unavailable: uiText("impossible_de_verifier_les_informations_de"),
         };
         setMessage(messages[diagnosis] ?? messages.unavailable);
       } catch {
-        setMessage(
-          "Impossible de diagnostiquer la vérification des mises à jour.",
-        );
+        setMessage(uiText("impossible_de_diagnostiquer_la_verification_des"));
       }
     } finally {
       active.current = false;
@@ -115,12 +115,12 @@ export function Updates({
       const reason = String(error);
       setMessage(
         installing
-          ? "Impossible de lancer l’installation."
+          ? uiText("impossible_de_lancer_l_installation")
           : /signature|verify|minisign|public key/i.test(reason)
-            ? "Signature invalide. Installation annulée."
+            ? uiText("signature_invalide_installation_annulee")
             : /sending request|connect|dns/i.test(reason)
               ? network
-              : "Téléchargement interrompu ou incomplet.",
+              : uiText("telechargement_interrompu_ou_incomplet"),
       );
     } finally {
       active.current = false;
@@ -137,10 +137,10 @@ export function Updates({
       <Button disabled={busy} onClick={lookup}>
         <Download />
         {phase === "checking"
-          ? "Recherche en cours…"
+          ? uiText("recherche_en_cours")
           : message && message !== none
-            ? "Réessayer"
-            : "Rechercher des mises à jour"}
+            ? uiText("reessayer")
+            : uiText("rechercher_des_mises_a_jour")}
       </Button>
       {message && !update && <Toast>{message}</Toast>}
     </div>
@@ -150,11 +150,11 @@ export function Updates({
       {settings && (host ? createPortal(controls, host) : controls)}
       {update && (
         <Modal
-          title={"Installer Roomify " + update.version + " ?"}
+          title={uiText("installer_roomify") + update.version + " ?"}
           locked={busy}
           onClose={dismiss}
         >
-          <h3>Notes de version</h3>
+          <h3>{uiText("notes_de_version")}</h3>
           <div className="prose" data-update>
             {update.body}
           </div>
@@ -162,19 +162,19 @@ export function Updates({
           {message && <Toast>{message}</Toast>}
           <div className="wrap">
             <Button disabled={busy} onClick={dismiss}>
-              Plus tard
+              {uiText("plus_tard")}
             </Button>
             <Glow disabled={busy} className="primary" onClick={install}>
               <Download />
               {phase === "download"
                 ? percent === undefined
-                  ? "Téléchargement…"
+                  ? uiText("telechargement")
                   : percent + " %"
                 : phase === "install"
-                  ? "Installation…"
+                  ? uiText("installation")
                   : message
-                    ? "Réessayer"
-                    : "Mettre à jour"}
+                    ? uiText("reessayer")
+                    : uiText("mettre_a_jour")}
             </Glow>
           </div>
         </Modal>

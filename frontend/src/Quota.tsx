@@ -1,3 +1,4 @@
+import { uiText } from "./i18n";
 import { useState } from "react";
 import {
   CircleCheck,
@@ -14,9 +15,9 @@ export function Quota({ id }: { id?: string }) {
     ? Math.min(...meta.windows.map((w) => w.remaining))
     : null;
   const detail =
-    (n === null ? "Quota non disponible" : remaining(meta)) +
+    (n === null ? uiText("quota_non_disponible") : remaining(meta)) +
     (meta?.updated
-      ? " · Actualisé le " + new Date(meta.updated).toLocaleString("fr-FR")
+      ? uiText("actualise_le") + new Date(meta.updated).toLocaleString("fr-FR")
       : "");
   const Icon =
     n === null
@@ -67,10 +68,12 @@ export function Quota({ id }: { id?: string }) {
           )}
         </svg>
         <Icon size={14} />
-        <span>{n === null ? "Quota non disponible" : n + " %"}</span>
+        <span key={n}>
+          {n === null ? uiText("quota_non_disponible") : n + " %"}
+        </span>
       </button>
       {open && (
-        <Modal title="Quota du compte" onClose={() => set(false)}>
+        <Modal title={uiText("quota_du_compte")} onClose={() => set(false)}>
           <p>{detail}</p>
         </Modal>
       )}

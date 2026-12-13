@@ -1,12 +1,13 @@
 /* From Uiverse.io by ShaikhWahid99 - https://uiverse.io/ShaikhWahid99/warm-emu-89
 MIT License, Copyright (c) ShaikhWahid99 */
+import { uiText } from "./../../i18n";
 import "./Liquid.css";
 export function Liquid({ percent }: { percent?: number }) {
   return (
     <div className="rmx-Liquid">
       <div className="liquid-loader">
         <div className="loading-text">
-          Téléchargement
+          {uiText("telechargement_2")}
           {[1, 2, 3].map((n) => (
             <span className="dot" key={n}>
               .
@@ -16,7 +17,7 @@ export function Liquid({ percent }: { percent?: number }) {
         <div
           className="loader-track"
           role="progressbar"
-          aria-label="Téléchargement"
+          aria-label={uiText("telechargement_2")}
           aria-valuenow={percent}
           aria-valuemax={100}
           aria-valuemin={0}

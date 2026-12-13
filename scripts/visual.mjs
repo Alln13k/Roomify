@@ -131,10 +131,21 @@ try {
           return [...new Set(errors)];
         });
         const w = page.viewportSize().width;
-        if ((scale === 1 && [960, 1280].includes(w)) || faults.length)
-          await page.screenshot({
-            path: root + "/" + theme + "-" + state + "-" + w + ".png",
-          });
+
+        await page.screenshot({
+          path:
+            root +
+            "/" +
+            theme +
+            "-" +
+            "long-" +
+            state +
+            "-" +
+            w +
+            "-" +
+            scale +
+            ".png",
+        });
         assert.deepEqual(
           [...faults, ...errors],
           [],

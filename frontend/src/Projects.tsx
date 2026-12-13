@@ -1,3 +1,4 @@
+import { uiText } from "./i18n";
 import { motion } from "motion/react";
 import { useInspection } from "./features/accounts/store";
 import { Round } from "./components/uiverse/Round";
@@ -8,7 +9,6 @@ import { Glow } from "./components/uiverse/Glow";
 import { Clip } from "./ui";
 import { Choice } from "./Choice";
 
-import { useMetadata } from "./features/accounts/metadata";
 import { useMode } from "./Conversation";
 import {
   X,
@@ -85,7 +85,10 @@ export function useProjects(
   }
   const model = useMode((s) => (s.id === cid ? s.model : "")) || chatModel();
   function chatModel() {
-    return data.chats.find((c) => c.id === cid)?.model || "Modèle à déterminer";
+    return (
+      data.chats.find((c) => c.id === cid)?.model ||
+      uiText("modele_a_determiner")
+    );
   }
   const [error, fail] = useState("");
   const [detail, details] = useState("");
@@ -106,8 +109,7 @@ export function useProjects(
   const connected = accounts.filter(
     (a) => a.enabled && statuses[a.id] === "connected",
   );
-  const meta = useMetadata(),
-    checking = useAccounts((s) => s.checking);
+  const checking = useAccounts((s) => s.checking);
   const [picks, pick] = useState<Record<string, string>>({});
   const owner = chat?.owner
     ? accounts.find((a) => a.id === chat.owner)
@@ -138,9 +140,10 @@ export function useProjects(
         next.projects.find((p) => p.id === pid)?.account !== project?.account
       )
         sound("compte");
-      else if (kind !== "open") sound("succès");
+      else if (kind !== "open") sound(uiText("succes"));
       if (kind === "create" || kind === "open") {
         setPid(next.selected!);
+        if (kind === "open") contextual(undefined);
         setCid("");
         search("");
         setFilter("");
@@ -157,11 +160,16 @@ export function useProjects(
         search("");
       }
       show("");
+      return true;
     } catch (e) {
       sound("erreur");
       const f = failure(e);
       details(f.code);
-      if (modal && modal !== "Commandes" && modal !== "Raccourcis")
+      if (
+        modal &&
+        modal !== uiText("commandes") &&
+        modal !== uiText("raccourcis")
+      )
         fail(f.message);
       else actionFail(f.message);
     } finally {
@@ -191,21 +199,21 @@ export function useProjects(
     useAccounts.getState().openAssistant();
     navigate("accounts");
   };
-  const help = () => show("Raccourcis");
+  const help = () => show(uiText("raccourcis"));
   const commands = [
-    ["k", "Commandes", () => show("Commandes")],
-    ["o", "Ouvrir un dossier", () => void run("create")],
+    ["k", uiText("commandes"), () => show(uiText("commandes"))],
+    ["o", uiText("ouvrir_un_dossier"), () => void run("create")],
     [
       "n",
-      "Nouvelle conversation",
+      uiText("nouvelle_conversation"),
       () => {
         navigate("chat");
-        show("Nouvelle conversation");
+        show(uiText("nouvelle_conversation"));
       },
     ],
     [
       "f",
-      "Rechercher",
+      uiText("rechercher"),
       () => {
         show("");
         navigate("chat");
@@ -213,29 +221,33 @@ export function useProjects(
         requestAnimationFrame(() => find.current?.focus());
       },
     ],
-    ["p", "Changer de projet", () => show("Changer de projet")],
+    ["p", uiText("changer_de_projet"), () => show(uiText("changer_de_projet"))],
     [
       ",",
-      "Paramètres",
+      uiText("parametres"),
       () => {
         show("");
         navigate("settings");
       },
     ],
-    ["/", "Raccourcis", help],
-    ["1", "Comptes", () => navigate("accounts")],
-    ["2", "Ajouter un compte", add],
-    ["3", "À propos et mises à jour", () => navigate("about")],
-    ["e", "Modifier le projet", () => show("Modifier le projet")],
-    ["r", "Renommer", () => show("Renommer")],
+    ["/", uiText("raccourcis"), help],
+    ["1", uiText("comptes"), () => navigate("accounts")],
+    ["2", uiText("ajouter_un_compte"), add],
+    ["3", uiText("a_propos_et_mises_a_jour"), () => navigate("about")],
+    [
+      "e",
+      uiText("modifier_le_projet"),
+      () => show(uiText("modifier_le_projet")),
+    ],
+    ["r", uiText("renommer"), () => show(uiText("renommer"))],
     [
       "i",
-      chat?.pinned ? "Désépingler" : "Épingler",
+      chat?.pinned ? uiText("desepingler") : uiText("epingler"),
       () => void run("pin", { id: cid }),
     ],
     [
       "j",
-      "Joindre un fichier",
+      uiText("joindre_un_fichier"),
       () => {
         navigate("chat");
         window.requestAnimationFrame(() =>
@@ -249,7 +261,7 @@ export function useProjects(
     ],
     [
       "d",
-      "Joindre un dossier",
+      uiText("joindre_un_dossier"),
       () => {
         navigate("chat");
         window.requestAnimationFrame(() =>
@@ -263,10 +275,14 @@ export function useProjects(
     ],
     [
       "Backspace",
-      "Supprimer la conversation",
-      () => show("Supprimer la conversation"),
+      uiText("supprimer_la_conversation"),
+      () => show(uiText("supprimer_la_conversation")),
     ],
-    ["Delete", "Retirer le projet", () => show("Retirer le projet")],
+    [
+      "Delete",
+      uiText("retirer_le_projet"),
+      () => show(uiText("retirer_le_projet")),
+    ],
   ] as const;
   function disabled(k: string) {
     return (
@@ -306,8 +322,8 @@ export function useProjects(
       <input
         type="search"
         ref={project ? undefined : find}
-        placeholder="Rechercher un projet"
-        aria-label="Rechercher un projet"
+        placeholder={uiText("rechercher_un_projet")}
+        aria-label={uiText("rechercher_un_projet")}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       />
@@ -320,9 +336,9 @@ export function useProjects(
                 e.preventDefault();
                 if (p === project) contextual("project");
                 else
-                  void run("open", { id: p.id }).then(() =>
-                    contextual("project"),
-                  );
+                  void run("open", { id: p.id }).then((ok) => {
+                    if (ok) contextual("project");
+                  });
               }}
               title={displayPath(p.folder)}
               disabled={busy}
@@ -335,20 +351,20 @@ export function useProjects(
                 {data.chats.filter((c) => c.project === p.id).length}
               </small>
             </Glass>
-            {p === project && modal !== "Changer de projet" && (
+            {p === project && modal !== uiText("changer_de_projet") && (
               <div className="tree stack">
                 <div className="row">
                   <input
                     type="search"
-                    aria-label="Historique"
-                    placeholder="Titre ou message"
+                    aria-label={uiText("historique")}
+                    placeholder={uiText("titre_ou_message")}
                     value={query}
                     ref={find}
                     onChange={(e) => search(e.target.value)}
                   />
                   <Button
-                    aria-label="Tri alphabétique"
-                    title="Tri alphabétique"
+                    aria-label={uiText("tri_alphabetique")}
+                    title={uiText("tri_alphabetique")}
                     aria-pressed={alpha}
                     onClick={() => sort(!alpha)}
                   >
@@ -363,7 +379,11 @@ export function useProjects(
                     className="twig"
                   >
                     {(!i || !!chats[i - 1].pinned !== !!c.pinned) && (
-                      <small>{c.pinned ? "Épinglées" : "Conversations"}</small>
+                      <small>
+                        {c.pinned
+                          ? uiText("epinglees")
+                          : uiText("conversations")}
+                      </small>
                     )}
                     <div className="row">
                       <Button
@@ -384,10 +404,14 @@ export function useProjects(
                       <Button
                         className="pin"
                         title={
-                          c.pinned ? "Désépingler le fil" : "Épingler le fil"
+                          c.pinned
+                            ? uiText("desepingler_le_fil")
+                            : uiText("epingler_le_fil")
                         }
                         aria-label={
-                          c.pinned ? "Désépingler le fil" : "Épingler le fil"
+                          c.pinned
+                            ? uiText("desepingler_le_fil")
+                            : uiText("epingler_le_fil")
                         }
                         onClick={() => void run("pin", { id: c.id })}
                       >
@@ -396,7 +420,9 @@ export function useProjects(
                     </div>
                   </motion.div>
                 ))}
-                {!chats.length && <small>Aucune conversation</small>}
+                {!chats.length && (
+                  <small>{uiText("aucune_conversation")}</small>
+                )}
               </div>
             )}
           </div>
@@ -405,8 +431,11 @@ export function useProjects(
   );
   const technical = (
     <details>
-      <summary>Détails techniques</summary>
-      <p>Code {detail}</p>
+      <summary>{uiText("details_techniques")}</summary>
+      <p>
+        {uiText("code")}
+        {detail}
+      </p>
     </details>
   );
   const alert = error && (
@@ -415,49 +444,54 @@ export function useProjects(
       {technical}
     </div>
   );
-  const forget = modal === "Retirer le projet",
-    remove = modal === "Supprimer la conversation",
-    edit = modal === "Modifier le projet",
-    rename = modal === "Renommer";
+  const forget = modal === uiText("retirer_le_projet"),
+    remove = modal === uiText("supprimer_la_conversation"),
+    edit = modal === uiText("modifier_le_projet"),
+    rename = modal === uiText("renommer");
   const sidebar = (
     <>
       <div className="tools stack">
-        <Button onClick={() => show("Commandes")} title="Commandes · Ctrl+K">
+        <Button
+          onClick={() => show(uiText("commandes"))}
+          title={uiText("commandes_ctrl_k")}
+        >
           <Command />
-          <span className="grow">Commandes</span>
-          <kbd>Ctrl K</kbd>
+          <span className="grow">{uiText("commandes")}</span>
+          <kbd>{uiText("ctrl_k")}</kbd>
         </Button>
         <Button
           disabled={busy}
-          title="Nouveau projet"
+          title={uiText("nouveau_projet")}
           onClick={() => void run("create")}
         >
           <FolderPlus />
-          <span>Nouveau projet</span>
+          <span>{uiText("nouveau_projet")}</span>
         </Button>
         <Button
           className="primary"
-          title="Nouvelle conversation"
+          title={uiText("nouvelle_conversation")}
           disabled={!project || busy}
           onClick={commands[2][2]}
         >
           <Plus />
-          <span>Nouvelle conversation</span>
+          <span>{uiText("nouvelle_conversation")}</span>
         </Button>
       </div>
       <div className="treeScroll">
-        <h3>Projets récents</h3>
+        <h3>{uiText("projets_recents")}</h3>
         {projects}
         {busy && (
           <div className="skeleton">
             <Pyramid />
-            Chargement…
+            {uiText("chargement")}
           </div>
         )}
       </div>
       {menu && project && (
         <Modal
-          title={(menu === "chat" ? chat?.title : project.name) ?? "Projet"}
+          title={
+            (menu === "chat" ? chat?.title : project.name) ?? uiText("projet")
+          }
           onClose={() => contextual(undefined)}
         >
           <CardMenu>
@@ -482,10 +516,10 @@ export function useProjects(
                 className="danger"
                 onClick={() => {
                   contextual(undefined);
-                  show("Retirer le projet");
+                  show(uiText("retirer_le_projet"));
                 }}
               >
-                Retirer le projet
+                {uiText("retirer_le_projet")}
               </Button>
             )}
           </CardMenu>
@@ -500,14 +534,14 @@ export function useProjects(
             fail("");
           }}
         >
-          {modal === "Commandes" || modal === "Raccourcis" ? (
+          {modal === uiText("commandes") || modal === uiText("raccourcis") ? (
             <>
-              {modal === "Commandes" && (
+              {modal === uiText("commandes") && (
                 <label className="row">
                   <Search />
                   <input
                     data-initial
-                    aria-label="Commande"
+                    aria-label={uiText("commande")}
                     value={pattern}
                     onChange={(e) => setPattern(e.target.value)}
                   />
@@ -525,16 +559,17 @@ export function useProjects(
                     }}
                   >
                     <span className="grow">{title}</span>
-                    <kbd>Ctrl + {k.toUpperCase()}</kbd>
+                    <kbd>
+                      {uiText("ctrl")}
+                      {k.toUpperCase()}
+                    </kbd>
                   </Button>
                 ))}
-              {modal === "Raccourcis" && (
-                <p>
-                  Ctrl + Entrée pour envoyer. Échap pour fermer un dialogue.
-                </p>
+              {modal === uiText("raccourcis") && (
+                <p>{uiText("ctrl_entree_pour_envoyer_echap_pour")}</p>
               )}
             </>
-          ) : modal === "Changer de projet" ? (
+          ) : modal === uiText("changer_de_projet") ? (
             projects
           ) : (
             <form
@@ -564,12 +599,14 @@ export function useProjects(
               {forget || remove ? (
                 <p>
                   {forget
-                    ? "Retirer ce projet et son historique local ? Les fichiers du dossier seront conservés."
-                    : "Supprimer définitivement cette conversation de Roomify ?"}
+                    ? uiText("retirer_ce_projet_et_son_historique")
+                    : uiText(
+                        "supprimer_definitivement_cette_conversation_de_roomify",
+                      )}
                 </p>
               ) : (
                 <label>
-                  Nom
+                  {uiText("nom")}
                   <input
                     required
                     name="name"
@@ -583,7 +620,7 @@ export function useProjects(
               {edit && (
                 <>
                   <label>
-                    Instructions du projet
+                    {uiText("instructions_du_projet")}
                     <textarea
                       name="instructions"
                       maxLength={8000}
@@ -591,14 +628,14 @@ export function useProjects(
                     />
                   </label>
                   <label>
-                    Compte par défaut
+                    {uiText("compte_par_defaut")}
                     <input type="hidden" name="account" value={proposed} />
                     <Choice
-                      label="Compte par défaut"
+                      label={uiText("compte_par_defaut")}
                       value={proposed}
                       onChange={propose}
                       items={[
-                        { value: "", label: "Aucun" },
+                        { value: "", label: uiText("aucun") },
                         ...accounts
                           .filter(
                             (a) =>
@@ -609,12 +646,14 @@ export function useProjects(
                             value: a.id,
                             label:
                               a.displayName +
-                              (connected.includes(a) ? "" : " (à vérifier)"),
+                              (connected.includes(a)
+                                ? ""
+                                : uiText("a_verifier")),
                           })),
                       ]}
                     />
                   </label>
-                  <p>Les conversations déjà liées gardent leur compte.</p>
+                  <p>{uiText("les_conversations_deja_liees_gardent_leur")}</p>
                 </>
               )}
               <button
@@ -622,7 +661,7 @@ export function useProjects(
                 className={forget || remove ? "btn danger" : "btn primary"}
                 disabled={busy}
               >
-                {remove || forget ? "Confirmer" : "Enregistrer"}
+                {remove || forget ? uiText("confirmer") : uiText("enregistrer")}
               </button>
             </form>
           )}
@@ -638,7 +677,7 @@ export function useProjects(
         <div role="alert">
           {actionError}
           {technical}
-          <Button onClick={() => actionFail("")}>Fermer</Button>
+          <Button onClick={() => actionFail("")}>{uiText("fermer")}</Button>
         </div>
       )}
       {project && (
@@ -647,16 +686,16 @@ export function useProjects(
             <FolderOpen />
             <Clip text={project.name} />
             <Button
-              title="Modifier le projet"
-              onClick={() => show("Modifier le projet")}
+              title={uiText("modifier_le_projet")}
+              onClick={() => show(uiText("modifier_le_projet"))}
             >
               <Settings />
-              Modifier le projet
+              {uiText("modifier_le_projet")}
             </Button>
             <Button
-              title="Retirer le projet"
-              aria-label="Retirer le projet"
-              onClick={() => show("Retirer le projet")}
+              title={uiText("retirer_le_projet")}
+              aria-label={uiText("retirer_le_projet")}
+              onClick={() => show(uiText("retirer_le_projet"))}
             >
               <Trash />
             </Button>
@@ -666,20 +705,20 @@ export function useProjects(
               <h2 className="grow">
                 <Clip text={chat.title} />
               </h2>
-              <Button onClick={() => show("Renommer")}>
+              <Button onClick={() => show(uiText("renommer"))}>
                 <Pencil />
-                Renommer
+                {uiText("renommer")}
               </Button>
               <Button
-                title={chat.pinned ? "Désépingler" : "Épingler"}
+                title={chat.pinned ? uiText("desepingler") : uiText("epingler")}
                 aria-pressed={!!chat.pinned}
                 onClick={() => void run("pin", { id: cid })}
               >
                 <Pin />
               </Button>
               <Button
-                title="Supprimer la conversation"
-                onClick={() => show("Supprimer la conversation")}
+                title={uiText("supprimer_la_conversation")}
+                onClick={() => show(uiText("supprimer_la_conversation"))}
               >
                 <Trash />
               </Button>
@@ -689,23 +728,36 @@ export function useProjects(
       )}
       {!project || !chat ? (
         <div className="empty">
-          <span className="welcomeMark">R</span>
+          <span className="welcomeMark">{uiText("r")}</span>
           <h1>
-            {project ? "Commencer une conversation" : t("projects.empty")}
+            {project
+              ? uiText("commencer_une_conversation")
+              : t("projects.empty")}
           </h1>
           <p>
             {project
               ? displayPath(project.folder)
-              : "Ouvrez un dossier local pour retrouver ses conversations."}
+              : uiText("ouvrez_un_dossier_local_pour_retrouver")}
           </p>
           {guide && (
             <div className="steps row">
-              <span data-done={!!accounts.length}>1 · Connecter un compte</span>
-              →<span data-done={!!project}>2 · Ouvrir un dossier</span>→
-              <span>3 · Envoyer un message</span>
+              <Button data-done={!!connected.length} onClick={add}>
+                {uiText("1_connecter_un_compte")}
+              </Button>
+              →
+              <Button data-done={!!project} onClick={commands[1][2]}>
+                {uiText("2_ouvrir_un_dossier")}
+              </Button>
+              →
               <Button
-                title="Masquer les étapes"
-                aria-label="Masquer les étapes"
+                disabled={!project || !connected.length}
+                onClick={commands[2][2]}
+              >
+                {uiText("3_envoyer_un_message")}
+              </Button>
+              <Button
+                title={uiText("masquer_les_etapes")}
+                aria-label={uiText("masquer_les_etapes")}
                 onClick={() => {
                   guideSet(false);
                   localStorage.setItem("roomify.guide", "hidden");
@@ -719,7 +771,7 @@ export function useProjects(
             {!accounts.length && (
               <Glow onClick={add}>
                 <UserPlus />
-                Ajouter un compte
+                {uiText("ajouter_un_compte")}
               </Glow>
             )}
             <Button
@@ -727,7 +779,7 @@ export function useProjects(
               onClick={project ? commands[2][2] : commands[1][2]}
             >
               {project ? <Plus /> : <FolderOpen />}
-              {project ? "Nouvelle conversation" : t("projects.open")}
+              {project ? uiText("nouvelle_conversation") : t("projects.open")}
             </Button>
           </div>
         </div>
@@ -737,7 +789,7 @@ export function useProjects(
           key={cid}
           accountPicker={(locked: boolean) => (
             <Choice
-              label="Compte"
+              label={uiText("compte")}
               icon={<UserPlus />}
               disabled={locked}
               value={owner?.id ?? ""}
@@ -745,21 +797,15 @@ export function useProjects(
               items={accounts.map((a) => ({
                 value: a.id,
                 group: a.providerId,
-                label:
-                  a.displayName +
-                  " · " +
-                  (a.lastCheckedAt
-                    ? localDate(a.lastCheckedAt)
-                    : "Jamais vérifié") +
-                  " · " +
-                  (checking[a.id]
-                    ? "Vérification…"
-                    : connected.includes(a)
-                      ? "Connecté"
-                      : "Indisponible") +
-                  (meta[a.id]?.windows[0]
-                    ? " · " + meta[a.id].windows[0].remaining + " %"
-                    : ""),
+                label: a.displayName,
+                detail: a.lastCheckedAt
+                  ? localDate(a.lastCheckedAt)
+                  : uiText("jamais_verifie"),
+                badge: checking[a.id]
+                  ? uiText("verification")
+                  : connected.includes(a)
+                    ? uiText("connecte")
+                    : uiText("indisponible_2"),
                 disabled:
                   !connected.includes(a) ||
                   (!!chat.owner && a.id !== chat.owner),
@@ -767,10 +813,7 @@ export function useProjects(
               onChange={(v) => pick((old) => ({ ...old, [cid]: v }))}
             >
               {chat.owner && (
-                <small>
-                  Fil lié à ce compte. Ouvrez une nouvelle conversation pour
-                  changer.
-                </small>
+                <small>{uiText("fil_lie_a_ce_compte_ouvrez")}</small>
               )}
               <Button
                 disabled={!ready || busy || project.account === owner?.id}
@@ -783,7 +826,7 @@ export function useProjects(
                   })
                 }
               >
-                Utiliser par défaut pour ce projet
+                {uiText("utiliser_par_defaut_pour_ce_projet")}
               </Button>
             </Choice>
           )}
@@ -796,10 +839,9 @@ export function useProjects(
 
           context={
             <>
-              <p>{project.instructions || "Aucune instruction"}</p>
+              <p>{project.instructions || uiText("aucune_instruction")}</p>
               <small>
-                Références uniquement. Codex peut lire ces fichiers avec ses
-                outils.
+                {uiText("references_uniquement_codex_peut_lire_ces")}
               </small>
               {chat.context.map((name) => (
                 <Round
@@ -814,8 +856,14 @@ export function useProjects(
           details={
             <>
               <p>{displayPath(project.folder)}</p>
-              <p>Créé le {localDate(project.created)}</p>
-              <p>Ouvert le {localDate(project.opened)}</p>
+              <p>
+                {uiText("cree_le")}
+                {localDate(project.created)}
+              </p>
+              <p>
+                {uiText("ouvert_le")}
+                {localDate(project.opened)}
+              </p>
             </>
           }
           refresh={() =>
@@ -828,7 +876,7 @@ export function useProjects(
     </div>
   );
   return {
-    palette: () => show("Commandes"),
+    palette: () => show(uiText("commandes")),
     path: project?.name,
     sidebar,
     body,
@@ -838,7 +886,7 @@ export function useProjects(
     canPick: !!project,
     pick: (id: string) => {
       navigate("chat");
-      show("Modifier le projet");
+      show(uiText("modifier_le_projet"));
       propose(id);
     },
     inspect: (id: string) => useInspection.setState({ id }),

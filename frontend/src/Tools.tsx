@@ -1,3 +1,4 @@
+import { uiText } from "./i18n";
 import { listen } from "@tauri-apps/api/event";
 import { Liquid } from "./components/uiverse/Liquid";
 import { useEffect, useState } from "react";
@@ -68,12 +69,13 @@ async function run(action: Action) {
     if (s.updated || (s.newer && s.policy !== "never" && action !== "read"))
       tools.setState({
         notice:
-          s.notice || "Codex " + s.latest + " disponible · Paramètres → Outils",
+          s.notice ||
+          uiText("codex_2") + s.latest + uiText("disponible_parametres_outils"),
       });
     return s;
   } catch (e) {
     tools.setState({
-      error: typeof e === "string" ? e : "Vérification indisponible.",
+      error: typeof e === "string" ? e : uiText("verification_indisponible"),
     });
   } finally {
     stop?.();
@@ -102,7 +104,7 @@ export async function toolApproved(providerId: string) {
   );
   if (count)
     tools.setState({
-      notice: count + " nouveau(x) modèle(s) dans les catalogues actualisés.",
+      notice: count + uiText("nouveau_x_modele_s_dans_les"),
     });
   if (isTauri()) await run("read");
 }
@@ -130,7 +132,9 @@ export function ToolMonitor() {
   return notice ? (
     <Toast>
       <span data-update>{notice}</span>
-      <Button onClick={() => tools.setState({ notice: "" })}>Fermer</Button>
+      <Button onClick={() => tools.setState({ notice: "" })}>
+        {uiText("fermer")}
+      </Button>
     </Toast>
   ) : null;
 }
@@ -141,39 +145,43 @@ export function Tools() {
   return (
     <div className="stack">
       <strong>
-        Codex CLI ·{" "}
+        {uiText("codex_cli")}{" "}
         {npm
           ? "npm global"
-          : s?.method === "Standalone"
+          : s?.method === uiText("standalone")
             ? "autonome"
             : "gestion manuelle"}
       </strong>
       {s && (
         <>
           <small>
-            Installée · {s.installed || "non vérifiée"}{" "}
-            {s.untested && "· non testée"}
+            {uiText("installee")}
+            {s.installed || uiText("non_verifiee")}{" "}
+            {s.untested && uiText("non_testee")}
             <br />
-            Dernière connue · {s.latest || "—"} · Testée (protocole) ·{" "}
-            {s.tested} · Minimum conversation · {s.minimum}
+            {uiText("derniere_connue")}
+            {s.latest || "—"}
+            {uiText("testee_protocole")} {s.tested}
+            {uiText("minimum_conversation")}
+            {s.minimum}
             <br />
-            Dernière vérification ·{" "}
+            {uiText("derniere_verification")}{" "}
             {s.checked
               ? new Date(s.checked * 1000).toLocaleString("fr-FR")
               : "jamais"}
           </small>
           <Choice
-            label="Mises à jour de Codex"
+            label={uiText("mises_a_jour_de_codex")}
             disabled={busy}
             value={s.policy}
             items={[
-              { value: "notify", label: "Prévenir et proposer" },
+              { value: "notify", label: uiText("prevenir_et_proposer") },
               {
                 value: "auto",
-                label: "Mettre à jour automatiquement",
+                label: uiText("mettre_a_jour_automatiquement"),
                 disabled: !npm,
               },
-              { value: "never", label: "Jamais" },
+              { value: "never", label: uiText("jamais") },
             ]}
             onChange={(policy) =>
               policy === "auto"
@@ -183,33 +191,32 @@ export function Tools() {
           />
           {!npm && (
             <p>
-              {s.method === "Standalone"
-                ? "Installation autonome."
-                : "Installation non reconnue pour l’automatisation."}{" "}
-              Fermez Codex et Roomify. Suivez la procédure Windows de
-              developers.openai.com/codex/cli/ selon votre installation, sans
-              modifier la politique PowerShell. Pour npm global, utilisez npm
-              install -g @openai/codex@latest. Relancez puis vérifiez l’origine
-              et approuvez le nouvel outil depuis Comptes → Ajouter un compte →
-              Chercher l’outil.
+              {s.method === uiText("standalone")
+                ? uiText("installation_autonome")
+                : uiText(
+                    "installation_non_reconnue_pour_l_automatisation",
+                  )}{" "}
+              {uiText("fermez_codex_et_roomify_suivez_la")}
             </p>
           )}
           {s.notice && <p>{s.notice}</p>}
           {s.previous && npm && (
             <small>
-              Retour manuel après fermeture des sessions · npm install -g
-              @openai/codex@{s.previous}
+              {uiText("retour_manuel_apres_fermeture_des_sessions")}
+              {s.previous}
             </small>
           )}
         </>
       )}
       <div className="wrap">
         <Button disabled={busy} onClick={() => void run("check")}>
-          {busy ? "Vérification en cours…" : "Rechercher une version de Codex"}
+          {busy
+            ? uiText("verification_en_cours")
+            : uiText("rechercher_une_version_de_codex")}
         </Button>
         {npm && s?.newer && (
           <Button disabled={busy} onClick={() => set("install")}>
-            Mettre à jour maintenant
+            {uiText("mettre_a_jour_maintenant")}
           </Button>
         )}
       </div>
@@ -217,21 +224,23 @@ export function Tools() {
         <div>
           <Liquid percent={progress * 50} />
           <small>
-            {progress} / 2 paquets téléchargés
-            {progress === 2 ? " · Installation et vérification…" : ""}
+            {progress}
+            {uiText("2_paquets_telecharges")}
+            {progress === 2 ? uiText("installation_et_verification") : ""}
           </small>
         </div>
       )}
       {error && <p role="alert">{error}</p>}
       {confirm && (
-        <Modal title="Mise à jour de Codex" onClose={() => set(undefined)}>
+        <Modal
+          title={uiText("mise_a_jour_de_codex")}
+          onClose={() => set(undefined)}
+        >
           <p>
             {confirm === "install"
-              ? "Installer la dernière version stable"
-              : "Autoriser les futures mises à jour automatiques toutes les six heures"}{" "}
-            via npm global ? Les sessions externes peuvent être affectées. Une
-            nouvelle version peut être incompatible. Roomify remplacera
-            l’empreinte approuvée après vérification et auto-test.
+              ? uiText("installer_la_derniere_version_stable")
+              : uiText("autoriser_les_futures_mises_a_jour")}{" "}
+            {uiText("via_npm_global_les_sessions_externes")}
           </p>
           <Button
             className="primary"
@@ -240,7 +249,7 @@ export function Tools() {
               set(undefined);
             }}
           >
-            Autoriser
+            {uiText("autoriser")}
           </Button>
         </Modal>
       )}

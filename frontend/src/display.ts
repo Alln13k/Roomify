@@ -1,3 +1,4 @@
+import { uiText } from "./i18n";
 export const displayPath = (s: string = "") =>
   s.startsWith("\\\\?\\UNC\\")
     ? "\\\\" + s.slice(8)
@@ -9,15 +10,15 @@ export const localDate = (s: string = "") =>
     ? new Date(s.includes("T") ? s : s.replace(" ", "T") + "Z").toLocaleString(
         "fr-FR",
       )
-    : "Date inconnue";
+    : uiText("date_inconnue");
 export const channel = (version: string) =>
   version.includes("-rc.")
-    ? "Pré-release rc." + version.split("-rc.")[1]
-    : "Stable";
+    ? uiText("pre_release_rc") + version.split("-rc.")[1]
+    : uiText("stable");
 export const failure = (e: unknown): { message: string; code: string } =>
   typeof e === "object" && e !== null && "message" in e && "code" in e
     ? { message: String(e.message), code: String(e.code) }
     : {
-        message: typeof e === "string" ? e : "Opération impossible.",
-        code: "Indisponible",
+        message: typeof e === "string" ? e : uiText("operation_impossible"),
+        code: uiText("indisponible_2"),
       };

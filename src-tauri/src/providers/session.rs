@@ -141,11 +141,14 @@ pub async fn exchange(
                 return Err(INVALID);
             }
             if !v["error"].is_null() {
-                return Err(if phase == 2 && req.thread.is_some() {
-                    "Reprise Codex impossible. L’historique local reste disponible. Créez une nouvelle conversation."
-                } else {
-                    failure(&v["error"])
-                });
+                let cause = failure(&v["error"]);
+                return Err(
+                    if phase == 2 && req.thread.is_some() && cause.starts_with("Codex a échoué") {
+                        "Reprise Codex impossible. L’historique local reste disponible. Créez une nouvelle conversation."
+                    } else {
+                        cause
+                    },
+                );
             }
             let result = &v["result"];
             match phase {
@@ -273,6 +276,14 @@ pub async fn exchange(
             continue;
         }
         match method {
+            "thread/tokenUsage/updated" => {
+                if let Some(window) = p["tokenUsage"]["modelContextWindow"]
+                    .as_u64()
+                    .filter(|v| *v > 0)
+                {
+                    emit(json!({"contextWindow":window}))?
+                }
+            }
             "account/rateLimits/updated" => {
                 emit(json!({"windows":super::codex_rpc::windows(&p["rateLimits"])}))?
             }
@@ -281,11 +292,7 @@ pub async fn exchange(
                     .as_str()
                     .filter(|s| !s.trim().is_empty() && clean(s))
                     .ok_or(INVALID)?;
-                text.push_str(
-                    "
-
-",
-                );
+                text.push_str("\n\n");
                 text.push_str(plan);
                 emit(json!({"plan":plan,"delta":format!("\n\n{plan}")}))?;
             }

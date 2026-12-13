@@ -68,7 +68,9 @@ export const accountService = {
   remove: (accountId: string, eraseHome: boolean) =>
     invoke<void>("remove_account", { accountId, eraseHome }),
   disconnect: (accountId: string) =>
-    invoke<void>("disconnect_account", { accountId }),
+    invoke<void>("disconnect_account", { accountId }).then(() =>
+      useMetadata.setState({ [accountId]: { models: [], windows: [] } }),
+    ),
   rename: (accountId: string, displayName: string) =>
     invoke<void>("rename_account", { accountId, displayName }),
   reorder: (ids: string[]) => invoke<void>("reorder_accounts", { ids }),

@@ -18,12 +18,6 @@ MIT License, Copyright (c) andrew-demchenk0 (A) */
     animation: rmx-Pyramid-spin 4s linear infinite;
   }
 
-  @keyframes rmx-Pyramid-spin {
-    100% {
-      transform: rotateY(360deg);
-    }
-  }
-
   .pyramid-loader .wrapper .side {
     width: 70px;
     height: 70px;
@@ -90,5 +84,11 @@ MIT License, Copyright (c) andrew-demchenk0 (A) */
     margin: auto;
     transform: rotateX(90deg) translateZ(-40px);
     filter: blur(12px);
+  }
+}
+
+@keyframes rmx-Pyramid-spin {
+  100% {
+    transform: rotateY(360deg);
   }
 }

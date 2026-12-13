@@ -1,3 +1,4 @@
+import { uiText } from "./../../i18n";
 import { toolApproved } from "../../Tools";
 import { displayPath } from "../../display";
 import { Glow } from "../../components/uiverse/Glow";
@@ -82,7 +83,10 @@ export function AccountsPage() {
   }, [refresh]);
   return (
     <div className="page stack accounts">
-      <header className="row">
+      <header className="row accountHeading">
+        <span className="avatar" aria-hidden>
+          <Users />
+        </span>
         <div className="grow">
           <h1>{t("accounts.title")}</h1>
           <p>{t("accounts.description")}</p>
@@ -139,17 +143,20 @@ export function AccountsPage() {
               {candidates.length ? (
                 <>
                   <p role="note">{t("accounts.confirmWarning")}</p>
-                  {candidates.map((c) => (
-                    <label key={c.id}>
-                      <input
-                        type="radio"
-                        name="tool"
-                        checked={candidate === c.id}
-                        onChange={() => setCandidate(c.id)}
-                      />
-                      <span>{displayPath(c.path)}</span>
-                    </label>
-                  ))}
+                  <fieldset className="stack">
+                    <legend>{uiText("selectBinary")}</legend>
+                    {candidates.map((c) => (
+                      <label className="binaryChoice" key={c.id}>
+                        <input
+                          type="radio"
+                          name="tool"
+                          checked={candidate === c.id}
+                          onChange={() => setCandidate(c.id)}
+                        />
+                        <span>{displayPath(c.path)}</span>
+                      </label>
+                    ))}
+                  </fieldset>
                   <Button
                     className="primary"
                     disabled={!candidate}
@@ -209,8 +216,8 @@ export function AccountsPage() {
           title={t("accounts.providers")}
           onClose={closeAssistant}
         >
-          <progress max={3} value={1} />
-          <small>1 · Sélectionnez un fournisseur</small>
+          <progress max={3} value={1} aria-label={uiText("access")} />
+          <small>{uiText("1_selectionnez_un_fournisseur")}</small>
           {loading && <p className="skeleton">{t("accounts.loading")}</p>}
           {error && (
             <Button onClick={() => void refresh()}>
@@ -226,29 +233,14 @@ export function AccountsPage() {
                 (a) => a.providerId === p.id,
               ).length;
               return (
-                <section
-                  className="tile stack rmx-glasscard"
-                  key={p.id}
-                  onPointerMove={(e) => {
-                    const el = e.currentTarget,
-                      r = el.getBoundingClientRect();
-                    el.style.setProperty(
-                      "--x",
-                      ((e.clientX - r.left) / r.width - 0.5) * 4 + "deg",
-                    );
-                    el.style.setProperty(
-                      "--y",
-                      ((e.clientY - r.top) / r.height - 0.5) * -4 + "deg",
-                    );
-                  }}
-                >
+                <section className="tile stack rmx-glasscard" key={p.id}>
                   <h3 className="row">
                     <Terminal />
                     {p.name}
                   </h3>
                   <small>
                     {p.capabilities.toolDetection && !p.available
-                      ? "Installation ou vérification requise"
+                      ? uiText("installation_ou_verification_requise")
                       : t("accounts." + p.availability, {
                           defaultValue: t("accounts.unavailable"),
                         })}

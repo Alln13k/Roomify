@@ -1,3 +1,4 @@
+import { uiText } from "./i18n";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CardMenu } from "./components/uiverse/CardMenu";
 import { ChevronDown, Check, CircleDot } from "lucide-react";
@@ -16,7 +17,7 @@ export function Choice({
   value,
   items,
   onChange,
-  onOpen,
+
   disabled,
   icon,
   children,
@@ -25,7 +26,7 @@ export function Choice({
   value: string;
   items: Option[];
   onChange: (s: string) => void;
-  onOpen?: () => void;
+
   disabled?: boolean;
   icon?: ReactNode;
   children?: ReactNode;
@@ -55,7 +56,7 @@ export function Choice({
         items.findIndex((i) => i.value === value),
       ),
     );
-    onOpen?.();
+
     set(true);
     sound("ouvrir");
   }
@@ -160,8 +161,8 @@ export function Choice({
             {items.length > 6 && (
               <input
                 type="search"
-                aria-label={"Filtrer · " + label}
-                placeholder="Rechercher…"
+                aria-label={uiText("filtrer") + label}
+                placeholder={uiText("rechercher_2")}
                 value={q}
                 onChange={(e) => {
                   search(e.target.value);
@@ -183,6 +184,11 @@ export function Choice({
                   <Button
                     tabIndex={-1}
                     role="option"
+                    aria-label={
+                      i.detail && i.badge
+                        ? i.label + " · " + i.detail + " · " + i.badge
+                        : i.label
+                    }
                     value={i.value}
                     aria-selected={value === i.value}
                     id={id + n}
@@ -200,7 +206,7 @@ export function Choice({
                   </Button>
                 </div>
               ))}
-              {!list.length && <p>Aucun résultat</p>}
+              {!list.length && <p>{uiText("aucun_resultat")}</p>}
             </div>
             {children}
           </CardMenu>

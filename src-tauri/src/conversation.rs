@@ -98,12 +98,11 @@ pub async fn ask(
     options: Options,
     events: Channel<Value>,
 ) -> Result<(), String> {
-    if uuid::Uuid::parse_str(&id).is_err()
-        || message.trim().is_empty()
-        || message.len() > 32768
-        || !clean(&message)
-    {
-        return Err("Message vide, trop long ou sensible.".into());
+    if message.len() > 32768 {
+        return Err("Le texte du message dépasse 32 Kio. Joignez le document par référence pour que Codex le lise avec ses outils.".into());
+    }
+    if uuid::Uuid::parse_str(&id).is_err() || message.trim().is_empty() || !clean(&message) {
+        return Err("Message vide ou sensible.".into());
     }
     let (tx, mut rx) = mpsc::channel(4);
     {
@@ -173,6 +172,25 @@ pub async fn ask(
     };
     let (texts, images, mut sensitive, _leases) = crate::attachments::inputs(&id, &attachments)?;
     sensitive |= !files.is_empty();
+    let mut live: Vec<_> = files.iter().map(|name| root.join(name)).collect();
+    live.extend(
+        texts
+            .iter()
+            .map(std::path::PathBuf::from)
+            .filter(|path| path.is_dir()),
+    );
+    if !live.is_empty() {
+        let app = state.root.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            crate::attachments::live_references(&live, &app, || {
+                crate::attachments::confirm("Vérifiez les références", format!(
+                    "Joindre les dossiers et références conservées ({}) ? Leur contenu a pu changer et contenir des données sensibles. Codex pourra les lire et les conserver dans son historique. La réponse ne sera pas enregistrée dans Roomify.", live.len()))
+            })
+        }).await.map_err(|_| CLI)??;
+        if rx.try_recv().is_ok() {
+            return Err(crate::providers::session::STOP.into());
+        }
+    }
     if !images.is_empty() && !target.is_some_and(|m| report.features.images.contains(m)) {
         return Err("Choisissez un modèle compatible avec les images.".into());
     }

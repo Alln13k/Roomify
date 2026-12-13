@@ -13,9 +13,16 @@ try {
       start = performance.now();
     let then = start,
       present = 0,
+      skyFrames = 0,
       dpr = 0;
     for (let i = 0; i < 130; i++) {
       await new Promise((done) => requestAnimationFrame(done));
+      const sky = document.querySelector(".sky svg");
+      if (
+        sky?.clientWidth &&
+        sky.getAnimations().some((a) => a.playState === "running")
+      )
+        skyFrames++;
       const el = document.querySelector(".crystal canvas");
       if (el) {
         present++;
@@ -27,6 +34,7 @@ try {
     }
     return {
       canvasFrames: present,
+      skyFrames,
       dpr,
       fps: Math.round((1000 * steps.length) / steps.reduce((a, b) => a + b)),
       p95: Math.round(steps.sort((a, b) => a - b)[104]),
@@ -34,6 +42,8 @@ try {
   });
   console.log("Cadence rAF Chromium, canevas observé", stats);
   assert(stats.dpr <= 1.51);
+  assert(stats.skyFrames > 100, "ciel en mouvement");
+  assert(stats.p95 < 50, "budget de fluidité du poste Chromium");
   await page.getByText("Paramètres", { exact: true }).click();
   for (const theme of ["Nuit", "Ciel", "Windows"]) {
     await page.getByRole("button", { name: theme, exact: true }).click();

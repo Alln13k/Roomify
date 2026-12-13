@@ -1,3 +1,4 @@
+import { uiText } from "./../../i18n";
 import { create } from "zustand";
 export type Metadata = {
   models: string[];
@@ -24,19 +25,19 @@ export function remaining(info?: Metadata) {
               ? w.minutes / 60 + " h"
               : w.minutes + " min"
           : w.primary
-            ? "principale"
-            : "secondaire";
+            ? uiText("primaryWindow")
+            : uiText("secondaryWindow");
         return (
           w.remaining +
-          " % restants (" +
+          uiText("balance") +
           duration +
           ")" +
           (w.reset
-            ? " · réinitialisation " +
+            ? uiText("reinitialisation") +
               new Date(w.reset * 1000).toLocaleString("fr-FR")
             : "")
         );
       })
-      .join(" · ") || "Non disponible"
+      .join(" · ") || uiText("non_disponible")
   );
 }

@@ -208,3 +208,37 @@ it("Plan par défaut puis exécution du plan complet après confirmation Build",
     ),
   );
 });
+it("une erreur de connexion ne relance que le compte concerné", async () => {
+  const { useAccounts } = await import("./features/accounts/store");
+  const a = {
+    enabled: true,
+    lifecycle: "active",
+    id: "a",
+  } as import("./features/accounts/service").Account;
+  useAccounts.setState({ accounts: [a, { ...a, id: "b" }], checking: {} });
+  invoke.mockClear().mockImplementation((cmd, arg) => {
+    if (cmd === "ask")
+      return Promise.reject(
+        "Compte déconnecté. Reconnectez-le puis réessayez.",
+      );
+    if (cmd === "check_account_status")
+      return Promise.resolve({
+        models: [],
+        windows: [],
+        state: "authenticationRequired",
+      });
+    return Promise.resolve(
+      arg.action.kind === "history" ? [] : { files: 0, bytes: 0, tokens: 0 },
+    );
+  });
+  render(<Conversation id="auth" ready accountId="b" refresh={() => {}} />);
+  await screen.findByText(/estimation approximative/);
+  fireEvent.change(screen.getByLabelText("Message"), {
+    target: { value: "bonjour" },
+  });
+  fireEvent.click(screen.getByText("Envoyer"));
+  await screen.findByRole("alert");
+  expect(
+    invoke.mock.calls.filter((c) => c[0] === "check_account_status"),
+  ).toEqual([["check_account_status", { accountId: "b" }]]);
+});

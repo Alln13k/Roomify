@@ -1,3 +1,4 @@
+import { uiText } from "./i18n";
 import { Tabs } from "./components/uiverse/Tabs";
 import { Choice } from "./Choice";
 import { useState, type ReactNode } from "react";
@@ -13,7 +14,7 @@ export function Diff({ text }: { text: string }) {
   return (
     <>
       <Choice
-        label="Fichier modifié"
+        label={uiText("fichier_modifie")}
         value={String(index)}
         onChange={(v) => set(+v)}
         items={files.map((f, i) => ({
@@ -23,7 +24,8 @@ export function Diff({ text }: { text: string }) {
       />
       <small>
         +{changes.filter((x) => x === "add").length} / −
-        {changes.filter((x) => x === "del").length} · aperçu
+        {changes.filter((x) => x === "del").length}
+        {uiText("apercu_2")}
       </small>
       <pre>
         {lines.map((l, i) => (
@@ -57,10 +59,10 @@ export function Inspector({
   );
   const [copy, set] = useState("");
   const names = [
-    "Fichiers modifiés",
-    "Sortie des commandes",
-    "Pièces jointes",
-    "Informations",
+    uiText("fichiers_modifies"),
+    uiText("sortie_des_commandes"),
+    uiText("pieces_jointes"),
+    uiText("informations"),
   ];
   function adjust(w: number) {
     const value = Math.round(Math.max(256, Math.min(640, w)));
@@ -72,7 +74,7 @@ export function Inspector({
       <div
         className="grip"
         role="separator"
-        aria-label="Largeur du panneau"
+        aria-label={uiText("largeur_du_panneau")}
         tabIndex={0}
         aria-orientation="vertical"
         aria-valuenow={width}
@@ -90,7 +92,7 @@ export function Inspector({
       />
       <div className="row">
         <Tabs
-          label="Inspecteur"
+          label={uiText("inspecteur")}
           icons
           items={[Files, Terminal, Paperclip, Info].map((Icon, i) => ({
             name: names[i],
@@ -101,7 +103,7 @@ export function Inspector({
           onChange={select}
         />{" "}
         <span className="grow" />
-        <Button onClick={close} title="Replier">
+        <Button onClick={close} title={uiText("replier")}>
           <X />
         </Button>
       </div>
@@ -110,7 +112,7 @@ export function Inspector({
         diff ? (
           <Diff key={diff.slice(0, 100)} text={diff} />
         ) : (
-          <p>Aucune modification signalée.</p>
+          <p>{uiText("aucune_modification_signalee")}</p>
         )
       ) : tab === 1 ? (
         output ? (
@@ -119,17 +121,18 @@ export function Inspector({
               onClick={() =>
                 void navigator.clipboard
                   .writeText(output)
-                  .then(() => set("Copié"))
-                  .catch(() => set("Copie impossible"))
+                  .then(() => set(uiText("copie")))
+                  .catch(() => set(uiText("copie_impossible_2")))
               }
             >
               <Copy />
-              {copy || "Copier"} · 64 Kio max.
+              {copy || uiText("copier")}
+              {uiText("64_kio_max")}
             </Button>
             <pre>{output}</pre>
           </>
         ) : (
-          <p>Aucune sortie.</p>
+          <p>{uiText("aucune_sortie")}</p>
         )
       ) : tab === 2 ? (
         context

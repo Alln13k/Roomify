@@ -1,3 +1,4 @@
+import { glossary } from "./strings";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
@@ -8,6 +9,7 @@ void i18n.use(initReactI18next).init({
   resources: {
     fr: {
       translation: {
+        glossary,
         conversation: {
           send: "Envoyer",
           retry: "Réessayer",
@@ -134,3 +136,8 @@ void i18n.use(initReactI18next).init({
   },
 });
 export default i18n;
+export function uiText<K extends keyof typeof glossary>(key: K) {
+  return i18n.t("glossary." + key, {
+    defaultValue: glossary[key],
+  }) as (typeof glossary)[K];
+}

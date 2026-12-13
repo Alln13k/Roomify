@@ -97,52 +97,52 @@ MIT License, Copyright (c) andrew-manzyk (Andrew Manzyk) */
     animation: rmx-AI-rotation var(--time-animation) linear infinite;
     animation-delay: calc(var(--time-animation) / -1.5);
   }
+}
 
-  @keyframes rmx-AI-rotation {
-    0% {
-      transform: rotate(0deg);
-    }
-    100% {
-      transform: rotate(360deg);
-    }
+@keyframes rmx-AI-rotation {
+  0% {
+    transform: rotate(0deg);
   }
-
-  @keyframes rmx-AI-roundness {
-    0% {
-      filter: contrast(15);
-    }
-    20% {
-      filter: contrast(3);
-    }
-    40% {
-      filter: contrast(3);
-    }
-    60% {
-      filter: contrast(15);
-    }
-    100% {
-      filter: contrast(15);
-    }
+  100% {
+    transform: rotate(360deg);
   }
+}
 
-  @keyframes rmx-AI-colorize {
-    0% {
-      filter: hue-rotate(0deg);
-    }
-    20% {
-      filter: hue-rotate(-30deg);
-    }
-    40% {
-      filter: hue-rotate(-60deg);
-    }
-    60% {
-      filter: hue-rotate(-90deg);
-    }
-    80% {
-      filter: hue-rotate(-45deg);
-    }
-    100% {
-      filter: hue-rotate(0deg);
-    }
+@keyframes rmx-AI-roundness {
+  0% {
+    filter: contrast(15);
+  }
+  20% {
+    filter: contrast(3);
+  }
+  40% {
+    filter: contrast(3);
+  }
+  60% {
+    filter: contrast(15);
+  }
+  100% {
+    filter: contrast(15);
+  }
+}
+
+@keyframes rmx-AI-colorize {
+  0% {
+    filter: hue-rotate(0deg);
+  }
+  20% {
+    filter: hue-rotate(-30deg);
+  }
+  40% {
+    filter: hue-rotate(-60deg);
+  }
+  60% {
+    filter: hue-rotate(-90deg);
+  }
+  80% {
+    filter: hue-rotate(-45deg);
+  }
+  100% {
+    filter: hue-rotate(0deg);
   }
 }

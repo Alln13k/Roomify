@@ -1,3 +1,4 @@
+import { uiText } from "./i18n";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { Tabs } from "./components/uiverse/Tabs";
@@ -5,15 +6,26 @@ import { Vertical } from "./components/uiverse/Vertical";
 import { Toggle } from "./components/uiverse/Toggle";
 import { useSyncExternalStore } from "react";
 export const appearance = create(
-  persist(() => ({ theme: "Windows", accent: "Glacier", compact: false }), {
-    name: "roomify.surface.1",
-    merge: (saved, initial) => {
-      const pref = { ...initial, ...(saved as typeof initial) };
-      if (pref.theme === "Givre") pref.theme = "Ciel";
-      if (["Graphite", "Minuit"].includes(pref.theme)) pref.theme = "Nuit";
-      return pref;
+  persist(
+    () => ({
+      theme: uiText("windows") as string,
+      accent: uiText("glacier") as string,
+      compact: false,
+    }),
+    {
+      name: "roomify.surface.1",
+      merge: (saved, initial) => {
+        const pref = { ...initial, ...(saved as typeof initial) };
+        if (pref.theme === uiText("givre")) pref.theme = uiText("ciel");
+        if (
+          pref.theme === uiText("graphite") ||
+          pref.theme === uiText("minuit")
+        )
+          pref.theme = uiText("nuit");
+        return pref;
+      },
     },
-  }),
+  ),
 );
 const tones: Record<string, string[]> = {
   Glacier: ["#1956a2", "#a4cdff"],
@@ -24,7 +36,7 @@ const tones: Record<string, string[]> = {
   Lagune: ["#006273", "#85e1ee"],
 };
 export function tone(accent: string, theme: string) {
-  return (tones[accent] ?? tones.Glacier)[Number(theme === "Nuit")];
+  return (tones[accent] ?? tones.Glacier)[Number(theme === uiText("nuit"))];
 }
 const windows =
   typeof matchMedia === "function"
@@ -37,7 +49,11 @@ function subscribe(fn: () => void) {
 export function useTheme() {
   const theme = appearance((s) => s.theme);
   const dark = useSyncExternalStore(subscribe, () => windows?.matches ?? false);
-  return theme === "Windows" ? (dark ? "Nuit" : "Ciel") : theme;
+  return theme === uiText("windows")
+    ? dark
+      ? uiText("nuit")
+      : uiText("ciel")
+    : theme;
 }
 export function Appearance() {
   const { theme, accent, compact } = appearance(),
@@ -45,34 +61,39 @@ export function Appearance() {
   return (
     <div className="themePick">
       <div className="stack">
-        <strong>Thème</strong>
+        <strong>{uiText("theme")}</strong>
         <Vertical
-          label="Thème"
-          options={["Windows", "Ciel", "Nuit"]}
+          label={uiText("theme")}
+          options={[uiText("windows"), uiText("ciel"), uiText("nuit")]}
           value={theme}
           choose={(theme) => appearance.setState({ theme })}
         />
         <Toggle
-          label="Thème Nuit"
-          value={active === "Nuit"}
-          change={(on) => appearance.setState({ theme: on ? "Nuit" : "Ciel" })}
+          label={uiText("theme_nuit")}
+          value={active === uiText("nuit")}
+          change={(on) =>
+            appearance.setState({ theme: on ? uiText("nuit") : uiText("ciel") })
+          }
         />
       </div>
       <div className="stack">
-        <strong>Accent</strong>
+        <strong>{uiText("accent")}</strong>
         <Vertical
           colors={(name) => tone(name, active)}
-          label="Accent"
+          label={uiText("accent")}
           options={Object.keys(tones)}
           value={accent}
           choose={(accent) => appearance.setState({ accent })}
         />
       </div>
       <div className="stack">
-        <strong>Densité</strong>
+        <strong>{uiText("densite")}</strong>
         <Tabs
-          label="Densité"
-          items={[{ name: "Confortable" }, { name: "Compacte" }]}
+          label={uiText("densite")}
+          items={[
+            { name: uiText("confortable") },
+            { name: uiText("compacte") },
+          ]}
           index={+compact}
           onChange={(i) => appearance.setState({ compact: !!i })}
         />

@@ -510,6 +510,15 @@ article:hover .messageActions,
 .meter[data-level="ok"] svg {
   color: var(--good);
 }
+@keyframes quota-value {
+  from {
+    opacity: 0.6;
+    transform: translateY(2px);
+  }
+}
+.meter:not([data-level="unknown"]) span {
+  animation: quota-value 180ms ease-out;
+}
 .meter circle {
   transition: stroke-dashoffset 220ms ease;
 }
@@ -961,6 +970,52 @@ footer .btn {
   grid-template-columns: 2fr 1fr 1fr;
   gap: 8px;
 }
+.accountHeading {
+  gap: 16px;
+}
+.accountHeading .avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--accent);
+}
+.binaryChoice {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.binaryChoice:has(:checked) {
+  background: var(--raised);
+  border-color: var(--accent);
+}
+.binaryChoice input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+.binaryChoice input:checked {
+  border-color: var(--accent);
+}
+.binaryChoice input:checked:after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
 .account {
   display: grid;
   grid-template-columns: 1.2fr 1fr 1fr auto;
@@ -1356,11 +1411,11 @@ dialog .rmx-menu {
   zoom: 0.32;
 }
 .rmx-AI .loader,
-.rmx-Peg .loader {
+.app .rmx-Peg .loader {
   width: 100px;
   height: 100px;
 }
-.rmx-AI .loader {
+.app .rmx-AI .loader {
   --color-one: var(--accent);
   --color-two: var(--warn);
   --color-three: color-mix(in srgb, var(--accent) 32%, transparent);
@@ -1370,27 +1425,27 @@ dialog .rmx-menu {
 .rmx-Peg {
   zoom: 0.32;
 }
-.rmx-Peg .loader {
+.app .rmx-Peg .loader {
   transform: scale(1);
 }
 .rmx-Pyramid {
   zoom: 0.36;
   display: block;
 }
-.rmx-Pyramid .pyramid-loader {
+.app .rmx-Pyramid .pyramid-loader {
   height: 100px;
   width: 100px;
 }
 .rmx-Cubes .boxes {
   --size: 20px;
 }
-.rmx-Generating .loader-wrapper {
+.app .rmx-Generating .loader-wrapper {
   height: auto;
   width: auto;
   font: 600 14px "Inter Variable";
   color: var(--fg);
 }
-.rmx-Liquid .loading-text {
+.app .rmx-Liquid .loading-text {
   color: var(--fg);
   font-size: 14px;
 }
@@ -1724,4 +1779,55 @@ main > .toastStack:empty {
 .toast .btn {
   min-height: 28px;
   margin-left: 12px;
+}
+.rmx-menu .grow > small {
+  font-size: 11px;
+  padding: 2px 0;
+}
+.rmx-menu .btn:has(.grow > small) {
+  padding-block: 6px;
+}
+.steps {
+  padding: 4px 8px;
+  gap: 4px;
+}
+.steps .btn {
+  font-size: 12px;
+  padding: 0 10px;
+  background: transparent;
+  box-shadow: none;
+}
+.steps .btn:hover {
+  background: var(--base);
+}
+.steps .btn[data-done="true"] {
+  color: var(--good);
+}
+.chatHeading .rmx-tabs {
+  align-self: center;
+}
+.code .row {
+  justify-content: space-between;
+}
+.code small.grow {
+  flex: 1;
+}
+.rmx-Generating .loader-letter {
+  opacity: 1;
+}
+[data-still="true"] .rmx-Generating .loader-letter {
+  opacity: 1;
+}
+@media (min-width: 1240px) and (max-width: 1440px) {
+  .title .rmx-tabs button {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+  .actionsTop .btn:first-child span {
+    display: inline;
+  }
+  .actionsTop .btn:first-child {
+    width: auto;
+    padding: 0 10px;
+  }
 }

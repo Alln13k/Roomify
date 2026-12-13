@@ -1,3 +1,9 @@
+## Phase 2 · vérifications de la rc.3
+
+CI [49159038647](https://github.com/Alln13k/Roomify/actions/runs/49159038647) verte pour 4511dcd. Depuis, contrôle supplémentaire des références vivantes et des confirmations avant envoi, limite du modèle signalée quand le serveur l’indique, détails des comptes, textes i18next et mesures des 17 composants. Localement, 62 tests Rust Linux, 57 frontend et première matrice Chromium simulée réussis. Une seconde passe tourne après les finitions sur les profils. Mesure du ciel animé à 54 i/s, p95 de 17 ms sur Chromium, sans mesure du GPU Windows.
+
+Finaliser la galerie et les guides, contrôler la CI de tête de feat/rc3 avant avance rapide, publier exclusivement la pré-release depuis main, contrôler la signature publique et le canal stable 0.3.0. Aucun essai Windows réel de la rc.3 par Allan. La branche de reprise du jalon 6 reste séparée.
+
 ## Phase 2 · branche feat/rc3 en chantier
 
 Brief rédigé, ciel SVG, navigation, thèmes, contrôles et crédits en place. La version d’application est 0.4.0-rc.3, aucun tag publié. La progression npm indique la proportion des deux paquets effectivement mis en cache avant installation hors ligne. Essai local npm 11.19.1 dans un préfixe temporaire Linux avec @openai/codex 0.177.4, sans exécuter de script d’installation. L’installation Windows reste à tester. Les 39 tests frontend passent localement. Premiers relevés Chromium simulés à 960 et 1 280 px, corrections du dimensionnement des boutons et des notifications.
