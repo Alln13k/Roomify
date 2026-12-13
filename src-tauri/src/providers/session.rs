@@ -117,6 +117,9 @@ fn verify_protections(result: &Value, req: &Request) -> Result<()> {
     } else {
         "readOnly"
     };
+    if req.write && result["sandbox"]["type"] == "readOnly" {
+        return Err("Codex a maintenu le bac à sable en lecture seule. Le mode Build est indisponible pour ce compte ou ce dossier. Essayez Plan et vérifiez la configuration du bac à sable Windows de Codex.");
+    }
     if result["sandbox"]["type"] != mode
         || result["sandbox"]["networkAccess"] != false
         || result["sandbox"]["writableRoots"]
@@ -417,6 +420,11 @@ mod tests {
         assert!(verify_protections(&bad, &req)
             .unwrap_err()
             .contains("bac à sable"));
+        let mut write_request = request();
+        write_request.write = true;
+        let error = verify_protections(&good, &write_request).unwrap_err();
+        assert!(error.contains("mode Build"));
+        assert!(error.contains("lecture seule"));
         let mut bad = good;
         bad["cwd"] = json!("private path");
         let error = verify_protections(&bad, &req).unwrap_err();

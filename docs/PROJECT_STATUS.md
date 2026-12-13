@@ -1,3 +1,7 @@
+## Blocage Build sur Codex Windows
+
+La sonde réelle sans compte [49163530688](https://github.com/Alln13k/Roomify/actions/runs/49163530688) compare Codex 0.177.4 avec deux profils vierges. Sans réglage, thread/start répond readOnly à workspace-write. Avec [windows] sandbox = "mxc", il répond workspaceWrite, réseau désactivé et racines supplémentaires vides. Le test ne prouve pas la cause sur le PC d’Allan et ne lance aucun tour authentifié. La [documentation officielle](https://developers.openai.com/codex/windows/) explique MXC et ses conditions. Le message préparé distingue ce cas. Une action sur son PC ou un essai d’une candidate est nécessaire pour connaître sa configuration réelle et valider Build. Ne pas forcer la politique ni toucher aux secrets.
+
 ## Résultat de la sonde Windows
 
 La sonde sans compte [49163440937](https://github.com/Alln13k/Roomify/actions/runs/49163440937) montre que Codex 0.177.4 renvoie readOnly en réponse à workspace-write avec un profil vierge sur le runner Windows. Roomify rejette cet écart. Cela reproduit une cause possible du message, sans établir la configuration du PC d’Allan. Une sonde du réglage officiel MXC suit. Ne pas modifier les protections pour forcer Build.
