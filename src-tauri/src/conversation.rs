@@ -74,7 +74,6 @@ pub(crate) fn contain(child: &tokio::process::Child) -> Result<OwnedHandle, Stri
 #[serde(deny_unknown_fields)]
 pub struct ResumeConfirmation {
     target: String,
-    changes: Vec<String>,
     digest: String,
 }
 #[derive(serde::Deserialize)]
@@ -145,7 +144,6 @@ pub async fn ask(
         let choice = crate::resume::Choice {
             target: owner.clone(),
             message: message.clone(),
-            changes: r.changes,
             write,
         };
         let db = state.db.lock().map_err(|_| DB)?;
@@ -212,6 +210,10 @@ pub async fn ask(
     let stdin = child.stdin.take().ok_or(CLI)?;
     let mut negotiated = None;
     let record = |event: Value| {
+        if let Some(diff) = event["diff"].as_str() {
+            crate::resume::remember(&*state.db.lock().map_err(|_| DB)?, &id, diff)
+                .map_err(|_| DB)?;
+        }
         if let Some(model) = event["model"].as_str() {
             if model.len() > 256 || !clean(model) {
                 return Err(DB);

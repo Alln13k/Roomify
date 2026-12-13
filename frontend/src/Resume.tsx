@@ -8,7 +8,6 @@ import { Button, Modal } from "./ui";
 
 export type Transfer = {
   target: string;
-  changes: string[];
   digest: string;
   attachments: string;
   message: string;
@@ -50,13 +49,11 @@ export function Resume({
   id,
   source,
   write,
-  diff,
   submit,
 }: {
   id: string;
   source: string;
   write: boolean;
-  diff?: string;
   submit: (v: Transfer) => void;
 }) {
   const { accounts, checking, statuses } = useAccounts();
@@ -79,14 +76,6 @@ export function Resume({
     [preview, display] = useState<Payload>(),
     [busy, wait] = useState(false);
   const dest = choices.find((a) => a.id === target);
-  const changes = Array.from(
-    new Set(
-      (diff ?? "")
-        .split("\n")
-        .filter((l) => l.startsWith("diff --git ") && l.includes(" b/"))
-        .map((l) => l.split(" b/").at(-1)!),
-    ),
-  );
   function close() {
     show(false);
     display(undefined);
@@ -103,7 +92,7 @@ export function Resume({
           action: {
             kind: "resume",
             id,
-            choice: { target, changes, message, write },
+            choice: { target, message, write },
           },
         }),
       );
@@ -192,7 +181,6 @@ export function Resume({
                   if (!dest) return;
                   submit({
                     target,
-                    changes,
                     message,
                     digest: preview.digest,
                     attachments: preview.attachments,

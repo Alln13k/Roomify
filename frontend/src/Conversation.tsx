@@ -447,7 +447,6 @@ export function Conversation({
                 resume: {
                   target: transfer.target,
                   digest: transfer.digest,
-                  changes: transfer.changes,
                 },
               }
             : {}),
@@ -462,13 +461,18 @@ export function Conversation({
       else update({});
       reload((v) => v + 1);
       const reason = typeof e === "string" ? e : t("conversation.offline");
+      const detail =
+        reason ===
+        "Codex indique une limite d’utilisation. Réessayez plus tard."
+          ? (transfer?.name || account || "Codex") + " · " + reason
+          : reason;
       fail(
         transfer
           ? "Reprise interrompue avec " +
               transfer.name +
               ". Vérifiez l’historique avant une nouvelle demande. " +
-              reason
-          : reason,
+              detail
+          : detail,
       );
     } finally {
       setRecipient("");
@@ -514,7 +518,6 @@ export function Conversation({
               id={id}
               source={accountId}
               write={write}
-              diff={frame.diff}
               submit={(v) => void send(v)}
             />
           )}

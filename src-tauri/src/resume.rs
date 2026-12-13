@@ -13,7 +13,6 @@ use uuid::Uuid;
 pub struct Choice {
     pub target: String,
     pub message: String,
-    pub changes: Vec<String>,
     pub write: bool,
 }
 #[derive(Serialize)]
@@ -32,6 +31,63 @@ impl Preview {
         Ok(())
     }
 }
+fn safe_name(n: &str) -> bool {
+    !n.is_empty()
+        && n.len() <= 512
+        && clean(n)
+        && !n.chars().any(char::is_control)
+        && !n.contains([':', '\\', '"'])
+        && n.split('/').all(|part| {
+            let part = part.to_lowercase();
+            !part.is_empty()
+                && !part.starts_with('.')
+                && !part.contains("credentials")
+                && !part.contains("secret")
+                && !part.ends_with(".pem")
+                && !part.ends_with(".key")
+                && part != "id_rsa"
+        })
+}
+fn names(raw: &str) -> Result<Vec<String>> {
+    ensure!(raw.len() <= 524288, Kind::Size);
+    let list: Vec<String> = serde_json::from_str(raw)?;
+    ensure!(
+        list.len() <= 512 && list.iter().all(|n| safe_name(n)),
+        Kind::Sensitive
+    );
+    Ok(list)
+}
+/// Seuls les noms relatifs sont conservés. Ne jamais ouvrir un chemin tiré du diff.
+pub fn remember(db: &Connection, id: &str, diff: &str) -> Result<()> {
+    ensure!(diff.len() <= 262144, Kind::Size);
+    let raw: String = db.query_row(
+        "SELECT changed_names FROM conversations WHERE id=?",
+        [id],
+        |r| r.get(0),
+    )?;
+    let mut list = names(&raw)?;
+    for n in diff
+        .lines()
+        .filter_map(|line| {
+            line.strip_prefix("diff --git a/")?
+                .split_once(" b/")
+                .map(|(_, n)| n)
+        })
+        .filter(|n| safe_name(n))
+    {
+        if !list.iter().any(|old| old == n) {
+            list.push(n.to_owned());
+        }
+    }
+    let encoded = serde_json::to_string(&list[list.len().saturating_sub(512)..])?;
+    if raw != encoded {
+        db.execute(
+            "UPDATE conversations SET changed_names=? WHERE id=?",
+            params![encoded, id],
+        )?;
+    }
+    Ok(())
+}
 pub fn prepare(db: &Connection, app: &Path, id: &str, choice: &Choice) -> Result<Preview> {
     ensure!(
         Uuid::parse_str(id).is_ok() && Uuid::parse_str(&choice.target).is_ok(),
@@ -43,16 +99,12 @@ pub fn prepare(db: &Connection, app: &Path, id: &str, choice: &Choice) -> Result
             && clean(&choice.message),
         Kind::Sensitive
     );
-    ensure!(
-        choice.changes.len() <= 512
-            && choice.changes.iter().all(|n| !n.is_empty()
-                && n.len() <= 512
-                && !n.contains(['\n', '\r', '\0', ':', '\\'])
-                && !n.starts_with('/')
-                && !n.split('/').any(|p| p == "..")
-                && clean(n)),
-        Kind::Sensitive
-    );
+    let raw: String = db.query_row(
+        "SELECT changed_names FROM conversations WHERE id=?",
+        [id],
+        |r| r.get(0),
+    )?;
+    let changes = names(&raw)?;
     let (folder,instructions,owner,refs,thread):(String,String,String,String,String)=db.query_row("SELECT folder,instructions,owner,context,thread FROM conversations c JOIN projects p ON c.project=p.id WHERE c.id=? AND c.thread IS NOT NULL AND c.owner IS NOT NULL",[id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?;
     ensure!(owner!=choice.target&&db.query_row("SELECT EXISTS(SELECT 1 FROM accounts WHERE id=? AND enabled=1 AND lifecycle='active' AND auth_method='account' AND provider_id='openai.codex')",[&choice.target],|r|r.get::<_,bool>(0))?,Kind::Account);
     let root = checked(Path::new(&folder), app)?;
@@ -90,11 +142,11 @@ pub fn prepare(db: &Connection, app: &Path, id: &str, choice: &Choice) -> Result
         }
         input.push('\n');
     }
-    input.push_str("\nFichiers signalés dans le dernier diff visible\n");
-    if choice.changes.is_empty() {
+    input.push_str("\nFichiers signalés dans les diffs disponibles (512 noms au plus)\n");
+    if changes.is_empty() {
         input.push_str("Aucune information disponible")
     } else {
-        input.push_str(&choice.changes.join("\n"))
+        input.push_str(&changes.join("\n"))
     }
     for (name, body) in files {
         input.push_str(&format!("\n\nPièce jointe · {name}\n{body}"))
@@ -151,10 +203,17 @@ mod tests {
             "INSERT INTO messages(conversation,role,body) VALUES(?,'user','bonjour')",
             [&id],
         )?;
+        remember(&db,&id,"diff --git a/src/test.rs b/src/test.rs\n+ne pas conserver\ndiff --git a/x b/.env\ndiff --git a/x b/../autre")?;
+        crate::database::migrate(&mut db)?;
+        assert_eq!(
+            db.query_row("SELECT changed_names FROM conversations", [], |r| r
+                .get::<_, String>(0))?,
+            r#"["src/test.rs"]"#
+        );
         let mut c = Choice {
             target,
             message: "Suite".into(),
-            changes: vec!["src/test.rs".into()],
+
             write: false,
         };
         let snapshot = prepare(&db, &app, &id, &c)?;

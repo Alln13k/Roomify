@@ -40,22 +40,22 @@ async fn packet(r: &mut BufReader<impl AsyncRead + Unpin>) -> Result<Value> {
     serde_json::from_slice(&bytes).map_err(|_| INVALID)
 }
 fn failure(value: &Value) -> &'static str {
-    let s = value.to_string().to_ascii_lowercase();
-    if [
-        "ratelimit",
-        "usage_limit",
-        "usagelimit",
-        "usage limit",
-        "quota",
-        "429",
+    let info = [
+        &value["error"],
+        &value["turn"]["error"],
+        &value["data"],
+        value,
     ]
-    .iter()
-    .any(|k| s.contains(k))
-    {
+    .into_iter()
+    .find_map(|e| e["codexErrorInfo"].as_str());
+    if matches!(info, Some("usageLimitExceeded" | "rateLimitExceeded")) {
         "Codex indique une limite d’utilisation. Réessayez plus tard."
-    } else if ["unauthorized", "401", "login", "authentication"]
-        .iter()
-        .any(|k| s.contains(k))
+    } else if info == Some("unauthorized")
+        || value["code"] == 401
+        || value["message"]
+            .as_str()
+            .and_then(|v| v.split_whitespace().next())
+            == Some("401")
     {
         "Compte déconnecté. Reconnectez-le puis réessayez."
     } else {
@@ -472,5 +472,22 @@ mod tests {
         assert!(!path.try_exists()?);
         assert_eq!(res, Err("verified"));
         Ok(())
+    }
+}
+
+#[test]
+fn structured_limit_ignores_free_text_and_server_errors() {
+    let limit = failure(&json!({"error":{"codexErrorInfo":"usageLimitExceeded"}}));
+    assert!(limit.contains("limite d’utilisation"));
+    assert_eq!(
+        limit,
+        failure(&json!({"turn":{"error":{"codexErrorInfo":"rateLimitExceeded"}}}))
+    );
+    for v in [
+        json!({"message":"quota 429"}),
+        json!({"error":{"codexErrorInfo":"serverOverloaded"}}),
+        json!({"error":{"codexErrorInfo":"contextWindowExceeded"}}),
+    ] {
+        assert_ne!(failure(&v), limit);
     }
 }

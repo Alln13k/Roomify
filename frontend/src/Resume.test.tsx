@@ -94,7 +94,7 @@ it("lie le consentement au destinataire et invalide l’aperçu à chaque modifi
         options: {
           model: null,
           consent: "pièces",
-          resume: { target: "cible", changes: [], digest: "accord" },
+          resume: { target: "cible", digest: "accord" },
         },
       }),
     ),

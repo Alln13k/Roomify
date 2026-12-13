@@ -7,6 +7,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/003_account_lifecycle.sql"),
     include_str!("../migrations/004_workspace.sql"),
     include_str!("../migrations/005_model.sql"),
+    include_str!("../migrations/006_changed_names.sql"),
 ];
 
 pub fn migrate(db: &mut Connection) -> Result<()> {
