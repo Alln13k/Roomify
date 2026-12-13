@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 0.4.0-rc.4 — pré-release en préparation
+
+- Sélecteurs élargis et recherche réservée aux longues listes, interrupteurs centrés.
+- Thème Black monochrome, animations et effets 3D harmonisés, palette personnalisée locale.
+- Indicateur de réflexion sans R central, messages de diagnostic Codex plus précis. La cause exacte observée sous Windows reste à confirmer et Build peut rester indisponible.
+
 ## 0.4.0-rc.3 — pré-release publiée le 13 décembre 2026
 
 - Vérification initiale des comptes actifs puis cache horodaté, action explicite ou erreur de connexion ciblée. Quota officiel par fenêtre et actualisation de fin de tour.

@@ -1,3 +1,7 @@
+## 0.4.0-rc.4 en préparation
+
+Candidate Windows à publier après CI verte. Sélecteurs, interrupteurs, thème Black monochrome, palette personnalisée et messages de diagnostic Codex. L’erreur Build réelle reste à confirmer sur le PC d’Allan. Les protections restent actives. Stable 0.3.0 inchangée. Aucun test utilisateur de cette candidate.
+
 ## Thème Black monochrome en préparation
 
 La branche feat/themes-selecteurs harmonise les accents, états, blocs et indicateurs du thème Black en niveaux de gris. Les animations et composants 3D conservent leurs mouvements et deviennent monochromes, y compris en mouvement réduit. Les images des conversations restent inchangées. Les 59 tests frontend passent localement. Les 102 captures Chromium des 17 composants en Ciel, Nuit et Black passent en mouvement normal et réduit. Neuf contrôles Black ont été examinés pixel par pixel, sans couleur détectée. Rendu natif Windows non validé. Aucune nouvelle publication. Le diagnostic Build avec Codex Windows reste ouvert.
