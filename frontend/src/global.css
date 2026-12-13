@@ -1342,3 +1342,30 @@ article h3.row small {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+.meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.meter span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meter svg {
+  flex-shrink: 0;
+}
+.meter[data-level="critical"] svg {
+  color: var(--danger);
+}
+.meter[data-level="low"] svg {
+  color: #e4912e;
+}
+.meter[data-level="ok"] svg {
+  color: var(--accent);
+}
+.app[data-still="false"] .meter circle {
+  transition: stroke-dashoffset 220ms ease;
+}

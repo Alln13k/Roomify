@@ -43,6 +43,7 @@ it("isole le modèle par fil et utilise le catalogue du compte", async () => {
       "ask",
       expect.objectContaining({
         options: {
+          automatic: false,
           model: "m2",
           account: "alpha",
           effort: null,
@@ -55,7 +56,7 @@ it("isole le modèle par fil et utilise le catalogue du compte", async () => {
   render(chat("second"));
   expect(
     screen.getByLabelText("Modèle de cette conversation").textContent,
-  ).toBe("Automatique (choix de Codex)");
+  ).toBe("Automatique");
   cleanup();
   render(chat("first"));
   expect(
@@ -93,7 +94,7 @@ it("limite l’effort au modèle et le mémorise pour ce fil", async () => {
   render(ui);
   fireEvent.click(screen.getByLabelText("Modèle de cette conversation"));
   fireEvent.click(screen.getByRole("option", { name: "demo" }));
-  fireEvent.click(screen.getByLabelText("Effort"));
+  fireEvent.click(screen.getByLabelText("Réflexion"));
   expect(screen.getAllByRole("option").map((el) => el.textContent)).toEqual([
     "Par défaut du modèle",
     "high",
@@ -102,7 +103,7 @@ it("limite l’effort au modèle et le mémorise pour ce fil", async () => {
   fireEvent.click(screen.getByRole("option", { name: "high" }));
   cleanup();
   render(ui);
-  expect(screen.getByLabelText("Effort").textContent).toBe("high");
+  expect(screen.getByLabelText("Réflexion").textContent).toBe("high");
   await screen.findByText(/estimation approximative/);
 });
 it("matérialise puis retire le ticket d’image déposé", async () => {
@@ -150,3 +151,60 @@ it("matérialise puis retire le ticket d’image déposé", async () => {
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async () => () => {}),
 }));
+it("jauge aux fenêtres officielles, seuil critique et état neutre", async () => {
+  const { Quota } = await import("./Quota");
+  useMetadata.setState({
+    q: {
+      models: [],
+      windows: [
+        { primary: true, remaining: 50, minutes: 300, reset: null },
+        { primary: false, remaining: 7, minutes: 10080, reset: 123 },
+      ],
+      updated: 456,
+    },
+  });
+  const view = render(<Quota id="q" />);
+  const ring = screen.getByTitle(/50 %.*7 %.*Actualisé/);
+  expect(ring.dataset.level).toBe("critical");
+  expect(
+    ring.querySelector("circle:last-child")?.getAttribute("stroke-dashoffset"),
+  ).toBe("93");
+  view.rerender(<Quota />);
+  expect(screen.getByTitle("Quota non disponible").dataset.level).toBe(
+    "unknown",
+  );
+});
+it("Plan par défaut puis exécution du plan complet après confirmation Build", async () => {
+  let num = 0;
+  HTMLDialogElement.prototype.showModal = vi.fn();
+  HTMLDialogElement.prototype.close = vi.fn();
+  invoke.mockClear().mockImplementation((cmd, arg) => {
+    if (cmd === "ask") {
+      num++;
+      if (num === 1)
+        arg.events.onmessage({ plan: "Étape unique", delta: "Étape unique" });
+    }
+    return Promise.resolve(
+      arg.action?.kind === "history" ? [] : { files: 0, bytes: 0, tokens: 0 },
+    );
+  });
+  render(<Conversation id="plan" ready refresh={() => {}} />);
+  await screen.findByText(/estimation approximative/);
+  fireEvent.change(screen.getByLabelText("Message"), {
+    target: { value: "bonjour" },
+  });
+  fireEvent.click(screen.getByText("Envoyer"));
+  fireEvent.click(await screen.findByText("Exécuter ce plan"));
+  expect(num).toBe(1);
+  expect(invoke.mock.calls.find((c) => c[0] === "ask")![1].write).toBe(false);
+  fireEvent.click(screen.getByText("Confirmer Build"));
+  await vi.waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith(
+      "ask",
+      expect.objectContaining({
+        write: true,
+        message: "Exécute ce plan :\nÉtape unique",
+      }),
+    ),
+  );
+});

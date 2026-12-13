@@ -87,3 +87,36 @@ it("choisit automatiquement le compte disponible, puis respecte le projet", asyn
   expect(await screen.findByText("Beta")).toBeTruthy();
   cleanup();
 });
+it("ouvre le sélecteur, lit le cache et change de compte sans vérifier", async () => {
+  const { useAccounts } = await import("./features/accounts/store");
+  const a = {
+    enabled: true,
+    lifecycle: "active",
+    id: "a",
+    displayName: "Alpha",
+    lastCheckedAt: "2026-01-03 15:30:00",
+  } as import("./features/accounts/service").Account;
+  useAccounts.setState({
+    accounts: [a, { ...a, id: "b", displayName: "Beta" }],
+    statuses: { a: "connected", b: "connected" },
+  });
+  call.mockClear().mockImplementation((_cmd, { action }) =>
+    Promise.resolve(
+      action.kind === "history"
+        ? []
+        : {
+            selected: "p",
+            projects: [{ id: "p", name: "Dossier", account: "a" }],
+            chats: [{ project: "p", id: "t", title: "Premier", context: [] }],
+          },
+    ),
+  );
+  render(<View />);
+  fireEvent.click(await screen.findByText("Dossier"));
+  fireEvent.click(await screen.findByText("Premier"));
+  fireEvent.click(await screen.findByLabelText("Compte"));
+  fireEvent.click(screen.getByRole("option", { name: /Beta.*2026/ }));
+  expect(screen.getByLabelText("Compte").textContent).toContain("Beta");
+  expect(call.mock.calls.every((c) => c[0] === "workspace")).toBe(true);
+  cleanup();
+});

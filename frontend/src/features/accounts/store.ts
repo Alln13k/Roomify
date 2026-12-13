@@ -19,8 +19,8 @@ interface AccountsState {
   refresh: () => Promise<void>;
 }
 let request = 0;
-const started = new Set<string>();
-export const useAccounts = create<AccountsState>((set) => ({
+
+export const useAccounts = create<AccountsState>((set, get) => ({
   accounts: [],
   checking: {},
   statuses: {},
@@ -51,11 +51,11 @@ export const useAccounts = create<AccountsState>((set) => ({
         accountService.listProviders(),
       ]);
       if (current === request) {
+        const startup = !get().loaded;
         set({ accounts, providers, loading: false, loaded: true });
         for (const a of accounts.filter(
-          (a) => a.enabled && a.lifecycle === "active" && !started.has(a.id),
+          (a) => a.enabled && a.lifecycle === "active" && startup,
         )) {
-          started.add(a.id);
           set((s) => ({ checking: { ...s.checking, [a.id]: true } }));
           void Promise.resolve()
             .then(() => accountService.check(a.id))
@@ -97,5 +97,10 @@ export async function recheck(id: string) {
   useAccounts.setState((s) => ({
     checking: { ...s.checking, [id]: false },
     statuses: { ...s.statuses, [id]: status },
+    accounts: s.accounts.map((a) =>
+      a.id === id && status !== "unknown"
+        ? { ...a, lastCheckedAt: new Date().toISOString() }
+        : a,
+    ),
   }));
 }

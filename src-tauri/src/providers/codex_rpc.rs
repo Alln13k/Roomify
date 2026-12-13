@@ -64,7 +64,7 @@ fn online_verified(value: &Value) -> bool {
             .pointer("/result/rateLimits")
             .is_some_and(Value::is_object)
 }
-fn windows(snapshot: &Value) -> Vec<QuotaWindow> {
+pub fn windows(snapshot: &Value) -> Vec<QuotaWindow> {
     ["primary", "secondary"]
         .into_iter()
         .filter_map(|key| {
@@ -151,6 +151,19 @@ fn official_capabilities_only() {
     assert_eq!(f.efforts["a"], ["high"]);
     assert_eq!(f.defaults["a"], "high");
     assert!(!f.efforts.contains_key("b"));
+}
+#[cfg(windows)]
+pub async fn models_only(
+    child: &mut tokio::process::Child,
+) -> Result<(Vec<String>, super::Features), ProviderError> {
+    let mut w = child.stdin.take().ok_or(ProviderError::OperationFailed)?;
+    let mut r = BufReader::new(child.stdout.take().ok_or(ProviderError::OperationFailed)?);
+    send(&mut w,&json!({"method":"initialize","id":1,"params":{"clientInfo":{"name":"roomify","version":env!("CARGO_PKG_VERSION")}}})).await?;
+    if response(&mut r, 1).await?.get("result").is_none() {
+        return Err(ProviderError::OperationFailed);
+    }
+    send(&mut w, &json!({"method":"initialized","params":{}})).await?;
+    catalog(&mut w, &mut r).await
 }
 async fn catalog(
     stdin: &mut tokio::process::ChildStdin,

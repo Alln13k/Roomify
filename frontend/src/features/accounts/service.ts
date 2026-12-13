@@ -48,7 +48,13 @@ export const accountService = {
   create: (providerId: string, displayName: string, method: string) =>
     invoke<Account>("create_account", { providerId, displayName, method }),
   authenticate: (accountId: string, apiKey: string | null) =>
-    invoke<AccountStatus>("authenticate_account", { accountId, apiKey }),
+    invoke<AccountStatus>("authenticate_account", { accountId, apiKey }).then(
+      async (state) => {
+        useMetadata.setState({ [accountId]: { models: [], windows: [] } });
+        if (state === "connected") await refreshCatalog(accountId);
+        return state;
+      },
+    ),
   cancel: (accountId: string) =>
     invoke<void>("cancel_authentication", { accountId }),
   check: async (accountId: string) => {
@@ -56,7 +62,7 @@ export const accountService = {
     const { state, ...metadata } = await invoke<
       Metadata & { state: AccountStatus }
     >("check_account_status", { accountId });
-    useMetadata.setState({ [accountId]: metadata });
+    useMetadata.setState({ [accountId]: { ...metadata, updated: Date.now() } });
     return state;
   },
   remove: (accountId: string, eraseHome: boolean) =>
@@ -80,3 +86,25 @@ export const accountService = {
       candidateId,
     }),
 };
+
+export async function refreshCatalog(accountId: string) {
+  try {
+    const { models, efforts, images, automatic } = await invoke<Metadata>(
+      "refresh_catalog",
+      { accountId },
+    );
+    useMetadata.setState((s) => ({
+      [accountId]: {
+        ...(s[accountId] ?? { windows: [] }),
+        models,
+        efforts,
+        images,
+        automatic,
+      },
+    }));
+  } catch {
+    useMetadata.setState((s) => ({
+      [accountId]: { windows: s[accountId]?.windows ?? [], models: [] },
+    }));
+  }
+}

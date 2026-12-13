@@ -1,3 +1,7 @@
+# Jalon 5 · préparation rc.3 sur feat/rc3
+
+Phase 1 en cours. Cache de connexion, catalogue séparé, Plan et Build natifs, questions de Codex, approbations et jauge de quota en développement. Dernière publication rc.2, stable 0.3.0. Pas de validation réelle de la rc.3 ni de fusion autorisée avant CI Windows verte. Continuer avec les pièces jointes par référence en flux, puis le brief et la phase 2. Ne pas intégrer feat/jalon-6-reprise. Les essais du protocole par trames simulées ne démontrent ni les permissions natives ni le comportement avec de vrais comptes.
+
 # Jalon 5 · pré-release 0.4.0-rc.2 publiée le 13 décembre 2026
 
 [Release](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-rc.2) · [tag et code 1f357e6](https://github.com/Alln13k/Roomify/tree/v0.4.0-rc.2) · [CI de branche](https://github.com/Alln13k/Roomify/actions/runs/49149955787) · [CI main](https://github.com/Alln13k/Roomify/actions/runs/49150606697) · [publication Windows](https://github.com/Alln13k/Roomify/actions/runs/49150605614). Avance rapide, sans intégration du jalon 6.

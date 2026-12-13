@@ -35,6 +35,7 @@ pub fn control(
     id: String,
     ticket: Option<String>,
     accept: bool,
+    answers: Option<Vec<String>>,
 ) -> Result<(), String> {
     let tx = sessions
         .0
@@ -43,8 +44,14 @@ pub fn control(
         .get(&id)
         .cloned()
         .ok_or(DB)?;
-    tx.try_send(ticket.map_or(Control::Stop, |v| Control::Reply(v, accept)))
-        .map_err(|_| DB.into())
+    tx.try_send(ticket.map_or(Control::Stop, |v| {
+        if let Some(a) = answers {
+            Control::Answers(v, a)
+        } else {
+            Control::Reply(v, accept)
+        }
+    }))
+    .map_err(|_| DB.into())
 }
 pub(crate) fn contain(child: &tokio::process::Child) -> Result<OwnedHandle, String> {
     use windows_sys::Win32::System::JobObjects::*;
@@ -73,6 +80,8 @@ pub(crate) fn contain(child: &tokio::process::Child) -> Result<OwnedHandle, Stri
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Options {
+    #[serde(default)]
+    automatic: bool,
     model: Option<String>,
     account: Option<String>,
     effort: Option<String>,
@@ -117,7 +126,13 @@ pub async fn ask(
     if !account.enabled || account.lifecycle != "active" {
         return Err("Connexion non vérifiée. Vérifiez le compte et le réseau.".into());
     }
-    let report = provider.verify(&owner).await.map_err(|_| DB)?;
+    let report = state
+        .reports
+        .lock()
+        .map_err(|_| DB)?
+        .get(&owner)
+        .cloned()
+        .ok_or("Vérifiez le compte avant l’envoi.")?;
     if report.state != ConnectionState::Connected {
         return Err("Connexion non vérifiée. Vérifiez le compte et le réseau.".into());
     }
@@ -172,6 +187,7 @@ pub async fn ask(
         ))
     }
     let req = Request {
+        automatic: options.automatic,
         effort,
         images,
         cwd: cwd.to_str().ok_or(DB)?.into(),

@@ -157,3 +157,19 @@ fn reopen_031_profiles_projects_history() -> Result<()> {
     assert_eq!(db.query_row("SELECT display_name||name||title||model||context||body FROM messages m JOIN conversations c ON m.conversation=c.id JOIN projects p ON c.project=p.id JOIN accounts a ON c.owner=a.id AND p.account=a.id WHERE m.created IS NOT NULL",[],|r|r.get::<_,String>(0))?,"AProjetCtest[\"doc.txt\"]témoin");
     Ok(())
 }
+#[test]
+fn rc2_reopen_preserves_profiles_models_and_pins() -> Result<()> {
+    let path = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+    let db = Connection::open(&path)?;
+    for sql in &MIGRATIONS[..5] {
+        db.execute_batch(sql)?
+    }
+    db.execute_batch("PRAGMA user_version=5; INSERT INTO accounts(id,provider_id,display_name,auth_method,position) VALUES('a','openai.codex','A','account',0); INSERT INTO projects(id,name,folder,account) VALUES('p','Projet','x','a'); INSERT INTO conversations(id,project,title,owner,model,context,pinned) VALUES('c','p','C','a','test','[\"doc.txt\"]',1); INSERT INTO messages(conversation,role,body) VALUES('c','user','témoin');")?;
+    drop(db);
+    let mut db = Connection::open(&path)?;
+    migrate(&mut db)?;
+    assert_eq!(db.query_row("SELECT display_name||name||title||model||context||body||pinned FROM messages m JOIN conversations c ON m.conversation=c.id JOIN projects p ON c.project=p.id JOIN accounts a ON c.owner=a.id AND p.account=a.id",[],|r|r.get::<_,String>(0))?,"AProjetCtest[\"doc.txt\"]témoin1");
+    drop(db);
+    std::fs::remove_file(path)?;
+    Ok(())
+}

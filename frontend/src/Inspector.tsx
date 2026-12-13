@@ -22,7 +22,7 @@ export function Diff({ text }: { text: string }) {
       />
       <small>
         +{changes.filter((x) => x === "add").length} / −
-        {changes.filter((x) => x === "del").length} · lecture seule
+        {changes.filter((x) => x === "del").length} · aperçu
       </small>
       <pre>
         {lines.map((l, i) => (

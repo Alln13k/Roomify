@@ -19,6 +19,7 @@ pub struct AppState {
     pub db: Mutex<Connection>,
     pub providers: RwLock<Registry>,
     pub root: PathBuf,
+    pub reports: Mutex<HashMap<String, providers::Verification>>,
     candidates: Mutex<HashMap<String, (String, PathBuf)>>,
     authenticating: Mutex<HashSet<String>>,
     restore_errors: Mutex<HashMap<String, String>>,
@@ -30,6 +31,7 @@ impl AppState {
             db: Mutex::new(db),
             providers: RwLock::new(providers::builtins()?),
             root,
+            reports: Mutex::default(),
             candidates: Mutex::new(HashMap::new()),
             authenticating: Mutex::new(HashSet::new()),
             restore_errors: Mutex::default(),
@@ -434,6 +436,19 @@ pub async fn authenticate_account(
             "Connexion effectuée, mais mise à jour impossible.",
         )
     })?;
+    state
+        .reports
+        .lock()
+        .map_err(|_| error("busy", "Cache indisponible."))?
+        .insert(
+            account.id,
+            providers::Verification {
+                state: result.clone(),
+                models: vec![],
+                features: Default::default(),
+                windows: vec![],
+            },
+        );
     Ok(result)
 }
 #[tauri::command]
@@ -456,6 +471,11 @@ pub async fn check_account_status(
     if !account.enabled || account.lifecycle == "cleanup_required" {
         return Err(error("disabled", "Vérification indisponible."));
     }
+    state
+        .reports
+        .lock()
+        .map_err(|_| error("busy", "Cache indisponible."))?
+        .remove(&account.id);
     let status = provider.verify(&account.id).await.map_err(provider_error)?;
     let db = state
         .db
@@ -463,7 +483,53 @@ pub async fn check_account_status(
         .map_err(|_| error("storage", "Stockage indisponible."))?;
     accounts::mark_checked(&db, &account.id)
         .map_err(|_| error("storage", "Impossible d’enregistrer la vérification."))?;
+    state
+        .reports
+        .lock()
+        .map_err(|_| error("busy", "Cache indisponible."))?
+        .insert(account.id, status.clone());
     Ok(status)
+}
+
+#[tauri::command]
+pub async fn refresh_catalog(
+    account_id: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<providers::Verification, CommandError> {
+    use std::process::Stdio;
+    let _guard = begin_authentication(&state, &account_id)?;
+    let (account, provider) = provider_for_account(&state, &account_id)?;
+    let unavailable = || error("models", "Catalogue indisponible.");
+    if !account.enabled || account.lifecycle != "active" {
+        return Err(unavailable());
+    }
+    let (mut cmd, _file) = provider
+        .session_command(&account.id)
+        .await
+        .map_err(provider_error)?;
+    let mut child = cmd
+        .creation_flags(0x08000000)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(|_| unavailable())?;
+    let _job = crate::conversation::contain(&child).map_err(|_| unavailable())?;
+    let _registration = crate::process::owned::track(&child).ok_or_else(unavailable)?;
+    let result = tokio::time::timeout(
+        std::time::Duration::from_secs(10),
+        providers::codex_rpc::models_only(&mut child),
+    )
+    .await;
+    let _ = child.kill().await;
+    let _ = child.wait().await;
+    let (models, features) = result.map_err(|_| unavailable())?.map_err(provider_error)?;
+    let mut cache = state.reports.lock().map_err(|_| unavailable())?;
+    let report = cache.get_mut(&account_id).ok_or_else(unavailable)?;
+    report.models = models;
+    report.features = features;
+    Ok(report.clone())
 }
 #[tauri::command]
 pub async fn disconnect_account(
@@ -474,6 +540,11 @@ pub async fn disconnect_account(
     state.restore_tools().await;
     let (account, provider) = provider_for_account(&state, &account_id)?;
 
+    state
+        .reports
+        .lock()
+        .map_err(|_| error("busy", "Cache indisponible."))?
+        .remove(&account.id);
     provider.logout(&account.id).await.map_err(provider_error)?;
     let db = state
         .db

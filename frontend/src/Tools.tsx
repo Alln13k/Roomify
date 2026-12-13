@@ -4,7 +4,8 @@ import { useMetadata } from "./features/accounts/metadata";
 import { create } from "zustand";
 import { Choice } from "./Choice";
 import { Button, Modal, Toast } from "./ui";
-import { useAccounts, recheck } from "./features/accounts/store";
+import { refreshCatalog } from "./features/accounts/service";
+import { useAccounts } from "./features/accounts/store";
 type Status = {
   policy: string;
   method: string;
@@ -43,7 +44,15 @@ async function run(action: Action) {
     if (s.updated) {
       await useAccounts.getState().refresh();
       await Promise.all(
-        useAccounts.getState().accounts.map((a) => recheck(a.id)),
+        useAccounts
+          .getState()
+          .accounts.filter(
+            (a) =>
+              a.enabled &&
+              a.lifecycle === "active" &&
+              a.providerId === "openai.codex",
+          )
+          .map((a) => refreshCatalog(a.id)),
       );
     }
     if (s.updated || (s.newer && s.policy !== "never" && action !== "read"))
@@ -71,7 +80,7 @@ export async function toolApproved(providerId: string) {
   const snapshot = () =>
     new Map(ids.map((id) => [id, useMetadata.getState()[id]?.models ?? []]));
   const before = snapshot();
-  await Promise.all(ids.map(recheck));
+  await Promise.all(ids.map(refreshCatalog));
   const after = snapshot();
   const count = ids.reduce(
     (sum, id) =>

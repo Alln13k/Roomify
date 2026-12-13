@@ -3,7 +3,7 @@ import { useInspection } from "./features/accounts/store";
 import { Crystal } from "./Art";
 import { Clip } from "./ui";
 import { Choice } from "./Choice";
-import { recheck } from "./features/accounts/store";
+
 import { useMetadata } from "./features/accounts/metadata";
 import { useMode } from "./Conversation";
 import {
@@ -662,6 +662,7 @@ export function useProjects(
         </div>
       ) : (
         <Conversation
+          projectId={pid}
           key={cid}
           accountPicker={(locked: boolean) => (
             <Choice
@@ -669,12 +670,16 @@ export function useProjects(
               icon={<UserPlus />}
               disabled={locked}
               value={owner?.id ?? ""}
-              onOpen={() => accounts.forEach((a) => void recheck(a.id))}
+
               items={accounts.map((a) => ({
                 value: a.id,
                 group: a.providerId,
                 label:
                   a.displayName +
+                  " · " +
+                  (a.lastCheckedAt
+                    ? localDate(a.lastCheckedAt)
+                    : "Jamais vérifié") +
                   " · " +
                   (checking[a.id]
                     ? "Vérification…"

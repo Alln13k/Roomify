@@ -53,7 +53,7 @@ it("après approbation manuelle relit modèles et efforts des seuls comptes acti
   });
   invoke.mockClear().mockImplementation((cmd) =>
     Promise.resolve(
-      cmd === "check_account_status"
+      cmd === "refresh_catalog"
         ? {
             state: "connected",
             models: ["disponible"],
@@ -64,9 +64,12 @@ it("après approbation manuelle relit modèles et efforts des seuls comptes acti
     ),
   );
   await toolApproved("openai.codex");
-  expect(
-    invoke.mock.calls.filter((c) => c[0] === "check_account_status"),
-  ).toEqual([["check_account_status", { accountId: "a" }]]);
+  expect(invoke.mock.calls.filter((c) => c[0] === "refresh_catalog")).toEqual([
+    ["refresh_catalog", { accountId: "a" }],
+  ]);
+  expect(invoke.mock.calls.some((c) => c[0] === "check_account_status")).toBe(
+    false,
+  );
   expect(useMetadata.getState().a.efforts?.disponible).toEqual(["low"]);
   expect(useMetadata.getState().a.models).toEqual(["disponible"]);
 });

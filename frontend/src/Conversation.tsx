@@ -1,6 +1,8 @@
+import { Quota } from "./Quota";
 import { Choice } from "./Choice";
 import { RefreshCw, FilePlus } from "lucide-react";
 import { useAttachments } from "./Attachments";
+import { refreshCatalog } from "./features/accounts/service";
 import { recheck, useAccounts } from "./features/accounts/store";
 import { Fragment } from "react";
 import { WrapText, RotateCcw } from "lucide-react";
@@ -24,7 +26,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 export const useMode = create(() => ({
-  write: localStorage.getItem("roomify.writeGate") === "yes",
+  automatic: localStorage.getItem("roomify.policy") === "auto",
   activeWrite: false,
   id: "",
   model: "",
@@ -40,6 +42,15 @@ import { Button, Modal } from "./ui";
 
 type Message = { role: string; body: string; created?: string };
 type Frame = {
+  windows?: import("./features/accounts/metadata").Metadata["windows"];
+  plan?: string;
+  ticket?: string;
+  questions?: {
+    id: string;
+    question: string;
+    options?: { label: string; description: string }[];
+  }[];
+
   model?: string;
   action?: string;
   info?: Record<string, unknown>;
@@ -194,21 +205,13 @@ export function ApprovalDetail({ frame }: { frame: Frame }) {
         ))}
       <div role="note">
         {frame.sandbox === "workspace-write"
-          ? "Écriture dans le projet"
-          : "Lecture seule"}{" "}
-        · Roomify ne garantit pas que la commande reste dans le bac à sable. Une
-        autorisation peut permettre une écriture hors de ses restrictions.
+          ? "Build · Accepter autorise cette action une fois, potentiellement hors du bac à sable. Les permissions supplémentaires durent jusqu’à la fin du tour. Refuser bloque la demande."
+          : "Plan · Les extensions de permission sont bloquées pour protéger les fichiers. Refusez ou arrêtez la génération."}
       </div>
-      <p>
-        Refuser bloque cette demande. Accepter autorise cette action une seule
-        fois. Une extension de permissions dure jusqu’à la fin du tour.
-      </p>
       <details>
         <summary>Détails techniques</summary>
         <pre>
           {frame.policy} · {frame.sandbox}
-          {"\n"}
-          {frame.detail}
         </pre>
       </details>
     </>
@@ -217,39 +220,39 @@ export function ApprovalDetail({ frame }: { frame: Frame }) {
 export function ContextSettings() {
   return (
     <small>
-      Fichiers du projet par référence. Pièces jointes temporaires transmises
-      intégralement au prochain envoi. Estimation approximative hors images et
-      historique.
+      Fichiers et dossiers joints par référence. Codex choisit les extraits à
+      lire avec ses outils.
     </small>
   );
 }
 export function Protection() {
-  const write = useMode((s) => s.write);
+  const automatic = useMode((s) => s.automatic);
   return (
     <section>
-      <label>
-        <input
-          type="checkbox"
-          checked={write}
-          onChange={(e) => {
-            localStorage.setItem(
-              "roomify.writeGate",
-              e.target.checked ? "yes" : "no",
-            );
-            useMode.setState({ write: e.target.checked });
-          }}
-        />
-        Autoriser l’écriture dans tous les projets
-      </label>
+      <Choice
+        label="Autorisations"
+        value={automatic ? "auto" : "ask"}
+        items={[
+          { value: "ask", label: "Demander avant d’agir" },
+          { value: "auto", label: "Automatique" },
+        ]}
+        onChange={(v) => {
+          localStorage.setItem("roomify.policy", v);
+          useMode.setState({ automatic: v === "auto" });
+        }}
+      />
       <p>
-        Réglage global immédiat. En écriture, Codex peut modifier des fichiers
-        sans confirmation. Même en lecture seule, certaines commandes de
-        confiance sont automatiques.
+        En mode automatique, Codex peut exécuter des commandes dans le bac à
+        sable sans vous consulter, notamment modifier le projet en Build. Les
+        extensions restent soumises à votre accord en Build et bloquées en Plan.
+        Même avec confirmation, Codex peut exécuter les commandes reconnues
+        comme fiables.
       </p>
     </section>
   );
 }
 export function Conversation({
+  projectId,
   id,
   account,
   accountPicker,
@@ -262,6 +265,7 @@ export function Conversation({
   details,
   context,
 }: {
+  projectId?: string;
   id: string;
   account?: string;
   accountPicker?: (locked: boolean) => ReactNode;
@@ -327,10 +331,20 @@ export function Conversation({
       active = false;
     };
   }, [id, ready, contextKey, revision]);
-  const gate = useMode((s) => s.write);
+  const [plan, setPlan] = useState(""),
+    [executing, execute] = useState(false),
+    [questions, query] = useState<Frame>(),
+    [answers, respond] = useState<string[]>([]);
+  const buildKey = "roomify.build." + (projectId ?? id);
+  function changeMode(mode: string) {
+    execute(false);
+    if (mode === "Plan") enable(false);
+    else if (localStorage.getItem(buildKey) === "yes") enable(true);
+    else promptWrite(true);
+  }
   const [enabled, enable] = useState(false),
     [confirmWrite, promptWrite] = useState(false);
-  const write = enabled && gate;
+  const write = enabled;
   const [panel, toggle] = useState(
     () => innerWidth >= 1200 && localStorage.getItem("roomify.open") === "yes",
   );
@@ -386,14 +400,15 @@ export function Conversation({
         );
     };
   }, [id, t]);
-  async function send() {
-    if (files.busy || unavailable || !ready || live.current || !text.trim())
+  async function send(message = text, build = write) {
+    if (files.busy || unavailable || !ready || live.current || !message.trim())
       return;
     if (!preview) {
       fail("Vérifiez le contexte avant l’envoi.");
       return;
     }
-    const sent = text;
+    const sent = message;
+    let proposed = "";
     edit("");
 
     live.current = true;
@@ -406,6 +421,22 @@ export function Conversation({
     const events = new Channel<Frame>();
     let first = true;
     events.onmessage = (f) => {
+      if (f.plan) proposed = f.plan;
+      if (f.windows && accountId) {
+        useMetadata.setState((s) => ({
+          [accountId]: {
+            ...(s[accountId] ?? { models: [] }),
+            windows: f.windows!,
+            updated: Date.now(),
+          },
+        }));
+        return;
+      }
+      if (f.questions) {
+        respond(f.questions.map(() => ""));
+        query(f);
+        return;
+      }
       if (f.delta) {
         if (first) {
           sound("début");
@@ -422,26 +453,31 @@ export function Conversation({
         id,
         message: sent,
         events,
-        write,
+        write: build,
         options: {
+          automatic: useMode.getState().automatic,
           model: choice || null,
           account: accountId,
           effort: effort || null,
           attachments: files.files.map((f) => f.id),
         },
       });
+      setPlan(proposed);
       files.clear();
       if (accountId) localStorage.setItem("roomify.recent", accountId);
       setPulse("success");
       sound("fin");
       edit("");
     } catch (e) {
+      if (accountId && typeof e === "string" && e.includes("Compte déconnecté"))
+        void recheck(accountId);
       setPulse("error");
       sound("erreur");
       edit(sent);
       reload((v) => v + 1);
       fail(typeof e === "string" ? e : t("conversation.offline"));
     } finally {
+      query(undefined);
       live.current = false;
       ask(undefined);
       start("");
@@ -458,7 +494,7 @@ export function Conversation({
       refresh();
     }
   }
-  const mode = write ? "Écriture" : "Lecture seule";
+  const mode = write ? "Build" : "Plan";
   const summary = preview && (
     <small>
       {preview.files} fichier{preview.files === 1 ? "" : "s"} · {preview.bytes}{" "}
@@ -598,13 +634,14 @@ export function Conversation({
         <section className="composer stack glass">
           <div className="chips">
             {accountPicker?.(!!pending)}
+            <Quota id={accountId} />
             <Choice
               label="Modèle de cette conversation"
               disabled={!!pending || !ready || checking}
               value={choice}
               onChange={(v) => save(preference, v)}
               items={[
-                { value: "", label: "Automatique (choix de Codex)" },
+                { value: "", label: "Automatique" },
                 ...(models ?? []).map((value) => ({ value, label: value })),
                 ...(choice && !models?.includes(choice)
                   ? [
@@ -627,7 +664,7 @@ export function Conversation({
             </Choice>
             {!!levels?.length && (
               <Choice
-                label="Effort"
+                label="Réflexion"
                 value={effort}
                 disabled={!!pending}
                 items={[
@@ -642,25 +679,25 @@ export function Conversation({
               value={mode}
               disabled={!!pending}
               items={[
-                { value: "Lecture seule", label: "Lecture seule" },
-                { value: "Écriture", label: "Écriture", disabled: !gate },
+                { value: "Plan", label: "Plan" },
+                { value: "Build", label: "Build" },
               ]}
-              onChange={(v) =>
-                v === "Écriture" ? promptWrite(true) : enable(false)
-              }
-            >
-              {!gate && (
-                <small>
-                  Activation dans Paramètres → Sécurité et autorisations
-                </small>
-              )}
-            </Choice>
+              onChange={changeMode}
+            />
           </div>
-          {confirmWrite && (
-            <Modal
-              title="Activer l’écriture"
-              onClose={() => promptWrite(false)}
+          {plan && !pending && (
+            <Button
+              disabled={!!text || !ready || files.busy}
+              onClick={() => {
+                execute(true);
+                promptWrite(true);
+              }}
             >
+              Exécuter ce plan
+            </Button>
+          )}
+          {confirmWrite && (
+            <Modal title="Activer Build" onClose={() => promptWrite(false)}>
               <p>
                 Codex pourra modifier les fichiers du projet sans nouvelle
                 confirmation dans cette conversation.
@@ -668,11 +705,16 @@ export function Conversation({
               <Button
                 className="danger"
                 onClick={() => {
+                  localStorage.setItem(buildKey, "yes");
                   enable(true);
                   promptWrite(false);
+                  if (executing) {
+                    execute(false);
+                    void send("Exécute ce plan :\n" + plan, true);
+                  }
                 }}
               >
-                Confirmer l’écriture
+                Confirmer Build
               </Button>
             </Modal>
           )}
@@ -730,7 +772,7 @@ export function Conversation({
               aria-label="Actualiser les modèles"
               title="Actualiser les modèles"
               disabled={!accountId || checking || !!pending}
-              onClick={() => accountId && void recheck(accountId)}
+              onClick={() => accountId && void refreshCatalog(accountId)}
             >
               <RefreshCw />
             </Button>
@@ -775,6 +817,49 @@ export function Conversation({
           output={frame.output}
         />
       )}
+      {questions?.questions && (
+        <Modal title="Questions de Codex" onClose={() => void control()}>
+          {questions.questions.map((q, i) => (
+            <fieldset key={q.id}>
+              <legend>{q.question}</legend>
+              {q.options?.map((o) => (
+                <Button
+                  key={o.label}
+                  title={o.description}
+                  aria-pressed={answers[i] === o.label}
+                  onClick={() =>
+                    respond(answers.map((a, j) => (i === j ? o.label : a)))
+                  }
+                >
+                  {o.label}
+                </Button>
+              ))}
+              <input
+                aria-label={q.question}
+                value={answers[i]}
+                onChange={(e) =>
+                  respond(answers.map((a, j) => (i === j ? e.target.value : a)))
+                }
+              />
+            </fieldset>
+          ))}
+          <Button
+            disabled={answers.some((a) => !a.trim())}
+            onClick={() =>
+              void invoke("control", {
+                id,
+                ticket: questions.ticket,
+                accept: false,
+                answers,
+              })
+                .then(() => query(undefined))
+                .catch(() => fail("Question expirée."))
+            }
+          >
+            Répondre
+          </Button>
+        </Modal>
+      )}
       {approval && (
         <Modal
           title={t("conversation.authorization")}
@@ -785,7 +870,7 @@ export function Conversation({
         >
           <ApprovalDetail frame={approval} />
           <div className="wrap">
-            {[false, true].map((ok) => (
+            {(write ? [false, true] : [false]).map((ok) => (
               <Button
                 data-initial={!ok ? "" : undefined}
                 className={ok ? "" : "primary"}

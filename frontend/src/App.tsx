@@ -1,3 +1,4 @@
+import { Quota } from "./Quota";
 import { Appearance, appearance, tone } from "./Appearance";
 import { Tools, ToolMonitor } from "./Tools";
 import { Crystal } from "./Art";
@@ -344,6 +345,7 @@ export function App() {
           {projects.sidebar}
         </MotionConfig>
         <nav className="stack">
+          <Quota id={active?.id} />
           <Button
             title="Conversation"
             aria-current={page === "chat" ? "page" : undefined}
@@ -462,7 +464,7 @@ export function App() {
         <ShieldCheck />
         <Clip text={(active?.displayName ?? "Comptes") + " · " + status} />
         <Clip text={projects.model} />
-        <span>{write ? "Écriture" : "Lecture seule"}</span>
+        <span>{write ? "Build" : "Plan"}</span>
         <div className="grow">
           <Clip text={quota(active)} />
         </div>

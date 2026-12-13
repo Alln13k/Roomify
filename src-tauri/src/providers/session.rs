@@ -15,18 +15,30 @@ pub struct Request {
     pub input: String,
     pub thread: Option<String>,
     pub write: bool,
+    pub automatic: bool,
     pub model: Option<String>,
     pub effort: Option<String>,
     pub images: Vec<String>,
 }
-fn turn_params(req: &Request, thread: &str) -> Value {
+fn policy(req: &Request) -> &'static str {
+    if req.automatic {
+        "on-request"
+    } else {
+        "untrusted"
+    }
+}
+fn turn_params(req: &Request, thread: &str, model: &str) -> Value {
     let mut input = vec![json!({"type":"text","text":req.input})];
     input.extend(
         req.images
             .iter()
             .map(|url| json!({"type":"image","url":url})),
     );
-    let mut params = json!({"threadId":thread,"input":input,"approvalPolicy":"untrusted","approvalsReviewer":"user"});
+    let mut params = json!({"threadId":thread,"input":input,"approvalPolicy":policy(req),"approvalsReviewer":"user"});
+    params["collaborationMode"] = json!({"mode":if req.write{"default"}else{"plan"},"settings":{"model":model,"reasoning_effort":req.effort,"developer_instructions":null}});
+    if req.write {
+        params["sandboxPolicy"] = json!({"type":"workspaceWrite","networkAccess":false,"writableRoots":[],"excludeSlashTmp":true,"excludeTmpdirEnvVar":true});
+    }
     if let Some(e) = &req.effort {
         params["effort"] = json!(e)
     }
@@ -36,6 +48,7 @@ fn turn_params(req: &Request, thread: &str) -> Value {
 pub enum Control {
     Stop,
     Reply(String, bool),
+    Answers(String, Vec<String>),
 }
 async fn send(w: &mut (impl AsyncWrite + Unpin), value: Value) -> Result<()> {
     let mut bytes = value.to_string().into_bytes();
@@ -58,6 +71,20 @@ async fn packet(r: &mut BufReader<impl AsyncRead + Unpin>) -> Result<Value> {
 fn failure(value: &Value) -> &'static str {
     let s = value.to_string().to_ascii_lowercase();
     if [
+        "contextwindow",
+        "context_length",
+        "context window",
+        "input too long",
+        "too many tokens",
+        "request too large",
+        "payload too large",
+        "413",
+    ]
+    .iter()
+    .any(|k| s.contains(k))
+    {
+        "Le modèle ne peut pas absorber ce contenu. Réduisez le message ou joignez un dossier par référence pour que Codex le lise avec ses outils."
+    } else if [
         "ratelimit",
         "usage_limit",
         "usagelimit",
@@ -86,7 +113,7 @@ pub async fn exchange(
     mut emit: impl FnMut(Value) -> Result<()>,
 ) -> Result<String> {
     let mut reader = BufReader::new(r);
-    send(&mut w,json!({"id":1,"method":"initialize","params":{"clientInfo":{"name":"roomify","version":"0.3.0"}}})).await?;
+    send(&mut w,json!({"id":1,"method":"initialize","params":{"clientInfo":{"name":"roomify","version":env!("CARGO_PKG_VERSION")},"capabilities":{"experimentalApi":true}}})).await?;
     let mut thread = String::new();
     let mut turn = String::new();
     let mut text = String::new();
@@ -97,7 +124,7 @@ pub async fn exchange(
     loop {
         let read = packet(&mut reader);
         let v = tokio::select! {
-        c=controls.recv()=>match c{Some(Control::Reply(..))=>return Err(INVALID),_=>{
+        c=controls.recv()=>match c{Some(Control::Reply(..)|Control::Answers(..))=>return Err(INVALID),_=>{
         if !turn.is_empty(){
         let _=send(&mut w,json!({"method":"turn/interrupt","id":4,"params":{"threadId":thread,"turnId":turn}})).await;
         let _=tokio::time::timeout(Duration::from_secs(2),async{while let Ok(done)=packet(&mut reader).await{if done["method"]=="turn/completed"{break}}}).await;
@@ -122,7 +149,7 @@ pub async fn exchange(
             match phase {
                 1 => {
                     send(&mut w, json!({"method":"initialized","params":{}})).await?;
-                    let mut params = json!({"cwd":req.cwd,"developerInstructions":req.instructions,"approvalPolicy":"untrusted","approvalsReviewer":"user","sandbox":if req.write{"workspace-write"}else{"read-only"}});
+                    let mut params = json!({"cwd":req.cwd,"developerInstructions":req.instructions,"approvalPolicy":policy(&req),"approvalsReviewer":"user","sandbox":if req.write{"workspace-write"}else{"read-only"}});
                     if let Some(model) = &req.model {
                         params["model"] = json!(model);
                     }
@@ -140,7 +167,7 @@ pub async fn exchange(
                     } else {
                         "readOnly"
                     };
-                    if result["approvalPolicy"] != "untrusted"
+                    if result["approvalPolicy"] != policy(&req)
                         || result["approvalsReviewer"] != "user"
                         || result["sandbox"]["type"] != mode
                         || result["sandbox"]["networkAccess"] != false
@@ -165,7 +192,8 @@ pub async fn exchange(
                         return Err("Codex n’a pas confirmé le modèle sélectionné. Envoi annulé.");
                     }
                     emit(json!({"model":result["model"].as_str().ok_or(INVALID)?}))?;
-                    let params = turn_params(&req, &thread);
+                    let params =
+                        turn_params(&req, &thread, result["model"].as_str().ok_or(INVALID)?);
                     send(
                         &mut w,
                         json!({"id":3,"method":"turn/start","params":params}),
@@ -188,6 +216,28 @@ pub async fn exchange(
         }
         if !v["id"].is_null() {
             let ticket = uuid::Uuid::new_v4().to_string();
+            if method == "item/tool/requestUserInput" {
+                let questions = p["questions"].as_array().ok_or(INVALID)?;
+                if questions.iter().any(|q| q["isSecret"] == true)
+                    || !clean(&p["questions"].to_string())
+                {
+                    return Err("Codex demande des informations sensibles. Tour arrêté.");
+                }
+                emit(json!({"questions":questions,"ticket":ticket}))?;
+                let responses = match controls.recv().await {
+                    Some(Control::Answers(k, a)) if k == ticket && a.len() == questions.len() => a,
+                    _ => return Err(STOP),
+                };
+                let mut answers = json!({});
+                for (q, a) in questions.iter().zip(responses) {
+                    if !clean(&a) || a.trim().is_empty() {
+                        return Err(INVALID);
+                    }
+                    answers[q["id"].as_str().ok_or(INVALID)?] = json!({"answers":[a]});
+                }
+                send(&mut w, json!({"id":v["id"],"result":{"answers":answers}})).await?;
+                continue;
+            }
             let permission = method == "item/permissions/requestApproval";
             let info = match method {
                 "item/commandExecution/requestApproval" => {
@@ -206,10 +256,10 @@ pub async fn exchange(
                 return Err("Demande sensible ou trop longue. Opération arrêtée.");
             }
             emit(
-                json!({"approval":ticket,"detail":detail,"action":method,"info":info,"policy":"untrusted","sandbox":if req.write{"workspace-write"}else{"read-only"}}),
+                json!({"approval":ticket,"detail":detail,"action":method,"info":info,"policy":policy(&req),"sandbox":if req.write{"workspace-write"}else{"read-only"}}),
             )?;
             let ok = match controls.recv().await {
-                Some(Control::Reply(id, ok)) if id == ticket => ok,
+                Some(Control::Reply(id, ok)) if id == ticket => ok && req.write,
                 _ => return Err(STOP),
             };
             let decision = if permission {
@@ -221,6 +271,22 @@ pub async fn exchange(
             continue;
         }
         match method {
+            "account/rateLimits/updated" => {
+                emit(json!({"windows":super::codex_rpc::windows(&p["rateLimits"])}))?
+            }
+            "item/completed" if !req.write && p["item"]["type"] == "plan" => {
+                let plan = p["item"]["text"]
+                    .as_str()
+                    .filter(|s| !s.trim().is_empty() && clean(s))
+                    .ok_or(INVALID)?;
+                text.push_str(
+                    "
+
+",
+                );
+                text.push_str(plan);
+                emit(json!({"plan":plan,"delta":format!("\n\n{plan}")}))?;
+            }
             "item/started" if p["item"]["type"] == "fileChange" => {
                 if files.len() >= 32 {
                     return Err(INVALID);
@@ -261,6 +327,20 @@ pub async fn exchange(
                 if !output.is_empty() && clean(&output) {
                     emit(json!({"output":output}))?
                 }
+                // Best effort, bounded, using the same isolated child. Never recheck credentials.
+                if let Ok(Ok(snapshot)) = tokio::time::timeout(Duration::from_secs(3), async {
+                    send(&mut w, json!({"method":"account/rateLimits/read","id":5})).await?;
+                    loop {
+                        let v = packet(&mut reader).await?;
+                        if v["id"] == 5 {
+                            break Ok::<_, &str>(v["result"]["rateLimits"].clone());
+                        }
+                    }
+                })
+                .await
+                {
+                    emit(json!({"windows":super::codex_rpc::windows(&snapshot)}))?
+                }
                 return match p["turn"]["status"].as_str() {
                     Some("completed") if !text.is_empty() => Ok(text),
                     Some("interrupted") => Err(STOP),
@@ -282,6 +362,7 @@ mod tests {
             input: "Salut".into(),
             thread: None,
             write: false,
+            automatic: false,
             model: None,
             effort: None,
             images: vec![],
@@ -292,13 +373,75 @@ mod tests {
         let mut req = request();
         req.effort = Some("high".into());
         req.images = vec!["data:image/png;base64,AAAA".into()];
-        let p = turn_params(&req, "id");
+        let p = turn_params(&req, "id", "model");
         assert_eq!(p["input"][1]["type"], "image");
         assert_eq!(p["input"][1]["url"], req.images[0]);
         assert_eq!(p["effort"], "high");
         assert_eq!(p["approvalPolicy"], "untrusted");
         assert_eq!(p["approvalsReviewer"], "user");
-        assert!(turn_params(&request(), "id").get("effort").is_none());
+        assert!(turn_params(&request(), "id", "model")
+            .get("effort")
+            .is_none());
+    }
+    #[test]
+    fn native_plan_and_build_policies() {
+        let mut req = request();
+        let params = turn_params(&req, "id", "m");
+        assert_eq!(params["collaborationMode"]["mode"], "plan");
+        assert_eq!(params["collaborationMode"]["settings"]["model"], "m");
+        assert!(params["collaborationMode"]["settings"]["developer_instructions"].is_null());
+        req.write = true;
+        req.automatic = true;
+        let params = turn_params(&req, "id", "m");
+        assert_eq!(params["collaborationMode"]["mode"], "default");
+        assert_eq!(params["sandboxPolicy"]["type"], "workspaceWrite");
+        assert_eq!(params["sandboxPolicy"]["excludeTmpdirEnvVar"], true);
+        assert_eq!(params["approvalPolicy"], "on-request");
+        assert!(failure(&json!("contextWindowExceeded")).contains("référence"));
+    }
+    #[tokio::test]
+    async fn plan_blocks_escalation_and_emits_official_quota() {
+        let (io, server) = tokio::io::duplex(8192);
+        let (r, w) = tokio::io::split(io);
+        let (tx, rx) = mpsc::channel(2);
+        let peer = async {
+            let mut s = handshake(server).await;
+            send(s.get_mut(),json!({"id":12,"method":"item/commandExecution/requestApproval","params":{"command":"write"}})).await.unwrap();
+            assert_eq!(
+                packet(&mut s).await.unwrap()["result"]["decision"],
+                "decline"
+            );
+            for event in [
+                json!({"method":"account/rateLimits/updated","params":{"rateLimits":{"primary":{"usedPercent":35}}}}),
+                json!({"method":"item/completed","params":{"item":{"type":"plan","text":"mon plan"}}}),
+                json!({"method":"turn/completed","params":{"turn":{"status":"completed"}}}),
+            ] {
+                send(s.get_mut(), event).await.unwrap()
+            }
+            assert_eq!(
+                packet(&mut s).await.unwrap()["method"],
+                "account/rateLimits/read"
+            );
+            send(
+                s.get_mut(),
+                json!({"id":5,"result":{"rateLimits":{"primary":{"usedPercent":40}}}}),
+            )
+            .await
+            .unwrap();
+        };
+        let mut quotas = vec![];
+        let run = exchange(r, w, request(), rx, |v| {
+            if let Some(id) = v["approval"].as_str() {
+                tx.try_send(Control::Reply(id.into(), true)).unwrap()
+            }
+            if let Some(n) = v.pointer("/windows/0/remaining") {
+                quotas.push(n.as_u64().unwrap())
+            }
+            Ok(())
+        });
+        let (res, _) = tokio::join!(run, peer);
+        assert_eq!(res.unwrap().trim(), "mon plan");
+        assert_eq!(quotas, [65, 60]);
     }
     async fn handshake(io: tokio::io::DuplexStream) -> BufReader<tokio::io::DuplexStream> {
         let mut client = BufReader::new(io);

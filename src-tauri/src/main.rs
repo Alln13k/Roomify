@@ -73,6 +73,7 @@ fn main() -> anyhow::Result<()> {
             commands::authenticate_account,
             commands::cancel_authentication,
             commands::check_account_status,
+            commands::refresh_catalog,
             commands::remove_account,
             commands::disconnect_account
         ])
