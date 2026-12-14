@@ -5,7 +5,7 @@ permissions:
   actions: read
 jobs:
   preview:
-    if: github.ref == 'refs/heads/feat/continuite'
+    if: github.ref == 'refs/heads/feat/validation2'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,5 +48,5 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "CI non validée" }
           $files = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe*
           if ($files.Count -ne 2) { throw "Installateur ou signature manquante" }
-          gh release create v0.4.0-validation.1 $files.FullName --target $env:GITHUB_SHA --prerelease --latest=false --title "Roomify 0.4.0-validation.1 — test" --notes "Basculement manuel entre profils Codex et aperçu de reprise. Aucun envoi automatique. Autres services non activés. Sauvegarder la base puis suivre docs/test-0.4.0.md. La version stable reste 0.3.0."
+          gh release create v0.4.0-validation.2 $files.FullName --target $env:GITHUB_SHA --prerelease --latest=false --title "Roomify 0.4.0-validation.2 — test" --notes "Activité, sorties, diffs et aperçus Codex. Build avec MXC. Accès complet dans le projet uniquement sur double confirmation, risque de suppression de fichiers. Basculement entre profils Codex. Sauvegarder la base puis suivre docs/test-0.4.0.md. La version stable reste 0.3.0."
           if ($LASTEXITCODE -ne 0) { throw "Publication échouée" }

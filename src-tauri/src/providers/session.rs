@@ -149,15 +149,15 @@ fn verify_windows(result: &Value, req: &Request, readiness: &str) -> Result<()> 
         "readOnly"
     };
     if req.write && readiness == "updateRequired" {
-        return Err("Windows · Codex signale que la préparation du bac à sable élevé est absente ou obsolète (updateRequired). Suivez la procédure administrateur dans les paramètres avancés. Retour en Plan, brouillon conservé.");
+        return Err("Windows · Codex signale que la préparation du bac à sable élevé est absente ou obsolète (updateRequired). Demandez à votre administrateur de vérifier la préparation de Codex et la disponibilité de MXC. Retour en Plan, brouillon conservé.");
     }
     if req.write && result["sandbox"]["type"] == "readOnly" {
         return Err(match readiness{
         "notConfigured" if req.profile.sandbox=="absent"=>"Windows · aucun bac à sable actif et windows.sandbox absent du profil isolé de ce compte. Codex impose la lecture seule. MXC indisponible. Vérifiez la compatibilité de Windows et Codex. Plan actif, brouillon conservé.",
         "notConfigured"=>"Windows · Codex signale qu’aucun bac à sable n’est actif pour ce compte (notConfigured). Codex impose la lecture seule. Vérifiez le mode local et les règles du poste avant de réessayer. Plan actif, brouillon conservé.",
 
-        "ready"=>"Windows · bac à sable prêt, mais Codex a renvoyé la lecture seule. Cause exacte inconnue. Vérifiez la confiance et les restrictions du projet dans les paramètres avancés, puis comparez avec un fil neuf. Plan actif, brouillon conservé.",
-        _=>"Codex a maintenu la lecture seule sans préciser l’état Windows. Le mode Build est suspendu. Dans Diagnostic Build, revérifiez le profil et comparez la CLI. Plan actif, brouillon conservé."
+        "ready"=>"Windows · bac à sable prêt, mais Codex a renvoyé la lecture seule. Cause exacte inconnue. Vérifiez les restrictions du projet et comparez avec un fil neuf. Plan actif, brouillon conservé.",
+        _=>"Codex a maintenu la lecture seule sans préciser l’état Windows. Le mode Build est suspendu. Revérifiez la compatibilité MXC de votre CLI. Plan actif, brouillon conservé."
         });
     }
     if req.write && readiness != "ready" {

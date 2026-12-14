@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 0.4.0-validation.2 — pré-release Windows
+
+- Activité publique, commandes, sorties bornées, état des fichiers vérifié lorsque possible, diffs Codex et images raster. Migration 007 additive.
+- MXC par défaut en écriture et Accès complet limité au projet avec avertissement permanent et double confirmation.
+- Conservation du modèle et du mode effectif par message, motif du changement de compte, export technique sur demande. Canal stable inchangé.
+
 ## 0.4.0-validation.1 — pré-release des jalons 5 et 6 publiée le 14 décembre 2026
 
 - Migration 006, sessions par compte et auteurs dans la discussion. Reprise avec résumé local éditable, seuil contrôlé côté Rust et option IA sur demande.

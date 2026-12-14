@@ -1,8 +1,10 @@
 # Roomify
 
-[Validation Windows 0.4.0-validation.1](docs/NOTES_TESTEURS.md) · [Essai à deux comptes](docs/test-0.4.0.md) · [Compatibilité](docs/providers.md). La discussion conserve ses messages quand vous changez de profil Codex. Vérifiez le résumé avant tout partage. Aucun renvoi automatique. Les autres services restent indisponibles.
+[Validation Windows 0.4.0-validation.2](docs/NOTES_TESTEURS.md) · [Essai à deux comptes](docs/test-0.4.0.md) · [Compatibilité](docs/providers.md). La discussion conserve ses messages quand vous changez de profil Codex. Vérifiez le résumé avant tout partage. Aucun renvoi automatique. Les autres services restent indisponibles.
 
 La [stable 0.3.0](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0) réunit les comptes Codex, les projets et les conversations. La [candidate 0.4.0-rc.6](docs/test-0.4.0-rc.6.md) précise pourquoi Codex revient en lecture seule et permet de vérifier chaque profil Windows. Les pré-releases s’installent manuellement.
+
+La [pré-release Windows](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-validation.2) ajoute un journal d’activité repliable, les sorties de commandes, les diffs et les aperçus locaux. Plan reste initial. Build demande MXC par processus. **Accès complet permet de modifier et supprimer des fichiers dans le projet sans confirmation individuelle** après double accord. Travaillez dans un dossier de test sauvegardé. [Protocole de validation](docs/test-0.4.0.md).
 
 ## Aperçu
 

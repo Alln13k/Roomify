@@ -1,16 +1,16 @@
-# Validation Windows de 0.4.0-validation.1
+# Validation Windows de 0.4.0-validation.2
 
-Essais réels à effectuer par Allan. Aucune saturation de quota à provoquer.
+À effectuer par Allan et au moins un testeur externe. Noter Windows, version Codex, résultat de chaque étape et anomalie, sans identifiants. [Sources, limites et conditions](providers.md).
 
-1. Fermer Roomify. Sauvegarder en privé %LOCALAPPDATA%\Roomify\roomify.sqlite3 et ses éventuels WAL/SHM. Installer la pré-release manuellement sous le même utilisateur. Ne pas rouvrir une base migrée avec une ancienne version.
-2. Contrôler les anciens projets, messages et réglages. Sur une installation neuve vérifier Proposer pour les outils et préparation automatique désactivée.
-3. Dans Comptes, vérifier le binaire officiel et connecter deux comptes ChatGPT autorisés A et B distincts. Vérifier leurs états. Ne jamais ouvrir de fichier d’identifiants.
-4. Dans un projet jetable en Plan, envoyer avec A un mot témoin non sensible. Joindre une référence texte. Écrire un brouillon.
-5. Choisir B dans la même discussion. Examiner résumé, instructions, références, taille et estimation. Annuler et contrôler le brouillon. Recommencer en retirant un détail et en remplaçant le mot par un autre. Confirmer puis envoyer. Vérifier le mot de remplacement, les auteurs et le séparateur. Un échec avant le tour doit laisser A intact.
-6. Revenir vers A. Tester un seuil très bas, le refus sans accord puis la confirmation. Le résumé IA facultatif coûte des jetons et transmet le texte au compte sélectionné. Ne le tester qu’avec autorisation.
-7. Changer pendant une génération. Attendre ou arrêter explicitement. Contrôler le nettoyage des processus et le maintien d’une CLI indépendante. Vérifier le mode réellement confirmé. Ne pas modifier le bac à sable pour cet essai.
-8. Fermer et rouvrir. Vérifier la discussion unique et les auteurs. Déconnecter B et vérifier A. Reconnecter B, déconnecter A et vérifier B. Ne partager aucune information personnelle comme preuve.
-9. Si une limite survient naturellement, contrôler durée, heure locale et indisponibilité de la cible limitée. Vérifier les propositions facultatives et l’absence de renvoi automatique. Respecter les restrictions.
-10. Essai du profil personnalisé avec [la déclaration validée](provider.codex.json). Approuver le binaire, connecter un profil autorisé et refaire les étapes 4 à 8. Même moteur Codex.
-11. Inter-fournisseurs réels en attente. Quand deux services seront officiellement utilisables, répéter les étapes 3 à 8 avec deux profils par service. Vérifier avertissement, autorisation de partager, outils, protections et modèle du destinataire. Claude Code, Gemini, Cursor et OpenCode doivent rester indisponibles ici.
-12. Vérifier le diagnostic copié, la confidentialité et la page Issues. Contrôler que la stable ne propose aucune pré-release.
+1. Fermer Roomify, sauvegarder en privé roomify.sqlite3 et ses éventuels WAL/SHM dans %LOCALAPPDATA%\Roomify. Installer manuellement la [pré-release](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-validation.2). Ne pas rétrograder la base migrée.
+2. Contrôler projets, historique et comptes existants. Vérifier deux comptes ChatGPT autorisés A et B. Ouvrir un projet jetable sans secrets. Garder une CLI indépendante ouverte.
+3. En Plan avec A, demander de lire un fichier témoin et d’en proposer une modification. Vérifier le mode, la progression, les métadonnées et l’absence d’écriture. Demander de lancer une commande de lecture. Examiner la sortie groupée et le code si fournis.
+4. En Build, demander une création de fichier. Vérifier MXC, mode effectif et résultat sur disque. Refuser une autorisation si proposée. Un repli doit restaurer Plan et le brouillon. Copier les informations techniques dans À propos si nécessaire.
+5. Demander modification, renommage et suppression du seul fichier témoin. Examiner l’activité repliable, les diffs et les changements réellement observés. Contrôler les limites de sortie dans Paramètres → Continuité.
+6. Joindre un PNG non sensible si le modèle le permet. Si une image est générée et signalée, vérifier la miniature, les dimensions, l’agrandissement et le dossier lorsque le fichier est local. Un fichier modifié doit rendre sa référence obsolète. Sans image, aucun aperçu inventé.
+7. Annuler d’abord Accès complet. Uniquement dans le dossier jetable, confirmer les deux avertissements, contrôler le bandeau rouge et demander une action inoffensive. Revenir en Build. Réactiver puis fermer et vérifier le retour en Plan.
+8. Dans une discussion avec A, donner un mot témoin et écrire un brouillon. Choisir B, annuler, puis recommencer. Examiner le résumé, instructions et références. Remplacer le mot dans le résumé. Tester le seuil bas puis confirmer et envoyer. Vérifier mot remplacé, historique, auteurs et séparateur.
+9. Revenir à A pendant une réponse. Attendre ou arrêter explicitement. Contrôler le nouveau fil, le quota par durée et le modèle disponible. Si une limite survient naturellement, vérifier la proposition et l’absence de renvoi automatique. Ne pas contourner les plafonds.
+10. Redémarrer. Vérifier l’historique d’activité, déconnecter A et revérifier B puis inverser. Quitter et vérifier que la CLI indépendante reste ouverte. Tester séparément le [profil local](provider.codex.json), qui utilise le même service.
+11. Inter-services en attente. Quand deux adaptateurs seront autorisés et intégrés, répéter les étapes 8 à 10 avec deux comptes par service. Vérifier le consentement au partage et les différences de modèle, d’outils et de protection. Claude, Gemini, Cursor et OpenCode restent indisponibles.
+12. Vérifier le diagnostic expurgé et l’exclusion de la pré-release depuis la stable 0.3.0. Transmettre les résultats avant toute décision de publication stable.

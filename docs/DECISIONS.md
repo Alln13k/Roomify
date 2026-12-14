@@ -1,3 +1,9 @@
+## Validation 2 · portée des permissions
+
+Allan confirme le fonctionnement de Build avec MXC sur son poste. Sa nouvelle consigne remplace le choix temporaire de RC6. Le processus d’écriture demande explicitement MXC. Aucune modification du profil, aucun choix de backend à effectuer. Le contrôle de configuration avancé reste distinct du flux normal. Le bouton de diagnostic historique est remplacé par un état technique replié uniquement en cas de repli.
+
+Accès complet signifie autonomie dans le projet, jamais accès sans bac à sable à la machine. Double confirmation, consentement natif en mémoire lié à la discussion et au compte, bandeau rouge et retour en Build. L’application refuse les demandes supplémentaires au lieu de les approuver. Aucun passage automatique vers ce mode. L’activité concerne des événements publics et exclut le raisonnement privé. [Détails et limites](providers.md).
+
 ## Décision de continuité · 0.4.0
 
 Remplace les décisions antérieures de verrouillage permanent. Une discussion possède plusieurs sessions. Le verrou de génération couvre le changement. À la confirmation du nouveau tour, une transaction clôt le fil précédent et enregistre le nouveau, le modèle et le mode confirmé. Les anciens messages gardent leur session. Un changement vers le compte initial repart lui aussi sur un fil neuf. Aucune réutilisation d’état du fournisseur. Réponses temporaires sensibles toujours exclues. Aucune tentative de contourner les limites. Au plus deux propositions automatiques par heure glissante par discussion, jamais d’envoi automatique.
