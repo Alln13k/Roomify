@@ -230,7 +230,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
         (
             "cursor.agent",
             "Cursor",
-            "Assistant Cursor",
+            "Non disponible · connexion Cursor isolée non vérifiée.",
             "planned",
             None,
         ),
