@@ -483,6 +483,12 @@ export function Manager({
             {action === "login" && (
               <>
                 {!account && (
+                  <p>
+                    Utilisez uniquement vos comptes autorisés. Ne contournez
+                    aucune limite du fournisseur.
+                  </p>
+                )}
+                {!account && (
                   <label>
                     {label("method")}
                     <Choice

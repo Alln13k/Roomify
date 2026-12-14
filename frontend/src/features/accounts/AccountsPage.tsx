@@ -245,6 +245,18 @@ export function AccountsPage() {
                           defaultValue: t("accounts.unavailable"),
                         })}
                   </small>
+                  <small>
+                    {[
+                      p.capabilities.accountLogin && "Compte",
+                      p.capabilities.apiKey && "Clé API",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Non disponible"}{" "}
+                    ·{" "}
+                    {p.capabilities.quota
+                      ? "Quota selon le compte"
+                      : "Quota non disponible"}
+                  </small>
                   {p.capabilities.toolDetection ? (
                     <Details text={displayPath(p.description)} />
                   ) : (

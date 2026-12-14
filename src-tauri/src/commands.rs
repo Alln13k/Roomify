@@ -27,9 +27,13 @@ pub struct AppState {
 }
 impl AppState {
     pub fn new(db: Connection, root: PathBuf) -> Result<Self, providers::RegistryError> {
+        let mut registry = providers::builtins()?;
+        if let Some(p) = providers::custom::Profile::load(&root) {
+            p.register(&mut registry)?
+        }
         Ok(Self {
             db: Mutex::new(db),
-            providers: RwLock::new(providers::builtins()?),
+            providers: RwLock::new(registry),
             root,
             reports: Mutex::default(),
             candidates: Mutex::new(HashMap::new()),
@@ -124,7 +128,13 @@ pub async fn discover_provider_tools(
     provider_id: String,
     state: tauri::State<'_, AppState>,
 ) -> Result<Vec<Candidate>, String> {
-    if !providers::valid_id(&provider_id) {
+    if !state
+        .providers
+        .read()
+        .map_err(|_| "Registre indisponible")?
+        .get(&provider_id)
+        .is_ok_and(|p| p.descriptor().capabilities.tool_detection)
+    {
         return Err("Fournisseur invalide.".into());
     }
     let mut directories: Vec<PathBuf> = std::env::var_os("PATH")

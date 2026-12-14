@@ -21,6 +21,9 @@ pub fn discover(
 ) -> Result<Vec<Discovered>, ProviderError> {
     match provider_id {
         "openai.codex" => Ok(codex_discovery::discover(directories)),
+        id if id.starts_with("custom.") && super::valid_id(id) => {
+            Ok(codex_discovery::discover(directories))
+        }
         _ => Err(ProviderError::Unsupported),
     }
 }
@@ -32,13 +35,23 @@ pub async fn initialize(
     system_root: Option<PathBuf>,
     expected: Option<String>,
 ) -> Result<(Box<dyn Provider>, ToolIdentity), ProviderError> {
-    if provider_id != "openai.codex" {
-        return Err(ProviderError::Unsupported);
-    }
+    let custom = if provider_id == "openai.codex" {
+        None
+    } else {
+        Some(
+            super::custom::Profile::load(&root)
+                .filter(|p| p.id == provider_id)
+                .ok_or(ProviderError::Unsupported)?,
+        )
+    };
     let mut provider =
         tokio::task::spawn_blocking(move || CodexProvider::new(path, root, system_root))
             .await
             .map_err(|_| ProviderError::OperationFailed)??;
+    if let Some(p) = custom {
+        provider.provider_id = p.id;
+        provider.provider_name = format!("{} · Codex", p.name);
+    }
     let (path, fingerprint) = provider.identity();
     if expected.as_ref().is_some_and(|value| value != &fingerprint) {
         return Err(ProviderError::Probe("Empreinte modifiée. Binaire non approuvé. Vérifiez sa provenance avant de le sélectionner à nouveau.".into()));

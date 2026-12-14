@@ -235,7 +235,11 @@ pub fn builtins() -> Result<Registry, RegistryError> {
             None,
         ),
         (
-            "opencode.cli","OpenCode","Non disponible · isolation OAuth et confinement à vérifier.","planned",None,
+            "opencode.cli",
+            "OpenCode",
+            "Non disponible · isolation OAuth et confinement à vérifier.",
+            "planned",
+            None,
         ),
         (
             "custom.provider",

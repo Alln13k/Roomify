@@ -11,6 +11,8 @@ use std::{
 };
 
 pub struct CodexProvider {
+    pub(crate) provider_id: String,
+    pub(crate) provider_name: String,
     executable: PathBuf,
     pub(crate) report: String,
     pub(crate) sessions: bool,
@@ -64,6 +66,8 @@ impl CodexProvider {
         let executable = executable.canonicalize().map_err(file_error)?;
         let (_, fingerprint) = locked_fingerprint(&executable)?;
         Ok(Self {
+            provider_id: "openai.codex".into(),
+            provider_name: "OpenAI Codex".into(),
             executable,
             report: String::new(),
             sessions: false,
@@ -329,7 +333,7 @@ impl CodexProvider {
         self.detect().await.map(|_| ())
     }
     async fn local_status(&self, account: &str) -> Result<ConnectionState, ProviderError> {
-        let home = environment::account_home(&self.data_root, "openai.codex", account)
+        let home = environment::account_home(&self.data_root, &self.provider_id, account)
             .map_err(|_| ProviderError::OperationFailed)?;
         let output = self
             .execute_for(
@@ -362,7 +366,7 @@ impl Provider for CodexProvider {
             if parsed < [0, 173, 0] {
                 return Err(ProviderError::Unsupported);
             }
-            let home = environment::account_home(&self.data_root, "openai.codex", account)
+            let home = environment::account_home(&self.data_root, &self.provider_id, account)
                 .map_err(|_| ProviderError::OperationFailed)?;
             let guard = self.verify_executable().await?;
             let mut cmd = tokio::process::Command::new(&self.executable);
@@ -379,8 +383,8 @@ impl Provider for CodexProvider {
 
     fn descriptor(&self) -> Descriptor {
         Descriptor {
-            id: "openai.codex".into(),
-            name: "OpenAI Codex".into(),
+            id: self.provider_id.clone(),
+            name: self.provider_name.clone(),
             description: format!("Connexion ChatGPT ou clé API · {}", self.report),
             icon: "terminal".into(),
             integration_version: "0.1.0".into(),
@@ -394,7 +398,7 @@ impl Provider for CodexProvider {
                 logout: true,
                 isolated_config: true,
                 streaming: self.sessions,
-                ..Capabilities::default()
+                quota: self.sessions,
             },
             install_command: Some("npm install -g @openai/codex".into()),
             installation_url: Some("https://developers.openai.com/codex/cli/".into()),
@@ -422,7 +426,7 @@ impl Provider for CodexProvider {
             if *cancelled.borrow() {
                 return Err(ProviderError::Cancelled);
             }
-            let home = environment::account_home(&self.data_root, "openai.codex", account)
+            let home = environment::account_home(&self.data_root, &self.provider_id, account)
                 .map_err(|_| ProviderError::OperationFailed)?;
             let output = self.execute_login(&home, cancelled.clone()).await?;
             if !output.success {
@@ -448,7 +452,7 @@ impl Provider for CodexProvider {
                 return Err(ProviderError::OperationFailed);
             }
             self.require_supported().await?;
-            let home = environment::account_home(&self.data_root, "openai.codex", account)
+            let home = environment::account_home(&self.data_root, &self.provider_id, account)
                 .map_err(|_| ProviderError::OperationFailed)?;
             let output = self.execute_api_login(&home, secret).await?;
             if !output.success {
@@ -461,7 +465,7 @@ impl Provider for CodexProvider {
         Box::pin(async move {
             let (_lease, _cancel) = self.acquire(account, false)?;
             self.require_supported().await?;
-            let home = environment::account_home(&self.data_root, "openai.codex", account)
+            let home = environment::account_home(&self.data_root, &self.provider_id, account)
                 .map_err(|_| ProviderError::OperationFailed)?;
             let _permit = self
                 .process_limit
@@ -481,7 +485,7 @@ impl Provider for CodexProvider {
         Box::pin(async move {
             let (_lease, _cancel) = self.acquire(account, false)?;
             self.require_supported().await?;
-            let home = environment::account_home(&self.data_root, "openai.codex", account)
+            let home = environment::account_home(&self.data_root, &self.provider_id, account)
                 .map_err(|_| ProviderError::OperationFailed)?;
             let output = self
                 .execute_for(

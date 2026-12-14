@@ -104,3 +104,88 @@ mod tests {
         .is_err());
     }
 }
+
+/// A profile is a declaration, never an executable path or an arbitrary shell command.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Profile {
+    schema_version: u8,
+    pub id: String,
+    pub name: String,
+    command: String,
+    config_variable: String,
+    arguments: Vec<String>,
+}
+
+impl Profile {
+    fn parse(bytes: &[u8]) -> Option<Self> {
+        if bytes.len() > 16384 {
+            return None;
+        }
+        let p: Self = serde_json::from_slice(bytes).ok()?;
+        (p.schema_version == 2
+            && p.id.starts_with("custom.")
+            && p.id != "custom.provider"
+            && valid_id(&p.id)
+            && p.command == "codex.exe"
+            && p.config_variable == "CODEX_HOME"
+            && p.arguments == ["app-server"]
+            && p.name.trim() == p.name
+            && !p.name.is_empty()
+            && p.name.chars().count() <= 60
+            && p.name
+                .chars()
+                .all(|c| c.is_alphanumeric() || " -_".contains(c))
+            && crate::workspace::clean(&p.name))
+        .then_some(p)
+    }
+    pub fn load(root: &std::path::Path) -> Option<Self> {
+        use std::io::Read;
+        crate::environment::validate_component(root).ok()?;
+        let path = root.join("provider.json");
+        let meta = std::fs::symlink_metadata(&path).ok()?;
+        if !meta.is_file() || meta.len() > 16384 {
+            return None;
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            if meta.file_attributes() & 0x400 != 0 {
+                return None;
+            }
+        }
+        let mut bytes = Vec::new();
+        std::fs::File::open(path)
+            .ok()?
+            .take(16385)
+            .read_to_end(&mut bytes)
+            .ok()?;
+        Self::parse(&bytes)
+    }
+    pub fn register(self, registry: &mut super::Registry) -> Result<(), super::RegistryError> {
+        let mut d = registry.get("openai.codex")?.descriptor();
+        d.id = self.id;
+        d.name = format!("{} · Codex", self.name);
+        d.description = "Profil local · approuvez le binaire Codex officiel".into();
+        registry.register(Box::new(super::CatalogProvider(d)))
+    }
+}
+#[test]
+fn executable_profile_allowlist() {
+    let bytes = include_bytes!("../../../docs/provider.codex.json");
+    assert!(Profile::parse(bytes).is_some());
+    for (k, v) in [
+        ("command", "other.exe"),
+        ("configVariable", "PATH"),
+        ("id", "custom../"),
+        ("shell", "cmd"),
+        ("name", "token=bad"),
+    ] {
+        let mut data: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        data[k] = v.into();
+        assert!(Profile::parse(&serde_json::to_vec(&data).unwrap()).is_none());
+    }
+    let mut data: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+    data["arguments"] = serde_json::json!(["app-server", "--extra"]);
+    assert!(Profile::parse(&serde_json::to_vec(&data).unwrap()).is_none());
+}

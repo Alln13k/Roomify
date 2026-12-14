@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 2,
+  "id": "custom.work",
+  "name": "Travail",
+  "command": "codex.exe",
+  "configVariable": "CODEX_HOME",
+  "arguments": ["app-server"]
+}
