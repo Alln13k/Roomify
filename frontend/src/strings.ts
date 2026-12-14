@@ -1,4 +1,13 @@
 export const glossary = {
+  week: "7 j",
+  strictQuota: "La plus restrictive",
+  blockedQuota: "7 j épuisés · blocage",
+  lowQuota: "7 j presque épuisés",
+  unavailable: "indisponible",
+  available: "disponible",
+  custom: "Personnalisé",
+  unknown: "inconnu",
+  tempMXC: "MXC temporaire",
   language: "Langue",
   nextLaunch: "La langue changera au prochain lancement.",
   cue_clic: "clic",

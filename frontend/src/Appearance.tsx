@@ -79,7 +79,10 @@ export function Appearance() {
             uiText("nuit"),
             "Black",
             "Personnalisé",
-          ].map((value) => ({ value, label: value }))}
+          ].map((value) => ({
+            value,
+            label: value === "Personnalisé" ? uiText("custom") : value,
+          }))}
           value={theme}
           onChange={(theme) => appearance.setState({ theme })}
         />
@@ -144,7 +147,12 @@ export function Appearance() {
           label={labelText("quota_gauge")}
           items={["5 h", "7 j", "La plus restrictive"].map((value) => ({
             value,
-            label: value,
+            label:
+              value === "7 j"
+                ? uiText("week")
+                : value === "5 h"
+                  ? value
+                  : uiText("strictQuota"),
           }))}
           value={period}
           onChange={(period) => quotaSettings.setState({ period })}

@@ -43,7 +43,9 @@ export function Updates({
       pending.current = result;
       setUpdate(result);
       announce?.(
-        result ? uiText("roomify_2") + result.version + " disponible" : "",
+        result
+          ? uiText("roomify_2") + result.version + " " + uiText("available")
+          : "",
       );
       if (result) sound("miseÀJour");
       if (!result) setMessage(none);

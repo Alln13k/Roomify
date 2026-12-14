@@ -147,3 +147,4 @@ export function uiText<K extends keyof typeof glossary>(key: K) {
 }
 document.documentElement.lang = i18n.language;
 export const labelText = (id: keyof typeof labels) => i18n.t("labels." + id);
+export const locale = i18n.language === "en" ? "en-US" : "fr-FR";

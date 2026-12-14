@@ -1,3 +1,4 @@
+import { locale } from "./i18n";
 import { uiText } from "./i18n";
 export const displayPath = (s: string = "") =>
   s.startsWith("\\\\?\\UNC\\")
@@ -8,7 +9,15 @@ export const displayPath = (s: string = "") =>
 export const localDate = (s: string = "") =>
   s
     ? new Date(s.includes("T") ? s : s.replace(" ", "T") + "Z").toLocaleString(
-        "fr-FR",
+        locale,
+        {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        },
       )
     : uiText("date_inconnue");
 export const channel = (version: string) =>

@@ -387,7 +387,7 @@ export function useProjects(
                   <motion.div
                     key={c.id}
                     layout="position"
-                    transition={{ duration: 0.18 }}
+                    transition={{ duration: 0.22 }}
                     className="twig"
                   >
                     {(!i || !!chats[i - 1].pinned !== !!c.pinned) && (
@@ -834,8 +834,7 @@ export function useProjects(
                   detail: a.lastUsedAt
                     ? localDate(a.lastUsedAt).slice(0, 16)
                     : a.lastCheckedAt
-                      ? "" +
-                        labelText("checked") +
+                      ? labelText("checked") +
                         " " +
                         localDate(a.lastCheckedAt).slice(0, 16)
                       : labelText("never_used"),

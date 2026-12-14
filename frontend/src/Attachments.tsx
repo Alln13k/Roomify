@@ -1,3 +1,4 @@
+import { locale } from "./i18n";
 import { glossary } from "./strings";
 import { uiText } from "./i18n";
 import { useEffect, useRef, useState, type ClipboardEvent } from "react";
@@ -197,9 +198,7 @@ export function useAttachments(
                     <FileText />
                   )}
                   <Clip
-                    text={
-                      f.name + " · " + f.size.toLocaleString("fr-FR") + " o"
-                    }
+                    text={f.name + " · " + f.size.toLocaleString(locale) + " o"}
                   />
                 </Button>
                 <Button
@@ -217,7 +216,7 @@ export function useAttachments(
           <Modal title={uiText("apercu")} onClose={() => view(undefined)}>
             <strong>{focus.name}</strong>
             <p>
-              {focus.size.toLocaleString("fr-FR")}
+              {focus.size.toLocaleString(locale)}
               {uiText("octets")}{" "}
               {focus.name === glossary.presse_papiers
                 ? uiText("image_fournie_a_codex")

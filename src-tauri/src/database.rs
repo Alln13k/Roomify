@@ -175,3 +175,33 @@ fn rc2_reopen_preserves_profiles_models_and_pins() -> Result<()> {
     std::fs::remove_file(path)?;
     Ok(())
 }
+
+#[test]
+fn reopens_v040_with_account_session_and_activity() -> Result<()> {
+    let mut db = Connection::open_in_memory()?;
+    for migration in &MIGRATIONS[..7] {
+        db.execute_batch(migration)?;
+    }
+    db.pragma_update(None, "user_version", 7)?;
+    db.execute_batch(
+        "INSERT INTO accounts(id,provider_id,display_name,auth_method,position)
+         VALUES ('a','openai.codex','Atelier','account',0);
+         INSERT INTO projects(id,name,folder,account) VALUES ('p','Studio','local','a');
+         INSERT INTO conversations(id,project,title) VALUES ('c','p','Essai');
+         INSERT INTO provider_sessions(id,conversation,account,thread) VALUES(1,'c','a','test');
+         INSERT INTO messages(conversation,session,role,body,activity,effective_mode,actual_model)
+         VALUES ('c',1,'assistant','bonjour','{}','Plan','test-model');",
+    )?;
+    migrate(&mut db)?;
+    let result: String = db.query_row(
+        "SELECT a.display_name || p.name || c.title || m.body || m.activity || m.effective_mode || m.actual_model
+         FROM accounts a JOIN projects p ON p.account=a.id
+         JOIN conversations c ON c.project=p.id
+         JOIN provider_sessions s ON s.conversation=c.id AND s.account=a.id
+         JOIN messages m ON m.session=s.id AND m.conversation=c.id",
+        [],
+        |row| row.get(0),
+    )?;
+    assert_eq!(result, "AtelierStudioEssaibonjour{}Plantest-model");
+    Ok(())
+}

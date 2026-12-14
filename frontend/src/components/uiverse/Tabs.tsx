@@ -48,7 +48,7 @@ export function Tabs({
             <motion.i
               aria-hidden
               layoutId={reduced ? undefined : id}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: 0.22 }}
             />
           )}
           {icon}

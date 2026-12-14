@@ -1,3 +1,4 @@
+import { locale } from "../../i18n";
 import { uiText } from "./../../i18n";
 import { create } from "zustand";
 export type Metadata = {
@@ -44,8 +45,8 @@ export function quotaView(info?: Metadata, preference = "5 h") {
   const warning =
     week && week.remaining <= 10
       ? week.remaining === 0
-        ? "7 j épuisés · blocage"
-        : "7 j presque épuisés"
+        ? uiText("blockedQuota")
+        : uiText("lowQuota")
       : "";
   return { n, label, warning, short, week };
 }
@@ -54,8 +55,8 @@ export function remaining(info?: Metadata) {
   const { short, week, warning } = quotaView(info);
   return [short, week]
     .map((w, i) => {
-      const duration = i ? "7 j" : "5 h";
-      if (!w) return duration + " indisponible";
+      const duration = i ? uiText("week") : "5 h";
+      if (!w) return duration + " " + uiText("unavailable");
       const date = new Date((w.reset ?? 0) * 1000);
       return (
         w.remaining +
@@ -64,8 +65,8 @@ export function remaining(info?: Metadata) {
         ")" +
         uiText("reinitialisation") +
         (w.reset && Number.isFinite(date.getTime())
-          ? date.toLocaleString("fr-FR")
-          : "indisponible")
+          ? date.toLocaleString(locale)
+          : uiText("unavailable"))
       );
     })
     .concat(warning ? [warning] : [])
@@ -76,8 +77,8 @@ export function footerQuota(info: Metadata) {
   const { short, week } = quotaView(info);
   return [short, week]
     .map((w, i) => {
-      const label = i ? "7 j" : "5 h";
-      if (!w) return label + " indisponible";
+      const label = i ? uiText("week") : "5 h";
+      if (!w) return label + " " + uiText("unavailable");
       const time = new Date((w.reset ?? 0) * 1000);
       return (
         label +
@@ -85,11 +86,11 @@ export function footerQuota(info: Metadata) {
         w.remaining +
         " % ↻ " +
         (w.reset && Number.isFinite(time.getTime())
-          ? time.toLocaleTimeString("fr-FR", {
+          ? time.toLocaleTimeString(locale, {
               hour: "2-digit",
               minute: "2-digit",
             })
-          : "indisponible")
+          : uiText("unavailable"))
       );
     })
     .join("   /   ");

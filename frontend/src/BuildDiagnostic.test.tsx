@@ -108,3 +108,23 @@ it("RPC simulé · un refus explicite de confiance et un mode défini restent in
   expect(screen.queryByText(/Configurer MXC/)).toBeNull();
   expect(invoke).toHaveBeenCalledTimes(1);
 });
+it("un profil non sûr reste bloqué en anglais, indépendamment des libellés", async () => {
+  const { default: i18n } = await import("./i18n");
+  await i18n.changeLanguage("en");
+  try {
+    invoke.mockResolvedValue({
+      ...local,
+      profile: { ...local.profile, config: "illisible ou non sûr" },
+    });
+    render(<View />);
+    await screen.findByText(/Read refused/);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(invoke.mock.calls.map((c) => c[1].action)).toEqual(["inspect"]);
+    cleanup();
+    invoke.mockResolvedValue(local);
+    render(<View />);
+    await screen.findByText("Folder trust");
+  } finally {
+    await i18n.changeLanguage("fr");
+  }
+});

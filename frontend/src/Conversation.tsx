@@ -1,3 +1,4 @@
+import { locale } from "./i18n";
 import { glossary } from "./strings";
 import { labelText } from "./i18n";
 import { type Diagnostic } from "./BuildDiagnostic";
@@ -18,7 +19,7 @@ import { Fragment } from "react";
 import { WrapText, RotateCcw } from "lucide-react";
 import { Inspector } from "./Inspector";
 
-import { AI } from "./components/uiverse/AI";
+import { AI } from "./Orb";
 import { Cubes } from "./components/uiverse/Cubes";
 import { Generating } from "./components/uiverse/Generating";
 import { MessageBox } from "./components/uiverse/MessageBox";
@@ -1016,7 +1017,7 @@ export function Conversation({
                 ? " " +
                   labelText("resets") +
                   " " +
-                  new Date(limit.reset * 1000).toLocaleString("fr-FR")
+                  new Date(limit.reset * 1000).toLocaleString(locale)
                 : ""}{" "}
               {destination && (
                 <Button

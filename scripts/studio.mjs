@@ -15,16 +15,38 @@ try {
       page.setDefaultTimeout(8000);
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
-      await page.addInitScript(fixture, { theme, count: 5 });
-      await page.addInitScript(() => {
+      function scenario() {
         const base = window.__TAURI_INTERNALS__.invoke;
+        window.__TAURI_INTERNALS__.transformCallback = () => 1;
         window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
           if (cmd === "list_accounts" && window.loading)
             return new Promise((resolve) => {
               window.finish = () => resolve(base(cmd, args));
             });
           if (cmd === "list_accounts" && window.fail) throw Error("offline");
+          if (cmd === "workspace" && args.action.kind === "transfer")
+            return {
+              summary: "Conserver la sélection dans la barre latérale.",
+              threshold: 16384,
+            };
+          if (cmd === "ask")
+            return new Promise((done) => {
+              window.done = done;
+              args.events.onmessage({
+                approval: "ticket",
+                action: "commandExecution",
+                sandbox: "read-only",
+                policy: "untrusted",
+                info: { commande: "Get-ChildItem", dossier: "C:\\Studio" },
+              });
+            });
+          if (cmd === "control") {
+            window.answer = args.accept;
+            window.done();
+            return;
+          }
           const data = await base(cmd, args);
+          if (cmd === "workspace" && data?.chats) data.chats[0].owner = "0";
           if (cmd === "workspace" && args.action.kind === "history") {
             for (const m of data)
               Object.assign(m, {
@@ -49,6 +71,16 @@ try {
           }
           return data;
         };
+      }
+      await page.addInitScript({
+        content:
+          "(" +
+          fixture.toString() +
+          ")(" +
+          JSON.stringify({ theme, count: 5 }) +
+          ");(" +
+          scenario.toString() +
+          ")()",
       });
       async function shot(name) {
         await page.evaluate(() => document.fonts.ready);
@@ -82,6 +114,35 @@ try {
       await page.goto("http://127.0.0.1:4173");
       await click("Compris");
       await page.getByText("Aucun projet ouvert").waitFor();
+      const ratios = await page.locator(".app").evaluate((el) => {
+        const style = getComputedStyle(el);
+        function lum(key) {
+          const channels = style
+            .getPropertyValue("--" + key)
+            .trim()
+            .slice(1)
+            .match(/../g)
+            .map((x) => parseInt(x, 16) / 255)
+            .map((v) =>
+              v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+            );
+          return (
+            0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+          );
+        }
+        return ["fg", "muted", "accent", "bad", "good", "warn"].flatMap((f) =>
+          ["base", "raised", "rail"].map((b) => {
+            const x = lum(f),
+              y = lum(b);
+            return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+          }),
+        );
+      });
+      assert.ok(Math.min(...ratios) >= 4.5, theme + " " + ratios);
+      assert.equal(
+        await page.locator(".app").getAttribute("data-still"),
+        "true",
+      );
       await shot("vide");
       if (await page.locator(".app[data-mini=true]").count())
         await click("Rail latéral");
@@ -101,7 +162,21 @@ try {
       await page.getByRole("combobox", { name: "Compte", exact: true }).click();
       await page.locator(".choices").waitFor();
       await shot("menu");
+      await page.getByRole("option", { name: /^Compte 1/ }).click();
+      await page
+        .getByText("Résumé modifiable", { exact: false })
+        .first()
+        .waitFor();
+      await shot("bascule");
       await page.keyboard.press("Escape");
+      await page
+        .getByLabel("Message", { exact: true })
+        .fill("Liste les fichiers du projet.");
+      await click("Envoyer");
+      await page.locator("dialog").waitFor();
+      await shot("autorisation");
+      await page.keyboard.press("Escape");
+      assert.equal(await page.evaluate(() => window.answer), false);
       await page.getByTitle("Fichiers, commandes et contexte").click();
       await shot("inspecteur");
       await page.keyboard.press("Control+k");

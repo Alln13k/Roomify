@@ -1,3 +1,4 @@
+import { locale } from "./i18n";
 import { labelText } from "./i18n";
 import { Choice } from "./Choice";
 import { uiText } from "./i18n";
@@ -125,7 +126,7 @@ function Command({ row }: { row: Entry }) {
       <small>
         {labelText("folder")} {row.cwd || missing} {labelText("observed_start")}{" "}
         {row.start
-          ? new Date(row.start * 1000).toLocaleTimeString("fr-FR")
+          ? new Date(row.start * 1000).toLocaleTimeString(locale)
           : missing}{" "}
         {labelText("duration")}{" "}
         {row.duration != null ? row.duration + " ms" : missing}{" "}
@@ -171,7 +172,7 @@ export function Activity({
             {e.kind} {e.state} {e.path} {e.to && "→ " + e.to}{" "}
             {e.command && <code>{e.command}</code>}{" "}
             {e.references != null &&
-              " · " + e.references + " " + labelText("references") + ""}
+              " · " + e.references + " " + labelText("references")}
           </li>
         ))}
       </ol>

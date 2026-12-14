@@ -1,3 +1,4 @@
+import { locale } from "./i18n";
 import { uiText } from "./i18n";
 import { useState } from "react";
 import {
@@ -29,7 +30,7 @@ export function Quota({ id }: { id?: string }) {
       ? uiText("quota_non_disponible")
       : remaining(meta)) +
     (meta?.updated
-      ? uiText("actualise_le") + new Date(meta.updated).toLocaleString("fr-FR")
+      ? uiText("actualise_le") + new Date(meta.updated).toLocaleString(locale)
       : "");
   const Icon =
     n === null
@@ -89,7 +90,7 @@ export function Quota({ id }: { id?: string }) {
         <span key={n}>
           {n === null
             ? uiText("quota_non_disponible")
-            : label + " · " + n + " %"}
+            : (label === "7 j" ? uiText("week") : label) + " · " + n + " %"}
         </span>
         {warning && <strong>{warning}</strong>}
       </button>

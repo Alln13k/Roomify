@@ -248,7 +248,7 @@ export function AccountsPage() {
                   </small>
                   <small>
                     {[
-                      p.capabilities.accountLogin && "Compte",
+                      p.capabilities.accountLogin && uiText("compte"),
                       p.capabilities.apiKey && labelText("api_key"),
                     ]
                       .filter(Boolean)

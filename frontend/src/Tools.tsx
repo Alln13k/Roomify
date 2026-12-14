@@ -1,3 +1,4 @@
+import { locale } from "./i18n";
 import { labelText } from "./i18n";
 import { useMode } from "./Conversation";
 import { uiText } from "./i18n";
@@ -184,7 +185,7 @@ export function Tools() {
             <br />
             {uiText("derniere_verification")}{" "}
             {s.checked
-              ? new Date(s.checked * 1000).toLocaleString("fr-FR")
+              ? new Date(s.checked * 1000).toLocaleString(locale)
               : "jamais"}
           </small>
           <Choice

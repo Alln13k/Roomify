@@ -301,7 +301,7 @@ export function Manager({
               return (
                 <motion.div
                   layout="position"
-                  transition={{ duration: 0.18 }}
+                  transition={{ duration: 0.22 }}
                   key={a.id}
                   className="account"
                 >

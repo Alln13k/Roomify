@@ -1,3 +1,5 @@
+import { labels } from "./labels";
+import { uiText } from "./i18n";
 import { labelText } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
@@ -75,29 +77,24 @@ export function BuildDiagnostic({
     last?.accountId === accountId || !last?.accountId ? last : undefined;
   const state = event ?? local;
   const profile = local?.profile ?? event?.profile;
-  const unsafe = profile?.config === labelText("unreadable_or_unsafe");
+  const unsafe = profile?.config === labels.unreadable_or_unsafe;
   const report = state
     ? [
-        "Codex " +
-          state.version +
-          " " +
-          labelText("isolated_roomify_profile") +
-          "",
+        "Codex " + state.version + " " + labelText("isolated_roomify_profile"),
         displayPath(state.cwd),
-        "config.toml · " + (profile?.config ?? "inconnu"),
-        "" +
-          labelText("local_trust") +
+        "config.toml · " + (profile?.config ?? uiText("unknown")),
+        labelText("local_trust") +
           " " +
-          (profile?.trust ?? "inconnu") +
+          (profile?.trust ?? uiText("unknown")) +
           " (" +
-          (profile?.source ?? "indisponible") +
+          (profile?.source ?? uiText("unavailable")) +
           ")",
-        "windows.sandbox · " + (profile?.sandbox ?? "inconnu"),
-        "" + labelText("requested_policy") + " " + state.policy + " / user",
+        "windows.sandbox · " + (profile?.sandbox ?? uiText("unknown")),
+        labelText("requested_policy") + " " + state.policy + " / user",
         labelText("requested_sandbox_workspacewrite") +
-          (state.temporaryMxc ? " · MXC temporaire" : ""),
-        "" + labelText("response") + " " + state.sandbox,
-        "" + labelText("windows") + " " + state.readiness,
+          (state.temporaryMxc ? " · " + uiText("tempMXC") : ""),
+        labelText("response") + " " + state.sandbox,
+        labelText("windows") + " " + state.readiness,
         state.cause ??
           (state.sandbox === "workspaceWrite"
             ? labelText("protections_confirmed_at_thread_start_actual")
@@ -155,7 +152,7 @@ export function BuildDiagnostic({
                 .catch(() => fail(labelText("copy_failed")))
             }
           >
-            {copied ? labelText("copied") : "Copier"}
+            {copied ? labelText("copied") : uiText("copier")}
           </Button>
         </>
       )}
@@ -195,7 +192,7 @@ export function BuildDiagnostic({
               </Button>
             </>
           )}
-          {profile?.source === labelText("no_local_entry") && local && (
+          {profile?.source === labels.no_local_entry && local && (
             <details>
               <summary>{labelText("folder_trust")}</summary>
               <p>{labelText("granting_trust_may_enable_programs_defined")}</p>

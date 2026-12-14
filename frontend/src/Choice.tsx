@@ -208,7 +208,7 @@ export function Choice({
                     <CircleDot />
                     <span className="grow" title={i.label}>
                       <span className="optionName">{i.label}</span>
-                      {i.detail && <small>{i.detail}</small>}
+                      {i.detail && <small title={i.detail}>{i.detail}</small>}
                     </span>
                     {i.badge && <small className="count">{i.badge}</small>}
                     {value === i.value && <Check />}

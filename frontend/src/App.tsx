@@ -9,7 +9,7 @@ import { Tabs } from "./components/uiverse/Tabs";
 import { Vertical } from "./components/uiverse/Vertical";
 import { Toggle } from "./components/uiverse/Toggle";
 import { Bell } from "./components/uiverse/Bell";
-import { AI } from "./components/uiverse/AI";
+import { AI } from "./Orb";
 import { Star } from "./components/uiverse/Star";
 import { credits } from "./components/uiverse/credits";
 import { CardMenu } from "./components/uiverse/CardMenu";
@@ -729,14 +729,12 @@ export function App() {
                             .writeText(
                               [
                                 "Roomify " + version,
-                                "" +
-                                  labelText("provider") +
+                                labelText("provider") +
                                   " " +
                                   (active?.providerId.startsWith("custom.")
                                     ? labelText("custom_profile")
                                     : (name ?? labelText("none_selected"))),
-                                "" +
-                                  labelText("status") +
+                                labelText("status") +
                                   " " +
                                   (incident ||
                                     (error
