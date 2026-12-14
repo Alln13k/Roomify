@@ -5,7 +5,7 @@ permissions:
   actions: read
 jobs:
   preview:
-    if: github.ref == 'refs/heads/feat/rc6'
+    if: github.ref == 'refs/heads/feat/continuite'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,5 +48,5 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "CI non validée" }
           $files = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe*
           if ($files.Count -ne 2) { throw "Installateur ou signature manquante" }
-          gh release create v0.4.0-rc.6 $files.FullName --target $env:GITHUB_SHA --prerelease --latest=false --title "Roomify 0.4.0-rc.6 — test" --notes "Diagnostic du profil Codex isolé, cause du repli en Plan et assistant Windows sur confirmation. Installer manuellement, puis suivre docs/test-0.4.0-rc.6.md. La version stable reste 0.3.0."
+          gh release create v0.4.0-validation.1 $files.FullName --target $env:GITHUB_SHA --prerelease --latest=false --title "Roomify 0.4.0-validation.1 — test" --notes "Basculement manuel entre profils Codex et aperçu de reprise. Aucun envoi automatique. Autres services non activés. Sauvegarder la base puis suivre docs/test-0.4.0.md. La version stable reste 0.3.0."
           if ($LASTEXITCODE -ne 0) { throw "Publication échouée" }

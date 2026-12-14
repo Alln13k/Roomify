@@ -1,3 +1,7 @@
+## Validation 0.4.0
+
+Aucun binaire de fournisseur ni nouvelle bibliothèque embarquée. La CLI Codex est installée séparément sous ses propres conditions. Les autres marques identifient les services évalués, sans affiliation. Voir [les références](docs/providers.md).
+
 # Licences tierces de l’interface Roomify
 
 ## Uiverse

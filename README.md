@@ -1,5 +1,7 @@
 # Roomify
 
+[Validation Windows 0.4.0-validation.1](docs/NOTES_TESTEURS.md) · [Essai à deux comptes](docs/test-0.4.0.md) · [Compatibilité](docs/providers.md). La discussion conserve ses messages quand vous changez de profil Codex. Vérifiez le résumé avant tout partage. Aucun renvoi automatique. Les autres services restent indisponibles.
+
 La [stable 0.3.0](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0) réunit les comptes Codex, les projets et les conversations. La [candidate 0.4.0-rc.6](docs/test-0.4.0-rc.6.md) précise pourquoi Codex revient en lecture seule et permet de vérifier chaque profil Windows. Les pré-releases s’installent manuellement.
 
 ## Aperçu

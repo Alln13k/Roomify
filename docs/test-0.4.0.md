@@ -1,12 +1,16 @@
-# Test Windows 0.4.0-rc.1
+# Validation Windows de 0.4.0-validation.1
 
-1. Fermer Roomify et sauvegarder en privé la base locale et ses éventuels fichiers WAL et SHM. Ne pas toucher aux identifiants. Installer manuellement la candidate signée sous le même utilisateur. Ne jamais rétrograder une base migrée.
-2. Vérifier version, comptes, modèles, projets, historique et contexte. Tester la vérification au démarrage puis le catalogue et l’ajout d’un profil autorisé. Annuler une connexion.
-3. Vérifier la barre de titre, double-clic, déplacement, réduction, fermeture et les cinq tailles de 960 × 600 à 1920 × 1080 aux échelles Windows 100, 125 et 150 %. Examiner les noms longs.
-4. Essayer Ctrl+K, Ctrl+/, la navigation au clavier, le rail réduit, l’ouverture d’un dossier jetable et la modification du compte par défaut. Un fil déjà lié doit rester inchangé.
-5. Ouvrir un fil, choisir un modèle disponible et joindre un texte témoin non sensible. Baisser le seuil de confirmation, contrôler le refus sans accord, puis confirmer et demander le mot témoin. Tester la reprise du fil.
-6. Pendant une réponse longue, remonter puis revenir en bas. Copier du code. Arrêter la génération, puis tester une erreur et la restauration du brouillon.
-7. En lecture seule, examiner une demande de commande et la refuser. Vérifier le fichier témoin. Un accord peut sortir des restrictions initiales. Dans un dossier jetable uniquement, tester l’écriture explicite, le diff par fichier et la sortie. Restaurer la lecture seule.
-8. Redimensionner et replier le panneau, vérifier la mémorisation. Comparer les profils, la réduction des animations de Windows, le cristal et le repli statique. Tester les sons, leur volume, le mode muet et le retour après réduction.
-9. Garder une CLI indépendante ouverte. Fermer Roomify pendant un échange et vérifier dans le gestionnaire des tâches que seuls ses propres processus disparaissent. Rouvrir et vérifier les données.
-10. Vérifier la recherche de mises à jour depuis une installation stable distincte. Aucune candidate ne doit être proposée. Signaler les anomalies sans identifiant ni donnée privée.
+Essais réels à effectuer par Allan. Aucune saturation de quota à provoquer.
+
+1. Fermer Roomify. Sauvegarder en privé %LOCALAPPDATA%\Roomify\roomify.sqlite3 et ses éventuels WAL/SHM. Installer la pré-release manuellement sous le même utilisateur. Ne pas rouvrir une base migrée avec une ancienne version.
+2. Contrôler les anciens projets, messages et réglages. Sur une installation neuve vérifier Proposer pour les outils et préparation automatique désactivée.
+3. Dans Comptes, vérifier le binaire officiel et connecter deux comptes ChatGPT autorisés A et B distincts. Vérifier leurs états. Ne jamais ouvrir de fichier d’identifiants.
+4. Dans un projet jetable en Plan, envoyer avec A un mot témoin non sensible. Joindre une référence texte. Écrire un brouillon.
+5. Choisir B dans la même discussion. Examiner résumé, instructions, références, taille et estimation. Annuler et contrôler le brouillon. Recommencer en retirant un détail et en remplaçant le mot par un autre. Confirmer puis envoyer. Vérifier le mot de remplacement, les auteurs et le séparateur. Un échec avant le tour doit laisser A intact.
+6. Revenir vers A. Tester un seuil très bas, le refus sans accord puis la confirmation. Le résumé IA facultatif coûte des jetons et transmet le texte au compte sélectionné. Ne le tester qu’avec autorisation.
+7. Changer pendant une génération. Attendre ou arrêter explicitement. Contrôler le nettoyage des processus et le maintien d’une CLI indépendante. Vérifier le mode réellement confirmé. Ne pas modifier le bac à sable pour cet essai.
+8. Fermer et rouvrir. Vérifier la discussion unique et les auteurs. Déconnecter B et vérifier A. Reconnecter B, déconnecter A et vérifier B. Ne partager aucune information personnelle comme preuve.
+9. Si une limite survient naturellement, contrôler durée, heure locale et indisponibilité de la cible limitée. Vérifier les propositions facultatives et l’absence de renvoi automatique. Respecter les restrictions.
+10. Essai du profil personnalisé avec [la déclaration validée](provider.codex.json). Approuver le binaire, connecter un profil autorisé et refaire les étapes 4 à 8. Même moteur Codex.
+11. Inter-fournisseurs réels en attente. Quand deux services seront officiellement utilisables, répéter les étapes 3 à 8 avec deux profils par service. Vérifier avertissement, autorisation de partager, outils, protections et modèle du destinataire. Claude Code, Gemini, Cursor et OpenCode doivent rester indisponibles ici.
+12. Vérifier le diagnostic copié, la confidentialité et la page Issues. Contrôler que la stable ne propose aucune pré-release.

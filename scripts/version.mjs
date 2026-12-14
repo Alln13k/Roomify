@@ -12,7 +12,7 @@ const files = new Map(
 const check = process.argv[2] === "--check";
 const version = check ? files.get(pkg).version : process.argv[2];
 if (
-  !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-rc\.(0|[1-9]\d*))?$/.test(
+  !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-(?:rc|validation)\.(0|[1-9]\d*))?$/.test(
     version,
   )
 )

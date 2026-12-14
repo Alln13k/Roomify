@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 0.4.0-validation.1 — validation des jalons 5 et 6
+
+- Migration 006, sessions par compte et auteurs dans la discussion. Reprise avec résumé local éditable, seuil contrôlé côté Rust et option IA sur demande.
+- Détection des limites structurées et préparation facultative sans envoi automatique. Profil local à commande strictement validée.
+- Proposer sur une nouvelle installation, rappel des conditions, diagnostic de support et [notes testeurs](docs/NOTES_TESTEURS.md).
+
 ## 0.4.0-rc.6 — pré-release publiée le 14 décembre 2026
 
 - Diagnostic Build lié au compte et au projet, lecture ciblée de la confiance et du mode Windows, explications de notConfigured, updateRequired et ready.
