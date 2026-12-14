@@ -8,7 +8,10 @@ use tokio::{
 };
 const LIMIT: u64 = 64 * 1024;
 
-async fn send(stdin: &mut tokio::process::ChildStdin, value: &Value) -> Result<(), ProviderError> {
+pub(crate) async fn send(
+    stdin: &mut tokio::process::ChildStdin,
+    value: &Value,
+) -> Result<(), ProviderError> {
     let mut bytes = serde_json::to_vec(value).map_err(|_| ProviderError::OperationFailed)?;
     bytes.push(b'\n');
     stdin
@@ -20,7 +23,7 @@ async fn send(stdin: &mut tokio::process::ChildStdin, value: &Value) -> Result<(
         .await
         .map_err(|_| ProviderError::OperationFailed)
 }
-async fn response(
+pub(crate) async fn response(
     stdout: &mut BufReader<tokio::process::ChildStdout>,
     id: u64,
 ) -> Result<Value, ProviderError> {

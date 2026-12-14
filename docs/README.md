@@ -1,5 +1,7 @@
 # Documentation Roomify
 
+[RC6 · diagnostic du profil Codex et validation Windows](test-0.4.0-rc.6.md)
+
 [RC5 · tests, diagnostic, publication et neuf captures Chromium](test-0.4.0-rc.5.md)
 
 Pour reprendre le projet, lire dans cet ordre :

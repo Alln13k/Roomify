@@ -1,3 +1,4 @@
+import { BuildDiagnostic, type Diagnostic } from "./BuildDiagnostic";
 import { uiText } from "./i18n";
 import { Quota } from "./Quota";
 import { Choice } from "./Choice";
@@ -47,14 +48,7 @@ import { Button, Modal } from "./ui";
 
 type Message = { role: string; body: string; created?: string };
 type Frame = {
-  diagnostic?: {
-    version: string;
-    cwd: string;
-    policy: string;
-    sandbox: string;
-    readiness: string;
-    cause: string | null;
-  };
+  diagnostic?: Diagnostic;
   temporary?: boolean;
   contextWindow?: number;
   windows?: import("./features/accounts/metadata").Metadata["windows"];
@@ -351,31 +345,14 @@ export function Conversation({
   const [enabled, enable] = useState(false),
     [confirmWrite, promptWrite] = useState(false);
   const write = enabled;
-  const [mxc, setMxc] = useState(false);
+  const [mxcFor, setMxc] = useState<string>();
+  const mxc = !!accountId && mxcFor === accountId;
   const [diagnostic, diagnose] = useState<Frame["diagnostic"]>();
   const effective =
     write &&
     frame.diagnostic?.sandbox === "workspaceWrite" &&
     !frame.diagnostic.cause;
   const [guide, showGuide] = useState(false);
-  const report = diagnostic
-    ? [
-        "Codex " + diagnostic.version,
-        displayPath(diagnostic.cwd),
-        "Politique demandée · " + diagnostic.policy + " / user",
-        "Bac à sable demandé · workspace-write",
-        "Réponse · " + diagnostic.sandbox,
-        "Windows · " + diagnostic.readiness,
-        diagnostic.readiness === "notConfigured"
-          ? "Bac à sable non configuré pour ce profil. Vérifiez la configuration ou essayez MXC avec votre accord."
-          : diagnostic.readiness === "updateRequired"
-            ? "Mise à niveau du bac à sable nécessaire depuis Codex."
-            : "La disponibilité ne garantit pas les droits sur le dossier.",
-        "Confiance du projet · indisponible",
-        diagnostic.cause ?? "Protections confirmées au démarrage du fil.",
-      ].join("\n")
-    : "";
-
   const [panel, toggle] = useState(
     () => innerWidth >= 1200 && localStorage.getItem("roomify.open") === "yes",
   );
@@ -583,64 +560,34 @@ export function Conversation({
       {files.overlay}
       <div className="chat">
         <header className="row chatHeading">
-          <Button onClick={() => showGuide(true)}>Diagnostic Build</Button>
-          {guide && (
-            <Modal title="Diagnostic Build" onClose={() => showGuide(false)}>
-              <p>
-                Plan lit le projet. Build demande l’écriture dans le projet avec
-                approbations. Le résultat du contrôle apparaît au premier envoi.
-              </p>
-              {report && (
-                <>
-                  <pre
-                    style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-                  >
-                    {report}
-                  </pre>
-                  <Button
-                    onClick={() =>
-                      void navigator.clipboard
-                        .writeText(report)
-                        .then(() => mark(-2))
-                        .catch(() => fail(uiText("copie_impossible")))
-                    }
-                  >
-                    {copied === -2 ? "Copié" : "Copier"}
-                  </Button>
-                </>
-              )}
-              <ol>
-                <li>
-                  Dans ce dossier, ouvrez la CLI officielle avec{" "}
-                  <code>codex</code>. Vérifiez le chemin et la confiance du
-                  projet avant de consentir.
-                </li>
-                <li>
-                  Suivez les indications du bac à sable Windows dans Codex. Le
-                  profil indépendant peut différer de celui du compte Roomify.
-                  Aucun changement de confiance ou de droits ici.
-                </li>
-                <li>
-                  Si Windows et votre organisation le permettent, essayez MXC
-                  pour les prochains envois Build de cette conversation. Si la
-                  sélection explicite échoue, décochez-la et restez en Plan.
-                </li>
-              </ol>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={mxc}
-                  disabled={!!pending}
-                  onChange={(e) => {
-                    setMxc(e.target.checked);
-                    update({});
-                    enable(false);
-                  }}
-                />{" "}
-                Utiliser MXC pour Build (temporaire, sans modifier la
-                configuration)
-              </label>
-            </Modal>
+          <Button
+            disabled={!!pending || !accountId}
+            onClick={() => showGuide(true)}
+          >
+            Diagnostic Build
+          </Button>
+          {guide && accountId && (
+            <BuildDiagnostic
+              key={accountId}
+              id={id}
+              accountId={accountId}
+              account={account}
+              last={diagnostic}
+              automatic={useMode.getState().automatic}
+              mxc={mxc}
+              onMxc={(value) => {
+                setMxc(value ? accountId : undefined);
+                update({});
+                enable(false);
+              }}
+              onResult={(d) => {
+                diagnose(d);
+                fail("");
+                enable(false);
+                update({});
+              }}
+              onClose={() => showGuide(false)}
+            />
           )}
           <Clip
             text={

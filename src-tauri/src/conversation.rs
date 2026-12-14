@@ -202,7 +202,16 @@ pub async fn ask(
             json!(texts)
         ))
     }
+    let profile = if write {
+        let home = crate::environment::account_home(&state.root, &account.provider_id, &owner)
+            .map_err(|_| DB)?;
+        crate::providers::build_profile::profile(&home, cwd)
+    } else {
+        Default::default()
+    };
     let req = Request {
+        probe_only: false,
+        profile,
         automatic: options.automatic,
         effort,
         images,
@@ -232,6 +241,8 @@ pub async fn ask(
     let record = |mut event: Value| {
         if event.get("diagnostic").is_some() {
             event["diagnostic"]["version"] = json!(version);
+            event["diagnostic"]["temporaryMxc"] = json!(options.mxc);
+            event["diagnostic"]["accountId"] = json!(owner);
         }
         if let Some(model) = event["model"].as_str() {
             if model.len() > 256 || !clean(model) {

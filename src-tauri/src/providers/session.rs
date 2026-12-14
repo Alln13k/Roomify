@@ -10,6 +10,8 @@ const INVALID: &str =
     "Protocole ou protections incompatibles. Vérifiez la version de Codex et son bac à sable.";
 pub const STOP: &str = "Réponse interrompue.";
 pub struct Request {
+    pub probe_only: bool,
+    pub profile: super::build_profile::Profile,
     pub cwd: String,
     pub instructions: String,
     pub input: String,
@@ -108,7 +110,11 @@ fn failure(value: &Value) -> &'static str {
     }
 }
 // Messages deliberately describe only which check failed, never the received values.
+#[cfg(test)]
 fn verify_protections(result: &Value, req: &Request) -> Result<()> {
+    verify_windows(result, req, "indisponible")
+}
+fn verify_windows(result: &Value, req: &Request, readiness: &str) -> Result<()> {
     if result["approvalPolicy"] != policy(req) || result["approvalsReviewer"] != "user" {
         return Err("Codex n’a pas confirmé la politique d’approbation demandée. Envoi annulé.");
     }
@@ -117,8 +123,17 @@ fn verify_protections(result: &Value, req: &Request) -> Result<()> {
     } else {
         "readOnly"
     };
+    if req.write && readiness == "updateRequired" {
+        return Err("Windows · Codex signale que la préparation du bac à sable élevé est absente ou obsolète (updateRequired). Suivez la procédure administrateur dans Diagnostic Build. Retour en Plan, brouillon conservé.");
+    }
     if req.write && result["sandbox"]["type"] == "readOnly" {
-        return Err("Codex a maintenu le bac à sable en lecture seule. Le mode Build est suspendu. Retour en Plan, brouillon conservé. Ouvrez Diagnostic Build pour vérifier le bac à sable Windows.");
+        return Err(match readiness{
+        "notConfigured" if req.profile.sandbox=="absent"=>"Windows · aucun bac à sable actif et windows.sandbox absent du profil isolé de ce compte. Codex impose la lecture seule. Dans Diagnostic Build, essayez MXC temporaire puis revérifiez. Plan actif, brouillon conservé.",
+        "notConfigured"=>"Windows · Codex signale qu’aucun bac à sable n’est actif pour ce compte (notConfigured). Codex impose la lecture seule. Dans Diagnostic Build, vérifiez le mode local et les règles du poste avant de réessayer. Plan actif, brouillon conservé.",
+
+        "ready"=>"Windows · bac à sable prêt, mais Codex a renvoyé la lecture seule. Cause exacte inconnue. Vérifiez la confiance et les restrictions du projet dans Diagnostic Build, puis comparez avec un fil neuf. Plan actif, brouillon conservé.",
+        _=>"Codex a maintenu la lecture seule sans préciser l’état Windows. Le mode Build est suspendu. Dans Diagnostic Build, revérifiez le profil et comparez la CLI. Plan actif, brouillon conservé."
+        });
     }
     if result["sandbox"]["type"] != mode
         || result["sandbox"]["networkAccess"] != false
@@ -173,7 +188,7 @@ pub async fn exchange(
                 let cause = failure(&v["error"]);
                 if phase == 2 && req.write {
                     emit(
-                        json!({"diagnostic":{"cwd":req.cwd,"policy":policy(&req),"readiness":readiness,"sandbox":"indisponible","cause":"Codex a refusé le démarrage ou la reprise du fil. Vérifiez le dossier et la configuration Windows."}}),
+                        json!({"diagnostic":{"profile":req.profile,"cwd":req.cwd,"policy":policy(&req),"readiness":readiness,"sandbox":"indisponible","cause":"Codex a refusé le démarrage ou la reprise du fil. Vérifiez le dossier et la configuration Windows."}}),
                     )?;
                 }
                 return Err(
@@ -209,11 +224,18 @@ pub async fn exchange(
                         };
                         phase = 1;
                     }
-                    let mut params = json!({"cwd":req.cwd,"developerInstructions":req.instructions,"approvalPolicy":policy(&req),"approvalsReviewer":"user","sandbox":if req.write{"workspace-write"}else{"read-only"}});
+                    // The process already runs in the checked folder. Passing cwd to thread/start
+                    // can persist implicit trust in Codex 0.177.4 (thread_processor.rs:1573).
+                    // Always require the returned cwd to match before starting any turn.
+                    let mut params = json!({"developerInstructions":req.instructions,"approvalPolicy":policy(&req),"approvalsReviewer":"user","sandbox":if req.write{"workspace-write"}else{"read-only"}});
+                    if req.probe_only {
+                        params["ephemeral"] = json!(true);
+                    }
                     if let Some(model) = &req.model {
                         params["model"] = json!(model);
                     }
                     let name = if let Some(id) = &req.thread {
+                        params["cwd"] = json!(req.cwd);
                         params["threadId"] = json!(id);
                         "thread/resume"
                     } else {
@@ -222,7 +244,7 @@ pub async fn exchange(
                     send(&mut w, json!({"method":name,"id":2,"params":params})).await?;
                 }
                 2 => {
-                    let protection = verify_protections(result, &req);
+                    let protection = verify_windows(result, &req, readiness);
                     if req.write {
                         let sandbox = match result["sandbox"]["type"].as_str() {
                             Some("workspaceWrite") => "workspaceWrite",
@@ -230,10 +252,13 @@ pub async fn exchange(
                             _ => "indisponible",
                         };
                         emit(
-                            json!({"diagnostic":{"cwd":req.cwd,"policy":policy(&req),"readiness":readiness,"sandbox":sandbox,"cause":protection.as_ref().err()}}),
+                            json!({"diagnostic":{"profile":req.profile,"cwd":req.cwd,"policy":policy(&req),"readiness":readiness,"sandbox":sandbox,"cause":protection.as_ref().err()}}),
                         )?;
                     }
                     protection?;
+                    if req.probe_only {
+                        return Ok(String::new());
+                    }
                     thread = result["thread"]["id"].as_str().ok_or(INVALID)?.to_owned();
                     if uuid::Uuid::parse_str(&thread).is_err()
                         || req.thread.as_ref().is_some_and(|id| *id != thread)
@@ -417,6 +442,8 @@ mod tests {
     use super::*;
     fn request() -> Request {
         Request {
+            probe_only: false,
+            profile: Default::default(),
             cwd: "project".into(),
             instructions: "fr".into(),
             input: "Salut".into(),
@@ -570,6 +597,66 @@ mod tests {
         assert_eq!(data["diagnostic"]["readiness"], "notConfigured");
         assert_eq!(data["diagnostic"]["sandbox"], "readOnly");
         assert!(!data.to_string().contains("REDACT_ME"));
+    }
+    #[test]
+    fn exact_readiness_causes() {
+        let mut req = request();
+        req.write = true;
+        req.profile.sandbox = "absent";
+        let r = json!({"approvalPolicy":"untrusted","approvalsReviewer":"user","sandbox":{"type":"readOnly","networkAccess":false},"cwd":"project"});
+        for (status, reason) in [
+            ("notConfigured", "windows.sandbox absent"),
+            ("updateRequired", "administrateur"),
+            ("ready", "Cause exacte inconnue"),
+            ("indisponible", "sans préciser"),
+        ] {
+            assert!(verify_windows(&r, &req, status)
+                .unwrap_err()
+                .contains(reason));
+        }
+        req.profile.trust = "oui";
+        assert!(verify_windows(&r, &req, "notConfigured")
+            .unwrap_err()
+            .contains("windows.sandbox absent"));
+    }
+    #[tokio::test]
+    async fn probe_has_no_cwd_override_no_prompt_and_never_starts_a_turn() {
+        let (io, server) = tokio::io::duplex(8192);
+        let (r, w) = tokio::io::split(io);
+        let (_tx, rx) = mpsc::channel(1);
+        let mut req = request();
+        req.write = true;
+        req.probe_only = true;
+        let mut data = Value::Null;
+        let run = exchange(r, w, req, rx, |v| {
+            data = v;
+            Ok(())
+        });
+        let peer = async {
+            let mut s = BufReader::new(server);
+            packet(&mut s).await.unwrap();
+            send(s.get_mut(), json!({"id":1,"result":{}}))
+                .await
+                .unwrap();
+            packet(&mut s).await.unwrap();
+            assert_eq!(
+                packet(&mut s).await.unwrap()["method"],
+                "windowsSandbox/readiness"
+            );
+            send(s.get_mut(), json!({"id":9,"result":{"status":"ready"}}))
+                .await
+                .unwrap();
+            let open = packet(&mut s).await.unwrap();
+            assert_eq!(open["method"], "thread/start");
+            assert!(open["params"].get("cwd").is_none());
+            assert_eq!(open["params"]["ephemeral"], true);
+            assert!(open["params"].get("input").is_none());
+            send(s.get_mut(),json!({"id":2,"result":{"approvalPolicy":"untrusted","approvalsReviewer":"user","cwd":"project","sandbox":{"type":"workspaceWrite","networkAccess":false}}})).await.unwrap();
+            assert!(packet(&mut s).await.is_err());
+        };
+        let (res, _) = tokio::join!(run, peer);
+        assert!(res.unwrap().is_empty());
+        assert_eq!(data["diagnostic"]["sandbox"], "workspaceWrite");
     }
     async fn handshake(io: tokio::io::DuplexStream) -> BufReader<tokio::io::DuplexStream> {
         let mut client = BufReader::new(io);

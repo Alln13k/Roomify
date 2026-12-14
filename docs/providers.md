@@ -1,5 +1,11 @@
 # Ajouter un fournisseur
 
+## RC6 · diagnostic du profil Codex
+
+Le module Rust providers/build_profile.rs limite la lecture à la confiance locale et au mode Windows du compte. build_assistant.rs valide les identifiants et le chemin, épingle le profil et délègue à la CLI officielle les changements explicitement confirmés. Nouveau fil sans substitution cwd pour éviter la confiance implicite. Le répertoire du processus est validé, puis comparé au dossier renvoyé avant tout tour. [Sources, limites et tests](test-0.4.0-rc.6.md).
+
+## Intégration
+
 Pour le comportement actuel, consulter le [contrat 0.4.0-rc.3](#contrat-040-rc3). Les sections des versions antérieures sont historiques.
 
 ## Contrat de la version 0.2.0

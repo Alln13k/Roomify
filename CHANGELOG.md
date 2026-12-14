@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 0.4.0-rc.6 — pré-release
+
+- Diagnostic Build lié au compte et au projet, lecture ciblée de la confiance et du mode Windows, explications de notConfigured, updateRequired et ready.
+- Sonde éphémère sans envoi du brouillon. Confirmation native avant toute demande de réglage, contrôle temporaire de MXC et vérification après écriture.
+- [Comparaison manuelle CLI et Roomify](docs/test-0.4.0-rc.6.md). Canal stable inchangé.
+
 ## 0.4.0-rc.5 — pré-release publiée le 14 décembre 2026
 
 - Jauge par durée, choix du quota et avertissement hebdomadaire. Menus compacts communs, modèle connu et singulier corrigés.

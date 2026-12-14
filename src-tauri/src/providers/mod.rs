@@ -1,3 +1,4 @@
+pub mod build_profile;
 pub mod codex;
 pub mod codex_discovery;
 pub mod codex_rpc;

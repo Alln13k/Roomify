@@ -1,6 +1,6 @@
 # Roomify
 
-La [stable 0.3.0](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0) réunit les comptes Codex, les projets et les conversations. La [candidate 0.4.0-rc.5](docs/test-0.4.0-rc.5.md) ajoute le diagnostic Build et la maintenance de la CLI. Les pré-releases s’installent manuellement.
+La [stable 0.3.0](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0) réunit les comptes Codex, les projets et les conversations. La [candidate 0.4.0-rc.6](docs/test-0.4.0-rc.6.md) précise pourquoi Codex revient en lecture seule et permet de vérifier chaque profil Windows. Les pré-releases s’installent manuellement.
 
 ## Aperçu
 

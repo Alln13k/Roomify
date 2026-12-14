@@ -18,6 +18,8 @@ pub mod workspace;
 pub mod workspace_error;
 
 #[cfg(windows)]
+mod build_assistant;
+#[cfg(windows)]
 mod commands;
 #[cfg(windows)]
 mod conversation;
@@ -63,6 +65,7 @@ fn main() -> anyhow::Result<()> {
             commands::list_providers,
             workspace::workspace,
             conversation::ask,
+            build_assistant::build_diagnostic,
             conversation::control,
             commands::list_accounts,
             commands::discover_provider_tools,

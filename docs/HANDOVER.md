@@ -2,6 +2,8 @@
 
 Allan a reproduit la lecture seule sur RC5 (0.177.4). Plan et brouillon fonctionnels. Comparer les réglages du profil isolé et la disponibilité Windows. Codex peut inscrire la confiance si thread/start reçoit cwd et autorise les écritures. Vérification sur dossier marqué, via répertoire de travail du processus, sans envoi de tour.
 
+RC6 développée sur feat/rc6. [Sonde réelle Windows sans compte](https://github.com/Alln13k/Roomify/actions/runs/49341597417) verte. Profil de test sans modification et dossier exact sur les trois versions. [Diagnostic et test manuel](test-0.4.0-rc.6.md). Aucune validation de l’écriture de réglage ou du projet sur le PC d’Allan. Aucune stable autorisée.
+
 # RC5 publiée le 14 décembre 2026
 
 [Pré-release 0.4.0-rc.5](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-rc.5), commit d5d42d2 sur feat/rc5, intégré par avance rapide dans main après [CI Windows verte](https://github.com/Alln13k/Roomify/actions/runs/49338270581). [Build et publication Windows](https://github.com/Alln13k/Roomify/actions/runs/49338266691) réussis. 62 tests frontend et 58 tests Rust sous Windows, 65 tests Rust locaux sur Linux. [Captures et procédure de validation](test-0.4.0-rc.5.md). La validation sur le PC d’Allan reste à faire, en particulier le profil Windows, les écritures et le changement de CLI avec compte connecté.
