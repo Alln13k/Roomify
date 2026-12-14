@@ -91,8 +91,14 @@ it("conserve un contraste AA sur le verre au-dessus du blanc", () => {
 it("applique Ciel, Jade et la densité compacte et les conserve", () => {
   const view = render(<App />);
   fireEvent.click(screen.getByText("Paramètres"));
-  for (const title of ["Ciel", "Jade", "Compacte"])
-    fireEvent.click(screen.getByRole("button", { name: title }));
+  for (const [name, title] of [
+    ["Thème", "Ciel"],
+    ["Accent", "Jade"],
+    ["Densité", "Compacte"],
+  ]) {
+    fireEvent.click(screen.getByRole("combobox", { name }));
+    fireEvent.click(screen.getByRole("option", { name: title }));
+  }
   const root = view.container.querySelector(".app")!;
   expect(root.getAttribute("data-theme")).toBe("Ciel");
   expect(root.getAttribute("data-compact")).toBe("true");
@@ -108,7 +114,8 @@ it("applique le thème Black et conserve un accent monochrome", async () => {
   const { tone } = await import("./Appearance");
   const view = render(<App />);
   fireEvent.click(screen.getByText("Paramètres"));
-  fireEvent.click(screen.getByRole("button", { name: "Black" }));
+  fireEvent.click(screen.getByRole("combobox", { name: "Thème" }));
+  fireEvent.click(screen.getByRole("option", { name: "Black" }));
   const root = view.container.querySelector(".app")! as HTMLElement;
   expect(root.dataset.theme).toBe("Black");
   expect(tone("Jade", "Black")).toBe("#f2f2f2");

@@ -350,7 +350,7 @@ impl Provider for CodexProvider {
     fn session_command<'a>(
         &'a self,
         account: &'a str,
-    ) -> ProviderFuture<'a, (tokio::process::Command, std::fs::File)> {
+    ) -> ProviderFuture<'a, (tokio::process::Command, std::fs::File, String)> {
         Box::pin(async move {
             let version = self
                 .detect()
@@ -373,7 +373,7 @@ impl Provider for CodexProvider {
                     r#"cli_auth_credentials_store="keyring""#,
                     "app-server",
                 ]);
-            Ok((cmd, guard))
+            Ok((cmd, guard, version))
         })
     }
 

@@ -1,20 +1,20 @@
 # Roomify
 
-La stable [0.2.0](https://github.com/Alln13k/Roomify/releases/tag/v0.2.0) gère les comptes Codex validés sous Windows. La phase A de 0.3.0 ajoute les projets, les conversations locales et leur contexte. La phase B ajoute les échanges Codex via un compte ChatGPT vérifié avec la CLI 0.173.0 ou ultérieure, le flux, les approbations, le diff en lecture seule et les sorties bornées. [Guide de test](docs/test-0.3.0.md).
+La [stable 0.3.0](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0) réunit les comptes Codex, les projets et les conversations. La [candidate 0.4.0-rc.5](docs/test-0.4.0-rc.5.md) ajoute le diagnostic Build et la maintenance de la CLI. Les pré-releases s’installent manuellement.
 
 ## Aperçu
 
-Roomify propose une interface sombre pensée pour réunir les projets, les comptes IA et les réglages dans un même espace de travail.
+Captures Chromium de la RC5 en thème Black avec cinq comptes fictifs.
 
-![Roomify 0.4.0-rc.4 — paramètres en mode Black](docs/images/roomify-rc4-black.png)
+![Menu des comptes](docs/images/roomify-rc5-comptes.png)
 
-![Roomify — interrupteurs de paramètres corrigés](docs/images/roomify-rc4-interrupteurs.png)
+![Paramètres et préférences de quota](docs/images/roomify-rc5-parametres.png)
 
-Les captures sont versionnées dans le dépôt et seront actualisées à chaque nouvelle version ou pré-release présentant une évolution visuelle importante.
+[Licences de l’interface et des polices locales](THIRD_PARTY_NOTICES.md)
 
 ## Installation
 
-Une fois publiée, télécharger la version stable sur [GitHub Releases](https://github.com/Alln13k/Roomify/releases/latest). Lancer le fichier NSIS `.exe`, choisir le dossier et vérifier les raccourcis du bureau et du menu Démarrer. L’installation cible l’utilisateur courant. WebView2 est nécessaire. Désinstaller via les applications installées de Windows.
+Télécharger la version stable sur [GitHub Releases](https://github.com/Alln13k/Roomify/releases/latest). Lancer le fichier NSIS `.exe`, choisir le dossier et vérifier les raccourcis du bureau et du menu Démarrer. L’installation cible l’utilisateur courant. WebView2 est nécessaire. Désinstaller via les applications installées de Windows.
 
 La signature Tauri authentifie les mises à jour. Sans certificat Authenticode, Windows SmartScreen peut avertir que l’éditeur est inconnu. Vérifier la provenance du fichier. Ne jamais utiliser un binaire de développement pour une installation de production.
 

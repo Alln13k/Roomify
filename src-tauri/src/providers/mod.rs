@@ -130,7 +130,7 @@ pub trait Provider: Send + Sync {
     fn session_command<'a>(
         &'a self,
         _account: &'a str,
-    ) -> ProviderFuture<'a, (tokio::process::Command, std::fs::File)> {
+    ) -> ProviderFuture<'a, (tokio::process::Command, std::fs::File, String)> {
         Box::pin(async { Err(ProviderError::Unsupported) })
     }
     fn detect(&self) -> ProviderFuture<'_, Detection> {

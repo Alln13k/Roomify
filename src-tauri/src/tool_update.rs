@@ -25,6 +25,7 @@ struct Saved {
     latest: Option<String>,
     checked: Option<u64>,
     previous: Option<String>,
+    history: Vec<String>,
 }
 #[derive(Serialize)]
 pub struct Status {
@@ -117,8 +118,13 @@ fn npm_paths() -> Option<(PathBuf, PathBuf, PathBuf)> {
     }
     Some((node, npm, prefix))
 }
-async fn install(window: &tauri::Window, root: &Path, version: &semver::Version) -> Result<()> {
-    let (node, npm, prefix) = npm_paths().ok_or(TRUST)?;
+async fn install(
+    window: &tauri::Window,
+    root: &Path,
+    prefix: &Path,
+    version: &semver::Version,
+) -> Result<()> {
+    let (node, npm, _) = npm_paths().ok_or(TRUST)?;
     let env: Vec<_> = [
         "SystemRoot",
         "TEMP",
@@ -246,6 +252,8 @@ pub async fn tool_update(
     let channel = channel(&provider).ok_or("Fournisseur sans canal intégré.")?;
     let key = format!("updates:{provider}");
     let trusted = format!("trusted_tool:{provider}");
+    let _exclusive = begin_authentication(&state, "update")
+        .map_err(|_| "Conversation ou vérification active, mise à jour reportée.")?;
     let mut saved: Saved = load(&state, &key)?
         .map(|s| serde_json::from_str(&s))
         .transpose()
@@ -267,7 +275,19 @@ pub async fn tool_update(
     let mut method = Method::Manual;
     if let Some(old) = &id {
         let path = dunce::simplified(Path::new(&old.path));
-        method = (channel.identify)(path, &npm_paths().map(|p| p.2).unwrap_or_default());
+        if let Some((_, _, global)) = npm_paths() {
+            method = (channel.identify)(path, &global);
+            if let Some(prefix) = path
+                .strip_prefix(dunce::simplified(&state.root))
+                .ok()
+                .and_then(|p| p.iter().next())
+                .filter(|p| p.to_string_lossy().starts_with("cli-"))
+            {
+                method = (channel.identify)(path, &dunce::simplified(&state.root).join(prefix));
+            }
+        } else if (channel.identify)(path, Path::new("")) == Method::Standalone {
+            method = Method::Standalone;
+        }
     }
     let mut status = Status {
         saved,
@@ -295,78 +315,129 @@ pub async fn tool_update(
             if (manual || automatic) && method == Method::Npm {
                 let old = id.ok_or(TRUST)?;
                 let before = status.installed.as_deref().and_then(stable).ok_or(TRUST)?;
-                let _lease=begin_authentication(&state,"update").map_err(|_|"Mise à jour refusée pendant une opération. Réessayez après la génération ou la vérification.")?;
+                if EXCLUDED.contains(&latest.to_string().as_str()) {
+                    status.notice = "Version exclue par précaution. Installation suspendue.".into()
+                }
                 if eligible(status.saved.policy, manual, false, &before, &latest) {
-                    let account = chat_accounts(&state, &provider)?.into_iter().next().ok_or(
-                        "Un compte ChatGPT actif est nécessaire pour tester la compatibilité.",
-                    )?;
-                    let check = state
-                        .reports
-                        .lock()
-                        .map_err(|_| DB)?
-                        .get(&account.id)
-                        .cloned()
-                        .ok_or("Vérifiez le compte avant la mise à jour.")?;
-                    if check.state != ConnectionState::Connected || check.models.is_empty() {
-                        return Err(
-                            "Vérifiez le premier compte ChatGPT actif avant la mise à jour.".into(),
-                        );
+                    let accounts = chat_accounts(&state, &provider)?;
+                    let account = {
+                        let reports = state.reports.lock().map_err(|_| DB)?;
+                        accounts.into_iter().find(|a| {
+                            reports.get(&a.id).is_some_and(|r| {
+                                r.state == ConnectionState::Connected && !r.models.is_empty()
+                            })
+                        })
                     }
+                    .ok_or("Vérifiez un compte ChatGPT actif avant la mise à jour.")?;
                     if load(&state, &key)?
                         .and_then(|v| serde_json::from_str::<Saved>(&v).ok())
                         .is_none_or(|s| s.policy != status.saved.policy)
                     {
                         return Err("Réglage modifié, installation annulée.".into());
                     }
-                    status.saved.previous = Some(before.to_string());
-                    save(&state, &key, &status.saved)?;
-                    let rollback=format!("Outil non activé. Retour dans PowerShell : npm install -g @openai/codex@{before} puis vérifiez l’empreinte dans Comptes.");
-                    install(&window, &state.root, &latest)
+                    use std::os::windows::fs::OpenOptionsExt;
+                    let unlocked = std::fs::OpenOptions::new()
+                        .read(true)
+                        .share_mode(0)
+                        .open(&old.path)
+                        .is_ok();
+                    let untested = stable(channel.tested).is_none_or(|v| latest > v);
+                    let warning = if untested {
+                        "Version non testée par Allan. "
+                    } else {
+                        ""
+                    };
+                    let next = &latest;
+                    let window_ref = &window;
+                    let root = &state.root;
+                    let provider_id = &provider;
+                    let result = stage(root, unlocked, |prefix| async move {
+                        install(window_ref, root, &prefix, next).await?;
+                        let package = prefix.join("node_modules/@openai");
+                        let path = [
+                            "codex/node_modules/@openai/codex-win32-x64",
+                            "codex-win32-x64",
+                            "codex",
+                        ]
+                        .into_iter()
+                        .flat_map(|sub| {
+                            ["bin", "codex"].map(|folder| {
+                                package
+                                    .join(sub)
+                                    .join("vendor/x86_64-pc-windows-msvc")
+                                    .join(folder)
+                                    .join("codex.exe")
+                            })
+                        })
+                        .find(|p| p.is_file())
+                        .ok_or(TRUST)?;
+                        let path = path.canonicalize().map_err(|_| TRUST)?;
+                        if !dunce::simplified(&path).starts_with(dunce::simplified(&prefix)) {
+                            return Err(TRUST.into());
+                        }
+                        let (candidate, identity) = tooling::initialize(
+                            provider_id,
+                            path,
+                            root.clone(),
+                            std::env::var_os("SystemRoot").map(PathBuf::from),
+                            Some(digest),
+                        )
                         .await
-                        .map_err(|e| format!("{e} {rollback}"))?;
-                    let (candidate, identity) = tooling::initialize(
-                        &provider,
-                        PathBuf::from(old.path),
-                        state.root.clone(),
-                        std::env::var_os("SystemRoot").map(PathBuf::from),
-                        Some(digest),
-                    )
-                    .await
-                    .map_err(|_| {
-                        format!("Version ou empreinte officielle non confirmée. {rollback}")
-                    })?;
-                    let version = candidate
-                        .detect()
-                        .await
-                        .ok()
-                        .and_then(|r| r.version)
-                        .unwrap_or_default();
-                    let (models, _) = probe_catalog(candidate.as_ref(), &account.id, true)
-                        .await
-                        .map_err(|_| rollback.clone())?;
-                    if !compatible(
-                        &latest,
-                        &version,
-                        check.state == ConnectionState::Connected,
-                        models.len(),
-                    ) {
-                        return Err(format!("Échec de l’auto-test. {rollback}"));
+                        .map_err(|_| "Empreinte SHA-256 ou version refusée.")?;
+                        let version = candidate
+                            .detect()
+                            .await
+                            .ok()
+                            .and_then(|r| r.version)
+                            .ok_or(TRUST)?;
+                        let (models, _) = probe_catalog(candidate.as_ref(), &account.id, true)
+                            .await
+                            .map_err(|_| {
+                                "Test quota, catalogue ou fil en lecture seule en échec."
+                            })?;
+                        if !compatible(next, &version, true, models.len()) {
+                            return Err("Version ou catalogue incompatible.".into());
+                        }
+                        Ok((candidate, identity, version))
+                    })
+                    .await;
+                    match result {
+                        Ok((dir, (candidate, identity, version))) => {
+                            let mut registry = state.providers.write().map_err(|_| DB)?;
+                            let _path = dir.keep();
+                            save(&state, &trusted, &identity)?;
+                            if registry.replace(candidate).is_err() {
+                                save(&state, &trusted, &old)?;
+                                return Err(TRUST.into());
+                            }
+                            status.saved.previous = Some(before.to_string());
+                            status.updated = true;
+                            status.installed = Some(version);
+                            status.notice=format!("{warning}Codex mis à jour pour Roomify. Version, empreinte, quota, catalogue et Plan vérifiés.");
+                        }
+                        Err(e) => {
+                            status.notice = format!(
+                            "{warning}{e} Retour automatique à {before}, outil d’origine conservé."
+                        )
+                        }
                     }
-                    save(&state, &trusted, &identity)?;
-                    state
-                        .providers
-                        .write()
-                        .map_err(|_| DB)?
-                        .replace(candidate)
-                        .map_err(|_| DB)?;
-                    status.updated = true;
-                    status.installed = Some(version);
-                    let count = models.iter().filter(|m| !check.models.contains(m)).count();
-                    status.notice = format!("Codex mis à jour. {count} nouveau(x) modèle(s).");
+                    status
+                        .saved
+                        .history
+                        .insert(0, format!("{before} → {latest} · {}", status.notice));
+                    status.saved.history.truncate(20);
                 }
             }
         } else {
-            status.notice = NETWORK.into()
+            status.notice = NETWORK.into();
+            status.saved.history.insert(
+                0,
+                format!(
+                    "{} → ? · {NETWORK}",
+                    status.installed.as_deref().unwrap_or("—")
+                ),
+            );
+            status.saved.history.truncate(20)
         }
     }
     if let Some(local) = status.installed.as_deref().and_then(stable) {

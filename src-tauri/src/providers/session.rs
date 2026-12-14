@@ -118,7 +118,7 @@ fn verify_protections(result: &Value, req: &Request) -> Result<()> {
         "readOnly"
     };
     if req.write && result["sandbox"]["type"] == "readOnly" {
-        return Err("Codex a maintenu le bac à sable en lecture seule. Le mode Build est indisponible pour ce compte ou ce dossier. Essayez Plan et vérifiez la configuration du bac à sable Windows de Codex.");
+        return Err("Codex a maintenu le bac à sable en lecture seule. Le mode Build est suspendu. Retour en Plan, brouillon conservé. Ouvrez Diagnostic Build pour vérifier le bac à sable Windows.");
     }
     if result["sandbox"]["type"] != mode
         || result["sandbox"]["networkAccess"] != false
@@ -151,6 +151,7 @@ pub async fn exchange(
     let mut last = tokio::time::Instant::now();
     let mut files = std::collections::HashMap::new();
     let mut phase = 1;
+    let mut readiness = "indisponible";
     loop {
         let read = packet(&mut reader);
         let v = tokio::select! {
@@ -165,11 +166,25 @@ pub async fn exchange(
         let p = &v["params"];
         let method = v["method"].as_str().unwrap_or("");
         if method.is_empty() {
+            if phase == 2 && req.write && v["id"] == 9 {
+                readiness = match v["result"]["status"].as_str() {
+                    Some("ready") => "ready",
+                    Some("notConfigured") => "notConfigured",
+                    Some("updateRequired") => "updateRequired",
+                    _ => "indisponible",
+                };
+                continue;
+            }
             if v["id"] != phase {
                 return Err(INVALID);
             }
             if !v["error"].is_null() {
                 let cause = failure(&v["error"]);
+                if phase == 2 && req.write {
+                    emit(
+                        json!({"diagnostic":{"cwd":req.cwd,"policy":policy(&req),"readiness":readiness,"sandbox":"indisponible","cause":"Codex a refusé le démarrage ou la reprise du fil. Vérifiez le dossier et la configuration Windows."}}),
+                    )?;
+                }
                 return Err(
                     if phase == 2 && req.thread.is_some() && cause.starts_with("Codex a échoué") {
                         "Reprise Codex impossible. L’historique local reste disponible. Créez une nouvelle conversation."
@@ -182,6 +197,13 @@ pub async fn exchange(
             match phase {
                 1 => {
                     send(&mut w, json!({"method":"initialized","params":{}})).await?;
+                    if req.write {
+                        send(
+                            &mut w,
+                            json!({"method":"windowsSandbox/readiness","params":{},"id":9}),
+                        )
+                        .await?;
+                    }
                     let mut params = json!({"cwd":req.cwd,"developerInstructions":req.instructions,"approvalPolicy":policy(&req),"approvalsReviewer":"user","sandbox":if req.write{"workspace-write"}else{"read-only"}});
                     if let Some(model) = &req.model {
                         params["model"] = json!(model);
@@ -195,7 +217,18 @@ pub async fn exchange(
                     send(&mut w, json!({"method":name,"id":2,"params":params})).await?;
                 }
                 2 => {
-                    verify_protections(result, &req)?;
+                    let protection = verify_protections(result, &req);
+                    if req.write {
+                        let sandbox = match result["sandbox"]["type"].as_str() {
+                            Some("workspaceWrite") => "workspaceWrite",
+                            Some("readOnly") => "readOnly",
+                            _ => "indisponible",
+                        };
+                        emit(
+                            json!({"diagnostic":{"cwd":req.cwd,"policy":policy(&req),"readiness":readiness,"sandbox":sandbox,"cause":protection.as_ref().err()}}),
+                        )?;
+                    }
+                    protection?;
                     thread = result["thread"]["id"].as_str().ok_or(INVALID)?.to_owned();
                     if uuid::Uuid::parse_str(&thread).is_err()
                         || req.thread.as_ref().is_some_and(|id| *id != thread)
@@ -490,6 +523,48 @@ mod tests {
         let (res, _) = tokio::join!(run, peer);
         assert_eq!(res.unwrap().trim(), "mon plan");
         assert_eq!(quotas, [65, 60]);
+    }
+    #[tokio::test]
+    async fn build_downgrade_reports_only_safe_fields_and_stops_before_turn() {
+        let (io, server) = tokio::io::duplex(8192);
+        let (r, w) = tokio::io::split(io);
+        let (_tx, rx) = mpsc::channel(1);
+        let mut req = request();
+        req.write = true;
+        let mut data = Value::Null;
+        let run = exchange(r, w, req, rx, |v| {
+            data = v;
+            Ok(())
+        });
+        let peer = async {
+            let mut s = BufReader::new(server);
+            packet(&mut s).await.unwrap();
+            send(s.get_mut(), json!({"id":1,"result":{}}))
+                .await
+                .unwrap();
+            packet(&mut s).await.unwrap();
+            assert_eq!(
+                packet(&mut s).await.unwrap()["method"],
+                "windowsSandbox/readiness"
+            );
+            send(
+                s.get_mut(),
+                json!({"id":9,"result":{"status":"notConfigured"}}),
+            )
+            .await
+            .unwrap();
+            assert_eq!(
+                packet(&mut s).await.unwrap()["params"]["sandbox"],
+                "workspace-write"
+            );
+            send(s.get_mut(),json!({"id":2,"result":{"approvalPolicy":"untrusted","approvalsReviewer":"user","sandbox":{"type":"readOnly","networkAccess":false},"private":"REDACT_ME"}})).await.unwrap();
+            assert!(packet(&mut s).await.is_err());
+        };
+        let (res, _) = tokio::join!(run, peer);
+        assert!(res.unwrap_err().contains("lecture seule"));
+        assert_eq!(data["diagnostic"]["readiness"], "notConfigured");
+        assert_eq!(data["diagnostic"]["sandbox"], "readOnly");
+        assert!(!data.to_string().contains("REDACT_ME"));
     }
     async fn handshake(io: tokio::io::DuplexStream) -> BufReader<tokio::io::DuplexStream> {
         let mut client = BufReader::new(io);

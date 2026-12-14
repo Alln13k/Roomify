@@ -1,3 +1,4 @@
+import { useMode } from "./Conversation";
 import { uiText } from "./i18n";
 import { listen } from "@tauri-apps/api/event";
 import { Liquid } from "./components/uiverse/Liquid";
@@ -22,6 +23,7 @@ type Status = {
   notice: string;
   updated: boolean;
   previous?: string;
+  history?: string[];
 };
 type Action =
   | "read"
@@ -38,6 +40,13 @@ export const tools = create(() => ({
 }));
 async function run(action: Action) {
   if (tools.getState().busy) return;
+  if (
+    (action === "automatic" || action === "install") &&
+    useMode.getState().id
+  ) {
+    tools.setState({ notice: "Conversation ouverte. Mise à jour reportée." });
+    return;
+  }
   tools.setState({ busy: true, error: "", progress: undefined });
   const stop =
     (action === "automatic" || action === "install") &&
@@ -66,7 +75,11 @@ async function run(action: Action) {
           .map((a) => refreshCatalog(a.id)),
       );
     }
-    if (s.updated || (s.newer && s.policy !== "never" && action !== "read"))
+    if (
+      s.updated ||
+      (action === "automatic" && s.notice) ||
+      (s.newer && s.policy !== "never" && action !== "read")
+    )
       tools.setState({
         notice:
           s.notice ||
@@ -75,6 +88,7 @@ async function run(action: Action) {
     return s;
   } catch (e) {
     tools.setState({
+      ...(action === "automatic" && typeof e === "string" ? { notice: e } : {}),
       error: typeof e === "string" ? e : uiText("verification_indisponible"),
     });
   } finally {
@@ -123,7 +137,9 @@ export function ToolMonitor() {
     const scan = async () => {
       const s = await run("read");
       if (s?.installed && s.policy !== "never")
-        await run(s.policy === "auto" ? "automatic" : "check");
+        await run(
+          s.policy === "auto" && !useMode.getState().id ? "automatic" : "check",
+        );
     };
     void scan();
     const timer = setInterval(() => void scan(), 21600000);
@@ -147,7 +163,7 @@ export function Tools() {
       <strong>
         {uiText("codex_cli")}{" "}
         {npm
-          ? "npm global"
+          ? "npm · installation isolée pour Roomify"
           : s?.method === uiText("standalone")
             ? "autonome"
             : "gestion manuelle"}
@@ -175,13 +191,12 @@ export function Tools() {
             disabled={busy}
             value={s.policy}
             items={[
-              { value: "notify", label: uiText("prevenir_et_proposer") },
+              { value: "notify", label: "Proposer" },
               {
                 value: "auto",
-                label: uiText("mettre_a_jour_automatiquement"),
-                disabled: !npm,
+                label: "Automatique",
               },
-              { value: "never", label: uiText("jamais") },
+              { value: "never", label: "Manuel" },
             ]}
             onChange={(policy) =>
               policy === "auto"
@@ -200,12 +215,28 @@ export function Tools() {
             </p>
           )}
           {s.notice && <p>{s.notice}</p>}
-          {s.previous && npm && (
+          {npm && (
             <small>
-              {uiText("retour_manuel_apres_fermeture_des_sessions")}
-              {s.previous}
+              Installation séparée pour Roomify. Les autres sessions restent sur
+              leur version. Toute version plus récente que la sonde est non
+              testée.
             </small>
           )}
+          {s.previous && (
+            <small>Version précédente conservée · {s.previous}</small>
+          )}
+          {!npm && (
+            <small>
+              Installation automatique indisponible. En mode automatique, une
+              proposition sera affichée.
+            </small>
+          )}
+          <details>
+            <summary>Journal des mises à jour</summary>
+            {s.history?.length
+              ? s.history.map((entry, i) => <p key={i}>{entry}</p>)
+              : "Aucune opération enregistrée."}
+          </details>
         </>
       )}
       <div className="wrap">

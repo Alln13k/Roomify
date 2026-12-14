@@ -6,16 +6,28 @@ import {
   TriangleAlert,
   OctagonAlert,
 } from "lucide-react";
-import { useMetadata, remaining } from "./features/accounts/metadata";
+import {
+  useMetadata,
+  remaining,
+  quotaView,
+} from "./features/accounts/metadata";
 import { Modal } from "./ui";
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+export const quotaSettings = create(
+  persist(() => ({ period: "5 h" }), { name: "roomify.quota.1" }),
+);
 export function Quota({ id }: { id?: string }) {
   const meta = useMetadata((s) => (id ? s[id] : undefined)),
     [open, set] = useState(false);
-  const n = meta?.windows?.length
-    ? Math.min(...meta.windows.map((w) => w.remaining))
-    : null;
+  const { n, label, warning } = quotaView(
+    meta,
+    quotaSettings((s) => s.period),
+  );
   const detail =
-    (n === null ? uiText("quota_non_disponible") : remaining(meta)) +
+    (!meta?.windows?.length
+      ? uiText("quota_non_disponible")
+      : remaining(meta)) +
     (meta?.updated
       ? uiText("actualise_le") + new Date(meta.updated).toLocaleString("fr-FR")
       : "");
@@ -33,7 +45,13 @@ export function Quota({ id }: { id?: string }) {
         type="button"
         className="meter"
         data-level={
-          n === null ? "unknown" : n <= 10 ? "critical" : n <= 30 ? "low" : "ok"
+          n === null
+            ? "unknown"
+            : warning || n <= 10
+              ? "critical"
+              : n <= 30
+                ? "low"
+                : "ok"
         }
         title={detail}
         aria-label={detail}
@@ -69,8 +87,11 @@ export function Quota({ id }: { id?: string }) {
         </svg>
         <Icon size={14} />
         <span key={n}>
-          {n === null ? uiText("quota_non_disponible") : n + " %"}
+          {n === null
+            ? uiText("quota_non_disponible")
+            : label + " · " + n + " %"}
         </span>
+        {warning && <strong>{warning}</strong>}
       </button>
       {open && (
         <Modal title={uiText("quota_du_compte")} onClose={() => set(false)}>

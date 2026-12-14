@@ -1,6 +1,13 @@
 # Journal des changements
 
-## 0.4.0-rc.4 — pré-release en préparation
+## 0.4.0-rc.5 — pré-release
+
+- Jauge par durée, choix du quota et avertissement hebdomadaire. Menus compacts communs, modèle connu et singulier corrigés.
+- Diagnostic Windows copiable, retour en Plan sans perte de brouillon, MXC temporaire sur consentement.
+- Maintenance Codex npm isolée avec empreinte, auto-test sans tour, retour automatique et journal. Autres installations sur proposition.
+- [Essais Windows à effectuer](docs/test-0.4.0-rc.5.md). Stable 0.3.0 inchangée.
+
+## 0.4.0-rc.4 — pré-release publiée
 
 - Sélecteurs élargis et recherche réservée aux longues listes, interrupteurs centrés.
 - Thème Black monochrome, animations et effets 3D harmonisés, palette personnalisée locale.

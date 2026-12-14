@@ -152,7 +152,7 @@ vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async () => () => {}),
 }));
 it("jauge aux fenêtres officielles, seuil critique et état neutre", async () => {
-  const { Quota } = await import("./Quota");
+  const { Quota, quotaSettings } = await import("./Quota");
   useMetadata.setState({
     q: {
       models: [],
@@ -165,10 +165,17 @@ it("jauge aux fenêtres officielles, seuil critique et état neutre", async () =
   });
   const view = render(<Quota id="q" />);
   const ring = screen.getByTitle(/50 %.*7 %.*Actualisé/);
+  expect(ring.textContent).toContain("5 h · 50 %");
+  expect(
+    ring.querySelector("circle:last-child")?.getAttribute("stroke-dashoffset"),
+  ).toBe("50");
+  quotaSettings.setState({ period: "La plus restrictive" });
+  view.rerender(<Quota id="q" />);
   expect(ring.dataset.level).toBe("critical");
   expect(
     ring.querySelector("circle:last-child")?.getAttribute("stroke-dashoffset"),
   ).toBe("93");
+  quotaSettings.setState({ period: "5 h" });
   view.rerender(<Quota />);
   expect(screen.getByTitle("Quota non disponible").dataset.level).toBe(
     "unknown",
@@ -265,4 +272,50 @@ it("montre la réponse temporaire après le flux sans la persister dans le navig
   render(<Conversation id="localOnly" ready refresh={() => {}} />);
   await screen.findByText(/estimation approximative/);
   expect(screen.queryByText("Réponse volatile")).toBeNull();
+});
+
+it("conserve le brouillon lors d’une rétrogradation, affiche le modèle connu et 1 jeton", async () => {
+  HTMLDialogElement.prototype.showModal = vi.fn();
+  HTMLDialogElement.prototype.close = vi.fn();
+  useMetadata.setState({
+    known: { models: ["catalogue"], automatic: "catalogue", windows: [] },
+  });
+  invoke.mockImplementation((cmd, arg) => {
+    if (cmd === "ask") {
+      arg.events.onmessage({
+        diagnostic: {
+          version: "0.177.4",
+          sandbox: "readOnly",
+          policy: "untrusted",
+          cwd: "Projet",
+          readiness: "notConfigured",
+          cause: "Lecture seule",
+        },
+      });
+      return Promise.reject("Lecture seule");
+    }
+    return Promise.resolve(
+      arg.action.kind === "history" ? [] : { files: 0, bytes: 0, tokens: 0 },
+    );
+  });
+  localStorage.setItem("roomify.build.down", "yes");
+  render(<Conversation id="down" accountId="known" ready refresh={() => {}} />);
+  await screen.findByText(/estimation approximative/);
+  expect(screen.getByText(/Plan · catalogue/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("combobox", { name: "Mode" }));
+  fireEvent.click(screen.getByRole("option", { name: "Build" }));
+  fireEvent.change(screen.getByLabelText("Message"), {
+    target: { value: "abc" },
+  });
+  expect(screen.getByText(/1 jeton hors/)).toBeTruthy();
+  fireEvent.click(screen.getByText("Envoyer"));
+  await screen.findByText("Lecture seule");
+  expect((screen.getByLabelText("Message") as HTMLTextAreaElement).value).toBe(
+    "abc",
+  );
+  expect(screen.getByRole("combobox", { name: "Mode" }).textContent).toContain(
+    "Plan",
+  );
+  fireEvent.click(screen.getByText("Diagnostic Build"));
+  expect(screen.getByText(/notConfigured/).textContent).toContain("readOnly");
 });

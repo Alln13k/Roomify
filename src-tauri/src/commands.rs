@@ -618,7 +618,7 @@ pub(crate) async fn probe_catalog(
 ) -> Result<(Vec<String>, providers::Features), CommandError> {
     use std::process::Stdio;
     let unavailable = || error("models", "Catalogue indisponible.");
-    let (mut cmd, _file) = provider.session_command(id).await.map_err(provider_error)?;
+    let (mut cmd, _file, _) = provider.session_command(id).await.map_err(provider_error)?;
     let mut child = cmd
         .creation_flags(0x08000000)
         .stdin(Stdio::piped())

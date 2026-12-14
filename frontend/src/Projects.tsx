@@ -796,11 +796,16 @@ export function useProjects(
 
               items={accounts.map((a) => ({
                 value: a.id,
-                group: a.providerId,
+                group:
+                  providers
+                    .find((p) => p.id === a.providerId)
+                    ?.name.replace(/^OpenAI /, "") ?? "Fournisseur",
                 label: a.displayName,
-                detail: a.lastCheckedAt
-                  ? localDate(a.lastCheckedAt)
-                  : uiText("jamais_verifie"),
+                detail: a.lastUsedAt
+                  ? localDate(a.lastUsedAt).slice(0, 16)
+                  : a.lastCheckedAt
+                    ? "Vérifié " + localDate(a.lastCheckedAt).slice(0, 16)
+                    : "Jamais utilisé",
                 badge: checking[a.id]
                   ? uiText("verification")
                   : connected.includes(a)

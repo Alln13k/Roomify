@@ -1,8 +1,8 @@
 import { uiText } from "./i18n";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { Tabs } from "./components/uiverse/Tabs";
-import { Vertical } from "./components/uiverse/Vertical";
+import { quotaSettings } from "./Quota";
+import { Choice } from "./Choice";
 import { Toggle } from "./components/uiverse/Toggle";
 import { useSyncExternalStore } from "react";
 export const appearance = create(
@@ -64,22 +64,23 @@ export function useTheme() {
 }
 export function Appearance() {
   const { theme, accent, compact, customBase, customAccent } = appearance(),
-    active = useTheme();
+    active = useTheme(),
+    period = quotaSettings((s) => s.period);
   return (
     <div className="themePick">
       <div className="stack">
         <strong>{uiText("theme")}</strong>
-        <Vertical
+        <Choice
           label={uiText("theme")}
-          options={[
+          items={[
             uiText("windows"),
             uiText("ciel"),
             uiText("nuit"),
             "Black",
             "Personnalisé",
-          ]}
+          ].map((value) => ({ value, label: value }))}
           value={theme}
-          choose={(theme) => appearance.setState({ theme })}
+          onChange={(theme) => appearance.setState({ theme })}
         />
         <Toggle
           label={uiText("theme_nuit")}
@@ -120,24 +121,35 @@ export function Appearance() {
       )}
       <div className="stack">
         <strong>{uiText("accent")}</strong>
-        <Vertical
-          colors={(name) => tone(name, active)}
+        <Choice
           label={uiText("accent")}
-          options={Object.keys(tones)}
+          items={Object.keys(tones).map((value) => ({ value, label: value }))}
           value={accent}
-          choose={(accent) => appearance.setState({ accent })}
+          onChange={(accent) => appearance.setState({ accent })}
         />
       </div>
       <div className="stack">
         <strong>{uiText("densite")}</strong>
-        <Tabs
+        <Choice
           label={uiText("densite")}
-          items={[
-            { name: uiText("confortable") },
-            { name: uiText("compacte") },
-          ]}
-          index={+compact}
-          onChange={(i) => appearance.setState({ compact: !!i })}
+          items={[uiText("confortable"), uiText("compacte")].map((value) => ({
+            value,
+            label: value,
+          }))}
+          value={compact ? uiText("compacte") : uiText("confortable")}
+          onChange={(v) =>
+            appearance.setState({ compact: v === uiText("compacte") })
+          }
+        />
+        <strong>Rond de quota</strong>
+        <Choice
+          label="Rond de quota"
+          items={["5 h", "7 j", "La plus restrictive"].map((value) => ({
+            value,
+            label: value,
+          }))}
+          value={period}
+          onChange={(period) => quotaSettings.setState({ period })}
         />
       </div>
     </div>

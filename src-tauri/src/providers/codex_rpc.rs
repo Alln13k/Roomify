@@ -159,7 +159,7 @@ pub async fn models_only(
 ) -> Result<(Vec<String>, super::Features), ProviderError> {
     let mut w = child.stdin.take().ok_or(ProviderError::OperationFailed)?;
     let mut r = BufReader::new(child.stdout.take().ok_or(ProviderError::OperationFailed)?);
-    send(&mut w,&json!({"method":"initialize","id":1,"params":{"clientInfo":{"name":"roomify","version":env!("CARGO_PKG_VERSION")}}})).await?;
+    send(&mut w,&json!({"method":"initialize","id":1,"params":{"clientInfo":{"name":"roomify","version":env!("CARGO_PKG_VERSION")},"capabilities":{"experimentalApi":true}}})).await?;
     if response(&mut r, 1).await?.get("result").is_none() {
         return Err(ProviderError::OperationFailed);
     }
@@ -167,7 +167,28 @@ pub async fn models_only(
     if validate {
         // Compatibility check for a replacement binary, independent of the cached account status.
         send(&mut w, &json!({"method":"account/rateLimits/read","id":3})).await?;
-        if !online_verified(&response(&mut r, 3).await?) {
+        let quota = response(&mut r, 3).await?;
+        if !online_verified(&quota) || windows(&quota["result"]["rateLimits"]).is_empty() {
+            return Err(ProviderError::OperationFailed);
+        }
+        // No turn, prompt, user project or persistent test thread.
+        let scratch = tempfile::tempdir().map_err(|_| ProviderError::OperationFailed)?;
+        let cwd = dunce::simplified(scratch.path())
+            .to_str()
+            .ok_or(ProviderError::OperationFailed)?;
+        send(&mut w,&json!({"method":"thread/start","id":4,"params":{"cwd":cwd,"ephemeral":true,"sandbox":"read-only","approvalPolicy":"untrusted","approvalsReviewer":"user"}})).await?;
+        let reply = response(&mut r, 4).await?;
+        let result = &reply["result"];
+        if reply.get("error").is_some()
+            || result["cwd"] != cwd
+            || result["sandbox"]["type"] != "readOnly"
+            || result["sandbox"]["networkAccess"] != false
+            || result["approvalPolicy"] != "untrusted"
+            || result["approvalsReviewer"] != "user"
+            || !result["thread"]["id"]
+                .as_str()
+                .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok())
+        {
             return Err(ProviderError::OperationFailed);
         }
     }

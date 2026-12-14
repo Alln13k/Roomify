@@ -39,7 +39,11 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAccounts } from "./features/accounts/store";
-import { useMetadata, remaining } from "./features/accounts/metadata";
+import {
+  useMetadata,
+  remaining,
+  footerQuota,
+} from "./features/accounts/metadata";
 import { AccountsPage } from "./features/accounts/AccountsPage";
 import { Updates } from "./Update";
 import { Protection, ContextSettings, useMode } from "./Conversation";
@@ -635,7 +639,13 @@ export function App() {
           <Clip text={projects.model} />
           <span>{write ? uiText("build") : uiText("plan")}</span>
           <div className="grow">
-            <Clip text={quota(active)} />
+            <span className="quotaFooter" title={quota(active)}>
+              {active?.enabled &&
+              statuses[active.id] === "connected" &&
+              meta[active.id]?.windows.length
+                ? footerQuota(meta[active.id])
+                : quota(active)}
+            </span>
           </div>
           <Button
             aria-label={uiText("couper_ou_retablir_le_son")}

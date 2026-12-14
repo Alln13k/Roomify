@@ -82,6 +82,8 @@ pub(crate) fn contain(child: &tokio::process::Child) -> Result<OwnedHandle, Stri
 pub struct Options {
     #[serde(default)]
     automatic: bool,
+    #[serde(default)]
+    mxc: bool,
     model: Option<String>,
     account: Option<String>,
     effort: Option<String>,
@@ -151,7 +153,7 @@ pub async fn ask(
         }
     }
     let effort = effort.or_else(|| target.and_then(|m| report.features.defaults.get(m).cloned()));
-    let (mut cmd, _guard) = provider.session_command(&owner).await.map_err(|_| {
+    let (mut cmd, _guard, version) = provider.session_command(&owner).await.map_err(|_| {
         "Vérifiez le binaire approuvé et sa version (Codex 0.173.0 minimum pour les conversations)."
     })?;
     if rx.try_recv().is_ok() {
@@ -211,6 +213,9 @@ pub async fn ask(
         model,
         write,
     };
+    if write && options.mxc {
+        cmd.args(["-c", r#"windows.sandbox="mxc""#]);
+    }
     let mut child = cmd
         .current_dir(cwd)
         .creation_flags(0x08000000)
@@ -224,7 +229,10 @@ pub async fn ask(
     let _registration = crate::process::owned::track(&child).ok_or(CLI)?;
     let out = child.stdout.take().ok_or(CLI)?;
     let stdin = child.stdin.take().ok_or(CLI)?;
-    let record = |event: Value| {
+    let record = |mut event: Value| {
+        if event.get("diagnostic").is_some() {
+            event["diagnostic"]["version"] = json!(version);
+        }
         if let Some(model) = event["model"].as_str() {
             if model.len() > 256 || !clean(model) {
                 return Err(DB);

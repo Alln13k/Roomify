@@ -320,7 +320,7 @@ export const glossary = {
   autoriser_les_futures_mises_a_jour:
     "Autoriser les futures mises à jour automatiques toutes les six heures",
   via_npm_global_les_sessions_externes:
-    "via npm global ? Les sessions externes peuvent être affectées. Une nouvelle version peut être incompatible. Roomify remplacera l’empreinte approuvée après vérification et auto-test.",
+    "via npm dans un dossier réservé à Roomify ? L’ancienne version sera conservée. Une nouvelle version peut être incompatible. Roomify remplacera l’empreinte approuvée après vérification et auto-test.",
   autoriser: "Autoriser",
   aucune_mise_a_jour_disponible: "Aucune mise à jour disponible",
   connexion_impossible_verifiez_votre_acces_a:

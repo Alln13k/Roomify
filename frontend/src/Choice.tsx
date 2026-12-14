@@ -76,7 +76,8 @@ export function Choice({
       el.style.bottom = top ? innerHeight - r.top + 4 + "px" : "auto";
     };
     position();
-    (el.querySelector("input") ?? el).focus();
+    window.addEventListener("scroll", position, true);
+    (el.querySelector<HTMLElement>('input,[role="listbox"]') ?? el).focus();
     const outside = (e: Event) => {
       if (!el.contains(e.target as Node) && !button.contains(e.target as Node))
         set(false);
@@ -88,6 +89,7 @@ export function Choice({
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("focusin", outside);
       window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
     };
   }, [open]);
   useEffect(() => {
@@ -173,6 +175,7 @@ export function Choice({
             <div
               id={id}
               role="listbox"
+              tabIndex={-1}
               aria-label={label}
               aria-activedescendant={list[index] ? id + index : undefined}
             >
@@ -198,7 +201,7 @@ export function Choice({
                   >
                     <CircleDot />
                     <span className="grow" title={i.label}>
-                      {i.label}
+                      <span className="optionName">{i.label}</span>
                       {i.detail && <small>{i.detail}</small>}
                     </span>
                     {i.badge && <small className="count">{i.badge}</small>}
