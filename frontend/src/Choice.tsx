@@ -147,6 +147,12 @@ export function Choice({
               return;
             }
             if ((e.target as HTMLElement).closest("button")) return;
+            if (
+              !list.length ||
+              (e.target instanceof HTMLInputElement &&
+                (k === "Home" || k === "End"))
+            )
+              return;
             if (k === "Enter" && list[index]) pick(list[index]);
             else if (k === "Home") move(0);
             else if (k === "End") move(list.length - 1);
