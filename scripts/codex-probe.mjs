@@ -21,9 +21,12 @@ function locate(path) {
 }
 const exe = locate(root);
 assert(exe);
-assert.match(
-  execFileSync(exe, ["--version"], { encoding: "utf8" }),
-  /0\.177\.4/,
+assert.equal(
+  execFileSync(exe, ["--version"], { encoding: "utf8" })
+    .trim()
+    .split(" ")
+    .at(-1),
+  process.env.CODEX_EXPECTED,
 );
 const temp = mkdtempSync(join(tmpdir(), "roomify protocol "));
 const project = join(temp, "Projet Test");
@@ -63,7 +66,7 @@ try {
     id: 1,
     method: "initialize",
     params: {
-      clientInfo: { name: "roomify", version: "0.4.0-rc.3" },
+      clientInfo: { name: "roomify", version: "0.4.0-rc.5" },
       capabilities: { experimentalApi: true },
     },
   });

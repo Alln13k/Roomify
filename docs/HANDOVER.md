@@ -1,3 +1,7 @@
+# RC5 en préparation sur feat/rc5
+
+Comparaison Windows sans compte des versions 0.173.0, 0.177.3 et 0.177.4 (dernière stable npm observée). Aucun changement du canal stable.
+
 > Correctif rc.4 : centrage des interrupteurs vérifié dans Chromium dans les deux positions. Rendu Windows natif à confirmer.
 
 ## 0.4.0-rc.4 en préparation
