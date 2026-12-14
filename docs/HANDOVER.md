@@ -1,3 +1,7 @@
+## 0.4.0 · jalons 5 et 6 réunis
+
+Branche feat/continuite depuis 66b35c3. Étude des cinq outils dans providers.md. Stable 0.3.0 inchangée. Aucun test authentifié de bascule.
+
 # RC6 publiée le 14 décembre 2026
 
 [Pré-release signée](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-rc.6) au commit 6d20142, intégrée à main après [CI Windows verte](https://github.com/Alln13k/Roomify/actions/runs/49342636057). [CI main](https://github.com/Alln13k/Roomify/actions/runs/49343814703) et [publication](https://github.com/Alln13k/Roomify/actions/runs/49342633410) réussies. 64 tests frontend, 63 tests Rust Windows, 70 tests Rust Linux. Signature Tauri du téléchargement vérifiée, 12 pré-releases sans manifeste, stable HTTP 200 en 0.3.0.
