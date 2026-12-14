@@ -2,6 +2,16 @@
 
 La stable [0.2.0](https://github.com/Alln13k/Roomify/releases/tag/v0.2.0) gère les comptes Codex validés sous Windows. La phase A de 0.3.0 ajoute les projets, les conversations locales et leur contexte. La phase B ajoute les échanges Codex via un compte ChatGPT vérifié avec la CLI 0.173.0 ou ultérieure, le flux, les approbations, le diff en lecture seule et les sorties bornées. [Guide de test](docs/test-0.3.0.md).
 
+## Aperçu
+
+Roomify propose une interface sombre pensée pour réunir les projets, les comptes IA et les réglages dans un même espace de travail.
+
+![Roomify 0.4.0-rc.4 — paramètres en mode Black](docs/images/roomify-rc4-black.png)
+
+![Roomify — interrupteurs de paramètres corrigés](docs/images/roomify-rc4-interrupteurs.png)
+
+Les captures sont versionnées dans le dépôt et seront actualisées à chaque nouvelle version ou pré-release présentant une évolution visuelle importante.
+
 ## Installation
 
 Une fois publiée, télécharger la version stable sur [GitHub Releases](https://github.com/Alln13k/Roomify/releases/latest). Lancer le fichier NSIS `.exe`, choisir le dossier et vérifier les raccourcis du bureau et du menu Démarrer. L’installation cible l’utilisateur courant. WebView2 est nécessaire. Désinstaller via les applications installées de Windows.
