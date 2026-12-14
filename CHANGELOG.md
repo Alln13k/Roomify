@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 0.4.0-validation.2 — pré-release Windows
+## 0.4.0-validation.2 — pré-release Windows publiée le 14 décembre 2026
 
 - Activité publique, commandes, sorties bornées, état des fichiers vérifié lorsque possible, diffs Codex et images raster. Migration 007 additive.
 - MXC par défaut en écriture et Accès complet limité au projet avec avertissement permanent et double confirmation.

@@ -1,3 +1,9 @@
+# 0.4.0-validation.2 publiée le 14 décembre 2026
+
+[Pré-release](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-validation.2) au commit c0de89c. [CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49359139766) et [CI main](https://github.com/Alln13k/Roomify/actions/runs/49360648863) vertes. 68 tests frontend, 78 Rust Linux, 71 Rust Windows, dont le contrôle de création corrigé. [Compilation et publication](https://github.com/Alln13k/Roomify/actions/runs/49359138185) réussies. Uniquement Roomify_0.4.0-validation.2_x64-setup.exe et sa signature .sig. Signature Tauri vérifiée après téléchargement, clé publique inchangée. Aucun manifeste de test. Manifeste stable HTTP 200 en 0.3.0.
+
+Avant toute stable, [essais Windows](test-0.4.0.md) par Allan dont A → B, au moins un testeur externe et autorisation explicite. Aucun compte réel utilisé en CI. Aucune preuve de commandes ou d’écriture authentifiée sur cette version. Les autres services restent indisponibles. Sections suivantes historiques.
+
 ## Contrôle Windows · validation 2
 
 La CI 49357496052 a refusé la publication du commit 4f0ca50. La création dans le répertoire temporaire Windows restait non confirmée. Projet de test déplacé sous le répertoire de travail comme les tests de pièces jointes, avec vérification supplémentaire du chemin autorisé. Protections et assertions conservées.

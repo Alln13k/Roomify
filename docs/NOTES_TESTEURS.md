@@ -2,7 +2,7 @@
 
 [Pré-release de validation](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-validation.2) à installer manuellement. WebView2 requis. Sauvegardez la base application fermée selon [le protocole](test-0.4.0.md). Une ancienne version ne peut pas ouvrir le nouveau schéma.
 
-Téléchargez uniquement le programme .exe depuis la publication officielle. Comparez son empreinte SHA-256 obtenue avec Get-FileHash avant de lancer le fichier. Consultez la valeur de contrôle publiée après vérification. En l’absence de certificat Authenticode, SmartScreen peut avertir. Si la provenance et l’empreinte sont vérifiées et que vos règles locales l’autorisent, choisissez « Informations complémentaires » puis « Exécuter quand même ». Au moindre doute, arrêtez.
+Téléchargez uniquement le programme .exe depuis la publication officielle. Comparez son empreinte SHA-256 obtenue avec Get-FileHash avant de lancer le fichier. Empreinte vérifiée après téléchargement de Roomify_0.4.0-validation.2_x64-setup.exe : `1a295cb0d696db859f6338fc3bd31d2ea630981e89ac363c7eefd0c2cadf098e`. En l’absence de certificat Authenticode, SmartScreen peut avertir. Si la provenance et l’empreinte sont vérifiées et que vos règles locales l’autorisent, choisissez « Informations complémentaires » puis « Exécuter quand même ». Au moindre doute, arrêtez.
 
 **Accès complet autorise les commandes et les suppressions dans le projet sans demande individuelle.** Utilisez un dossier jetable. Revenez en Build ou fermez Roomify pour désactiver ce mode.
 
