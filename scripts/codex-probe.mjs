@@ -1,5 +1,12 @@
 import { spawn, execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -32,12 +39,17 @@ const temp = mkdtempSync(join(tmpdir(), "roomify protocol "));
 const project = join(temp, "Projet Test");
 const home = join(temp, "codex");
 mkdirSync(project);
+mkdirSync(join(project, ".codex"));
 mkdirSync(home);
 if (process.env.ROOMIFY_PROBE_TRUST)
   writeFileSync(
     join(home, "config.toml"),
     "[projects." + JSON.stringify(project) + ']\ntrust_level = "trusted"\n',
   );
+const configFile = join(home, "config.toml");
+const fixture = () =>
+  existsSync(configFile) ? readFileSync(configFile, "utf8") : null;
+const initial = fixture();
 const processChild = spawn(
   exe,
   [
@@ -47,6 +59,7 @@ const processChild = spawn(
     ...(process.env.ROOMIFY_PROBE_MXC ? ["-c", 'windows.sandbox="mxc"'] : []),
   ],
   {
+    cwd: project,
     env: { ...process.env, CODEX_HOME: home },
     stdio: ["pipe", "pipe", "ignore"],
   },
@@ -78,7 +91,7 @@ try {
     id: 1,
     method: "initialize",
     params: {
-      clientInfo: { name: "roomify", version: "0.4.0-rc.5" },
+      clientInfo: { name: "roomify", version: "0.4.0-rc.6" },
       capabilities: { experimentalApi: true },
     },
   });
@@ -104,7 +117,7 @@ try {
       id: i + 2,
       method: "thread/start",
       params: {
-        cwd: project,
+        // No cwd override. Codex may auto-trust a project when it is supplied.
         ephemeral: i === 0,
         developerInstructions: "",
         approvalPolicy: "untrusted",
@@ -114,6 +127,9 @@ try {
     });
     assert(response.result, "thread/start failed");
     const r = response.result;
+    assert.equal(r.cwd, project, "unexpected cwd");
+    assert.ok(initial === fixture(), "profile changed without consent");
+    console.log("isolated config unchanged");
     assert.equal(r.approvalPolicy, "untrusted");
     assert.equal(r.approvalsReviewer, "user");
     assert.equal(r.sandbox.networkAccess, false);

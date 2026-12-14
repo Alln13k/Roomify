@@ -2,7 +2,7 @@ name: Probe official Codex on Windows
 on:
   workflow_dispatch:
   push:
-    branches: [feat/rc5]
+    branches: [feat/rc5, feat/rc6]
     paths: [scripts/codex-probe.mjs, .github/workflows/codex-probe.yml]
 permissions:
   contents: read
