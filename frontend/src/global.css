@@ -332,7 +332,7 @@ dialog {
   flex: none;
 }
 .actionsTop .meter {
-  max-width: 92px;
+  max-width: none;
   background: var(--veil);
 }
 .actionsTop .meter[data-level="unknown"] span {
@@ -2026,8 +2026,8 @@ main > .toastStack:empty {
   white-space: normal;
   max-width: 62px;
 }
-.app .actionsTop .meter:has(strong) {
-  max-width: none;
+.app .meter:not([data-level="unknown"]) span {
+  flex: none;
 }
 @media (max-width: 1050px) {
   .app .actionsTop .meter:has(strong) .lucide {

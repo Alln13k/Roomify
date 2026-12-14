@@ -49,6 +49,18 @@ try {
           theme,
         );
         assert.equal(await menu.locator(".optionName").count(), 5);
+        const gauges = page.locator('.meter:not([data-level="unknown"]) span');
+        assert.equal(await gauges.count(), 3);
+        assert.ok(
+          await gauges.evaluateAll((nodes) =>
+            nodes.every(
+              (el) =>
+                el.clientWidth >= el.scrollWidth &&
+                el.parentElement.clientWidth >= el.parentElement.scrollWidth &&
+                el.textContent.includes("5 h · 100 %"),
+            ),
+          ),
+        );
         assert.ok(
           await page
             .locator(".quotaFooter")

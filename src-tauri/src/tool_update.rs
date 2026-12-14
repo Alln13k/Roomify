@@ -94,6 +94,9 @@ async fn release(channel: &Channel) -> Option<(semver::Version, String)> {
         .json::<Release>()
         .await
         .ok()?;
+    verified_release(channel, r)
+}
+fn verified_release(channel: &Channel, r: Release) -> Option<(semver::Version, String)> {
     if r.draft || r.prerelease {
         return None;
     }
@@ -457,4 +460,29 @@ pub async fn tool_update(
 }
 fn id_missing(state: &AppState, key: &str) -> Result<bool> {
     Ok(load(state, key)?.is_some())
+}
+
+#[test]
+fn fake_channel_requires_stable_windows_asset_with_full_digest() {
+    let source = channel("openai.codex").unwrap();
+    let fixture = |tag: &str, preview: bool, sha: &str| Release {
+        tag_name: tag.into(),
+        prerelease: preview,
+        draft: false,
+        assets: vec![Asset {
+            name: source.asset.into(),
+            digest: Some(format!("sha256:{sha}")),
+        }],
+    };
+    let hash = "a".repeat(64);
+    let valid = verified_release(&source, fixture("rust-v0.177.4", false, &hash)).unwrap();
+    assert!(valid.0 > stable("0.177.3").unwrap());
+    assert_eq!(valid.1, hash);
+    for invalid in [
+        fixture("rust-v0.178.0-alpha.1", false, &hash),
+        fixture("rust-v0.178.0", true, &hash),
+        fixture("rust-v0.178.0", false, "bad"),
+    ] {
+        assert!(verified_release(&source, invalid).is_none());
+    }
 }

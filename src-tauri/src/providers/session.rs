@@ -162,23 +162,14 @@ pub async fn exchange(
         }
         return Err(STOP)
         }},
-        v=tokio::time::timeout(Duration::from_secs(if phase<4{45}else{300}),read)=>v.map_err(|_|LOST)??};
+        v=tokio::time::timeout(Duration::from_secs(if phase!=4{45}else{300}),read)=>v.map_err(|_|LOST)??};
         let p = &v["params"];
         let method = v["method"].as_str().unwrap_or("");
         if method.is_empty() {
-            if phase == 2 && req.write && v["id"] == 9 {
-                readiness = match v["result"]["status"].as_str() {
-                    Some("ready") => "ready",
-                    Some("notConfigured") => "notConfigured",
-                    Some("updateRequired") => "updateRequired",
-                    _ => "indisponible",
-                };
-                continue;
-            }
             if v["id"] != phase {
                 return Err(INVALID);
             }
-            if !v["error"].is_null() {
+            if phase != 9 && !v["error"].is_null() {
                 let cause = failure(&v["error"]);
                 if phase == 2 && req.write {
                     emit(
@@ -195,14 +186,28 @@ pub async fn exchange(
             }
             let result = &v["result"];
             match phase {
-                1 => {
-                    send(&mut w, json!({"method":"initialized","params":{}})).await?;
-                    if req.write {
+                1 | 9 => {
+                    if phase == 1 {
+                        send(&mut w, json!({"method":"initialized","params":{}})).await?;
+                    }
+                    if phase == 1 && req.write {
                         send(
                             &mut w,
                             json!({"method":"windowsSandbox/readiness","params":{},"id":9}),
                         )
                         .await?;
+                        phase = 9;
+                        continue;
+                    }
+                    if phase == 9 {
+                        // Wait for readiness before opening the thread. Unsupported probes remain informational.
+                        readiness = match v["result"]["status"].as_str() {
+                            Some("ready") => "ready",
+                            Some("notConfigured") => "notConfigured",
+                            Some("updateRequired") => "updateRequired",
+                            _ => "indisponible",
+                        };
+                        phase = 1;
                     }
                     let mut params = json!({"cwd":req.cwd,"developerInstructions":req.instructions,"approvalPolicy":policy(&req),"approvalsReviewer":"user","sandbox":if req.write{"workspace-write"}else{"read-only"}});
                     if let Some(model) = &req.model {

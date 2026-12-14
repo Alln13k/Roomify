@@ -4,6 +4,8 @@ Comparaison Windows sans compte des versions 0.173.0, 0.177.3 et 0.177.4 (derni�
 
 RC4 publiée depuis feat/themes-selecteurs et essayée par Allan avec Codex 0.177.4. RC5 développée sur feat/rc5, intégration dans main seulement après CI Windows verte. [Procédure et verdicts](test-0.4.0-rc.5.md). Nouvelle sonde 49337139399 verte. Le dossier temporaire approuvé seul ne corrige pas notConfigured. Correction de la jauge et des menus, contrôle Windows et MXC opt-in, installation npm isolée. Test réel avec compte, écriture et mise à jour non prouvés. Ne pas publier de stable.
 
+Le premier build RC5 a été annulé avant publication pour corriger le pourcentage tronqué dans l’en-tête. Les trois jauges et le pied de page sont contrôlés par scripts/menus.mjs. Build attend la réponse de disponibilité Windows avant de démarrer le fil.
+
 ### Historique antérieur
 
 > Correctif rc.4 : centrage des interrupteurs vérifié dans Chromium dans les deux positions. Rendu Windows natif à confirmer.
