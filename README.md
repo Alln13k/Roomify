@@ -4,6 +4,10 @@ La [stable 0.3.0](https://github.com/Alln13k/Roomify/releases/tag/v0.3.0) réuni
 
 ## Aperçu
 
+Diagnostic Build en RC6. Capture Chromium avec compte et réponses de Codex simulés.
+
+![Diagnostic Build de la RC6 avec profil simulé](docs/images/roomify-rc6-diagnostic.png)
+
 Captures Chromium de la RC5 en thème Black avec cinq comptes fictifs.
 
 ![Menu des comptes](docs/images/roomify-rc5-comptes.png)

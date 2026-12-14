@@ -31,3 +31,9 @@ Source commune [OpenAI Codex rust-v0.177.4](https://github.com/openai/codex/tree
 6. Si ready et workspaceWrite sont confirmés, tester Build sur un fichier de test inédit avec une demande simple. Contrôler le fichier sur disque et les demandes d’approbation. En cas d’échec, vérifier Plan et le brouillon. Une sonde positive ne prouve pas l’écriture.
 7. Facultatif, pour conserver MXC pour ce compte, ouvrir la configuration MXC et vérifier la cible avant confirmation. Tester Annuler puis, si souhaité, confirmer. Contrôler le mode relu et la nouvelle sonde. La confiance est une action séparée réservée au contenu vérifié.
 8. En cas de updateRequired, consulter la procédure élevée ci-dessus. Sinon, si ready et readOnly persistent, comparer un fil neuf et une reprise. Transmettre uniquement le diagnostic expurgé du chemin personnel. Ne pas transmettre de configuration brute.
+
+## Publication et contrôle
+
+[Installateur RC6](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-rc.6) produit par [GitHub Actions sur Windows](https://github.com/Alln13k/Roomify/actions/runs/49342633410). Deux fichiers, installateur de 6 182 266 octets et signature de 448 octets. SHA-256 de l’installateur téléchargé et vérifié `375cda4942022113baa2ec71e6c910dc586c12519e51d0c52fa57b4e6301ce11`. Signature Tauri et commentaire vérifiés avec la clé publique inchangée. Aucun manifeste de mise à jour dans la pré-release. Stable 0.3.0.
+
+[Exemple visuel du panneau](images/roomify-rc6-diagnostic.png) dans Chromium avec réponse simulée. La séquence inspect, probe, probe a confirmé que le bouton de persistance reste désactivé jusqu’au succès de l’essai temporaire. Aucun appel de modification dans cet essai.

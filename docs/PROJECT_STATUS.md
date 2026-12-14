@@ -1,4 +1,10 @@
-# RC6 en préparation
+# RC6 publiée le 14 décembre 2026
+
+[Pré-release signée](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-rc.6) au commit 6d20142, intégrée à main après [CI Windows verte](https://github.com/Alln13k/Roomify/actions/runs/49342636057). [CI main](https://github.com/Alln13k/Roomify/actions/runs/49343814703) et [publication](https://github.com/Alln13k/Roomify/actions/runs/49342633410) réussies. 64 tests frontend, 63 tests Rust Windows, 70 tests Rust Linux. Signature Tauri du téléchargement vérifiée, 12 pré-releases sans manifeste, stable HTTP 200 en 0.3.0.
+
+Prochaine vérification par Allan dans Diagnostic Build sur Compte 1. Comparer notConfigured/readOnly à la sonde temporaire MXC avant de décider d’une modification. Ne pas déduire une absence de confiance de la seule lecture seule. La cause sur le poste, la modification via config/value/write et l’écriture réelle dans le projet restent non prouvées. [Guide détaillé](test-0.4.0-rc.6.md).
+
+## Préparation de RC6
 
 Allan a reproduit la lecture seule sur RC5 (0.177.4). Plan et brouillon fonctionnels. Comparer les réglages du profil isolé et la disponibilité Windows. Codex peut inscrire la confiance si thread/start reçoit cwd et autorise les écritures. Vérification sur dossier marqué, via répertoire de travail du processus, sans envoi de tour.
 

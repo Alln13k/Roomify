@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 0.4.0-rc.6 — pré-release
+## 0.4.0-rc.6 — pré-release publiée le 14 décembre 2026
 
 - Diagnostic Build lié au compte et au projet, lecture ciblée de la confiance et du mode Windows, explications de notConfigured, updateRequired et ready.
 - Sonde éphémère sans envoi du brouillon. Confirmation native avant toute demande de réglage, contrôle temporaire de MXC et vérification après écriture.
