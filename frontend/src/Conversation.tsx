@@ -1,4 +1,5 @@
-import { Signature } from "./Signature";
+import { glossary } from "./strings";
+import { labelText } from "./i18n";
 import { type Diagnostic } from "./BuildDiagnostic";
 import { uiText } from "./i18n";
 import {
@@ -17,7 +18,9 @@ import { Fragment } from "react";
 import { WrapText, RotateCcw } from "lucide-react";
 import { Inspector } from "./Inspector";
 
-import { Skeleton } from "./ui";
+import { AI } from "./components/uiverse/AI";
+import { Cubes } from "./components/uiverse/Cubes";
+import { Generating } from "./components/uiverse/Generating";
 import { MessageBox } from "./components/uiverse/MessageBox";
 import { sound } from "./sound";
 import { localDate } from "./display";
@@ -451,7 +454,7 @@ export function Conversation({
   const buildKey = "roomify.build." + (projectId ?? id);
   function changeMode(mode: string) {
     execute(false);
-    if (mode === "Accès complet") {
+    if (mode === labelText("full_access")) {
       confirmFull(true);
       return;
     }
@@ -489,7 +492,7 @@ export function Conversation({
         enable(true);
       }
     } catch {
-      fail("Activation refusée. Vérifiez le compte.");
+      fail(labelText("activation_refused_check_the_account"));
     } finally {
       grant(false);
       confirmFull(false);
@@ -601,7 +604,7 @@ export function Conversation({
           technical: [
             d.version,
             d.policy,
-            d.temporaryMxc ? "MXC demandé" : "",
+            d.temporaryMxc ? labelText("mxc_requested") : "",
             d.readiness,
             d.sandbox,
           ].join(" · "),
@@ -675,7 +678,7 @@ export function Conversation({
       if (
         accountId &&
         typeof e === "string" &&
-        e.includes(uiText("compte_deconnecte"))
+        e.includes(glossary.compte_deconnecte)
       )
         void recheck(accountId);
 
@@ -690,10 +693,10 @@ export function Conversation({
       useMode.setState({
         incident:
           typeof e === "string" && e.startsWith("Limite d’utilisation")
-            ? "Limite signalée"
+            ? labelText("limit_reported")
             : build
-              ? "Échec du tour Build"
-              : "Échange interrompu ou refusé",
+              ? labelText("build_turn_failed")
+              : labelText("exchange_interrupted_or_refused"),
       });
       sound("erreur");
       edit(sent);
@@ -718,7 +721,11 @@ export function Conversation({
     }
   }
   const mode =
-    full && write ? "Accès complet" : write ? uiText("build") : uiText("plan");
+    full && write
+      ? labelText("full_access")
+      : write
+        ? uiText("build")
+        : uiText("plan");
   const count = (preview?.files ?? 0) + files.files.length;
   const bytes =
     (preview?.bytes ?? 0) +
@@ -747,8 +754,7 @@ export function Conversation({
       <div className="chat">
         {full && (
           <div role="alert" className="accessWarning">
-            Accès complet actif — les commandes peuvent être exécutées sans
-            demande individuelle
+            {labelText("full_access_active_commands_can_run")}
             <Button
               disabled={!!pending}
               onClick={() => {
@@ -756,40 +762,35 @@ export function Conversation({
                 enable(true);
               }}
             >
-              Revenir en Build
+              {labelText("return_to_build")}
             </Button>
           </div>
         )}
         {confirming && (
           <Modal
-            title="Accès complet au projet"
+            title={labelText("full_project_access")}
             locked={granting}
             onClose={() => confirmFull(false)}
           >
-            <p>
-              Les commandes, modifications et suppressions autorisées dans ce
-              projet pourront s’exécuter sans votre accord individuel. Le bac à
-              sable reste actif. Cette autorisation expire au changement de
-              compte, à la fermeture de cette discussion ou de Roomify.
-            </p>
+            <p>{labelText("allowed_commands_edits_and_deletions_in")}</p>
             <Button disabled={granting} onClick={() => confirmFull(false)}>
-              Annuler
+              {labelText("cancel")}
             </Button>
             <Button
               className="danger"
               disabled={granting}
               onClick={() => void activate()}
             >
-              Je comprends les risques et souhaite continuer
+              {labelText("i_understand_the_risks_and_want")}
             </Button>
           </Modal>
         )}
         <header className="row chatHeading">
           {diagnostic?.cause && (
             <details>
-              <summary>Informations techniques</summary>
+              <summary>{labelText("technical_information")}</summary>
               <Button onClick={() => showGuide(!guide)}>
-                Diagnostic Build
+                {labelText("build_diagnostics")}
               </Button>
               {guide && (
                 <small>
@@ -803,7 +804,7 @@ export function Conversation({
               (account || uiText("choisissez_un_compte")) +
               " · " +
               (write && !effective
-                ? "Écriture demandée, non confirmée"
+                ? labelText("writing_requested_unconfirmed")
                 : mode) +
               " · " +
               current
@@ -833,7 +834,7 @@ export function Conversation({
         >
           {loading && (
             <div className="historyLoad" role="status">
-              <Skeleton />
+              <Cubes />
               {uiText("ouverture_de_la_conversation")}
             </div>
           )}
@@ -856,8 +857,9 @@ export function Conversation({
                   </div>
                 )}
               {i > 0 && m.session !== history[i - 1].session && (
-                <div className="dateRule switchRule" role="note">
-                  Basculement · {history[i - 1].account ?? "Ancien compte"} →{" "}
+                <div className="dateRule">
+                  {labelText("switched")}{" "}
+                  {history[i - 1].account ?? labelText("previous_account")} →{" "}
                   {m.account} · {history[i - 1].reason}
                 </div>
               )}
@@ -878,7 +880,7 @@ export function Conversation({
                     {m.role === "user" && m.account ? m.account + " · " : ""}
                     {m.provider ??
                       providers.find((p) => p.id === m.providerId)?.name ??
-                      "Fournisseur inconnu"}{" "}
+                      labelText("unknown_provider")}{" "}
                     · {m.created && localDate(m.created).slice(11)}
                   </small>
                   <span className="messageActions row">
@@ -946,8 +948,8 @@ export function Conversation({
                 <Activity live log={frame.activity} output={frame.output} />
                 {!answer ? (
                   <div className="thinking" role="status">
-                    <Signature />
-                    <span role="status">{uiText("reflexion_2")}</span>
+                    <AI plain />
+                    <Generating />
                   </div>
                 ) : (
                   <Answer body={answer} />
@@ -963,9 +965,13 @@ export function Conversation({
           </Button>
         )}
         {waiting && pending && (
-          <Modal title="Génération en cours" onClose={() => waitFor("")}>
-            <Button onClick={() => waitFor("")}>Attendre et rester ici</Button>
-            <Button onClick={() => void control()}>Arrêter puis changer</Button>
+          <Modal title={labelText("generating")} onClose={() => waitFor("")}>
+            <Button onClick={() => waitFor("")}>
+              {labelText("wait_and_stay_here")}
+            </Button>
+            <Button onClick={() => void control()}>
+              {labelText("stop_and_switch")}
+            </Button>
           </Modal>
         )}
         {target && origin && (
@@ -998,7 +1004,7 @@ export function Conversation({
         <MessageBox>
           {!!limit && (
             <div role="status">
-              {account} · limite atteinte{" "}
+              {account} {labelText("limit_reached")}{" "}
               {limit.minutes === 300
                 ? "5 h"
                 : limit.minutes === 10080
@@ -1007,7 +1013,9 @@ export function Conversation({
                     ? limit.minutes + " min"
                     : ""}{" "}
               {limit.reset
-                ? " · réinitialisation " +
+                ? " " +
+                  labelText("resets") +
+                  " " +
                   new Date(limit.reset * 1000).toLocaleString("fr-FR")
                 : ""}{" "}
               {destination && (
@@ -1015,7 +1023,7 @@ export function Conversation({
                   disabled={!!pending}
                   onClick={() => selectDestination(destination)}
                 >
-                  Changer pour{" "}
+                  {labelText("switch_to")}{" "}
                   {accounts.find((a) => a.id === destination)?.displayName}
                 </Button>
               )}
@@ -1023,24 +1031,26 @@ export function Conversation({
           )}
           {switching && (
             <div role="status">
-              Reprise préparée · {account}{" "}
+              {labelText("ready_to_resume")} {account}{" "}
               <Button
                 disabled={!!pending}
                 onClick={() => request(accountId ?? "")}
               >
-                Revoir le résumé
+                {labelText("review_summary")}
               </Button>
               <Button
                 disabled={!!pending}
                 onClick={() => selectDestination(origin)}
               >
-                Annuler le changement
+                {labelText("cancel_switch")}
               </Button>
             </div>
           )}
           {!full && (
             <small>
-              {write ? "Build — approbations" : "Plan — lecture seule"}
+              {write
+                ? labelText("build_approvals")
+                : labelText("plan_read_only")}
             </small>
           )}
           <div className="chips">
@@ -1104,13 +1114,15 @@ export function Conversation({
                 {
                   value: uiText("build"),
                   label:
-                    write && !effective ? "Build demandé" : uiText("build"),
+                    write && !effective
+                      ? labelText("build_requested")
+                      : uiText("build"),
                   detail: uiText("modifier_le_projet"),
                 },
                 {
-                  value: "Accès complet",
-                  label: "Accès complet",
-                  detail: "Projet · sans demande individuelle",
+                  value: labelText("full_access"),
+                  label: labelText("full_access"),
+                  detail: labelText("project_no_individual_prompts"),
                   disabled: !accountId || !ready,
                 },
               ]}
@@ -1142,7 +1154,7 @@ export function Conversation({
                   promptWrite(false);
                   if (executing) {
                     execute(false);
-                    void send(uiText("execute_ce_plan") + plan, true);
+                    void send(glossary.execute_ce_plan + plan, true);
                   }
                 }}
               >
@@ -1201,7 +1213,7 @@ export function Conversation({
               <RefreshCw />
             </Button>
             <span className="grow" />
-            {pending && answer && <span aria-hidden className="streamDot" />}
+            {pending && answer && <AI small plain />}
             {pending ? (
               <Button className="danger" onClick={() => void control()}>
                 <Square />

@@ -1,8 +1,9 @@
+import { labelText } from "../../i18n";
 import { uiText } from "./../../i18n";
 import { Square } from "../../components/uiverse/Square";
 import { Glass } from "../../components/uiverse/Glass";
 import { CardMenu } from "../../components/uiverse/CardMenu";
-import { Skeleton } from "../../ui";
+import { Peg } from "../../components/uiverse/Peg";
 import { Choice } from "../../Choice";
 import { useInspection } from "./store";
 import { localDate } from "../../display";
@@ -315,7 +316,7 @@ export function Manager({
                   <div>
                     <div className="row" role="status" key={badge(a)}>
                       {checking[a.id] ? (
-                        <Skeleton />
+                        <Peg />
                       ) : badge(a) === "connected" ? (
                         <CheckCircle className="ok" />
                       ) : (
@@ -483,10 +484,7 @@ export function Manager({
             {action === "login" && (
               <>
                 {!account && (
-                  <p>
-                    Utilisez uniquement vos comptes autorisés. Ne contournez
-                    aucune limite du fournisseur.
-                  </p>
+                  <p>{labelText("use_only_your_authorized_accounts_never")}</p>
                 )}
                 {!account && (
                   <label>
@@ -543,7 +541,7 @@ export function Manager({
                 )}
                 {busy && (
                   <div className="skeleton" role="status">
-                    <Skeleton />
+                    <Peg />
                     {label("signingIn")}
                   </div>
                 )}

@@ -1,3 +1,4 @@
+import { labelText } from "../../i18n";
 import { uiText } from "./../../i18n";
 import { toolApproved } from "../../Tools";
 import { displayPath } from "../../display";
@@ -248,14 +249,14 @@ export function AccountsPage() {
                   <small>
                     {[
                       p.capabilities.accountLogin && "Compte",
-                      p.capabilities.apiKey && "Clé API",
+                      p.capabilities.apiKey && labelText("api_key"),
                     ]
                       .filter(Boolean)
-                      .join(" · ") || "Non disponible"}{" "}
+                      .join(" · ") || labelText("unavailable")}{" "}
                     ·{" "}
                     {p.capabilities.quota
-                      ? "Quota selon le compte"
-                      : "Quota non disponible"}
+                      ? labelText("quota_depends_on_account")
+                      : labelText("quota_unavailable")}
                   </small>
                   {p.capabilities.toolDetection ? (
                     <Details text={displayPath(p.description)} />

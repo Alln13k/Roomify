@@ -1,15 +1,19 @@
+import { english } from "./english";
+import { labels } from "./labels";
 import { glossary } from "./strings";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
 void i18n.use(initReactI18next).init({
-  lng: "fr",
+  lng: localStorage.getItem("roomify.language") === "en" ? "en" : "fr",
   fallbackLng: "fr",
   interpolation: { escapeValue: false },
   resources: {
+    en: { translation: english },
     fr: {
       translation: {
         glossary,
+        labels,
         conversation: {
           send: "Envoyer",
           retry: "Réessayer",
@@ -141,3 +145,5 @@ export function uiText<K extends keyof typeof glossary>(key: K) {
     defaultValue: glossary[key],
   }) as (typeof glossary)[K];
 }
+document.documentElement.lang = i18n.language;
+export const labelText = (id: keyof typeof labels) => i18n.t("labels." + id);

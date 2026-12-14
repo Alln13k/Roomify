@@ -1,3 +1,4 @@
+import { labelText } from "./i18n";
 import { uiText } from "./i18n";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -92,9 +93,9 @@ export function Appearance() {
       </div>
       {theme === "Personnalisé" && (
         <div className="stack">
-          <strong>Thème personnalisé</strong>
+          <strong>{labelText("custom_theme")}</strong>
           <label>
-            Couleur du fond{" "}
+            {labelText("background_color")}{" "}
             <input
               type="color"
               value={customBase}
@@ -104,7 +105,7 @@ export function Appearance() {
             />
           </label>
           <label>
-            Couleur d’accent{" "}
+            {labelText("accent_color")}{" "}
             <input
               type="color"
               value={customAccent}
@@ -113,10 +114,7 @@ export function Appearance() {
               }
             />
           </label>
-          <small>
-            Choisissez un fond sombre et un accent clair pour préserver la
-            lisibilité.
-          </small>
+          <small>{labelText("choose_a_dark_background_and_a")}</small>
         </div>
       )}
       <div className="stack">
@@ -141,9 +139,9 @@ export function Appearance() {
             appearance.setState({ compact: v === uiText("compacte") })
           }
         />
-        <strong>Rond de quota</strong>
+        <strong>{labelText("quota_gauge")}</strong>
         <Choice
-          label="Rond de quota"
+          label={labelText("quota_gauge")}
           items={["5 h", "7 j", "La plus restrictive"].map((value) => ({
             value,
             label: value,

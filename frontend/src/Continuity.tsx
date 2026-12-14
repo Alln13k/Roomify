@@ -1,3 +1,4 @@
+import { labelText } from "./i18n";
 import { useEffect, useState } from "react";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { Button, Modal } from "./ui";
@@ -29,7 +30,7 @@ export function ContinuitySettings() {
   useEffect(() => {
     void invoke<number>("workspace", { action: { kind: "threshold" } })
       .then((n) => setValue(String(n)))
-      .catch(() => notify("Seuil indisponible"));
+      .catch(() => notify(labelText("threshold_unavailable")));
   }, []);
   return (
     <>
@@ -42,14 +43,11 @@ export function ContinuitySettings() {
             set(!on);
           }}
         />{" "}
-        Préparer automatiquement un changement à la limite
+        {labelText("automatically_prepare_a_switch_at_the")}
       </label>
-      <p>
-        Deux propositions par discussion et par heure maximum. Aucun envoi
-        automatique. Respectez les limites de vos fournisseurs.
-      </p>
+      <p>{labelText("up_to_two_suggestions_per_conversation")}</p>
       <label>
-        Confirmation à partir du dépassement de ce nombre de jetons estimés{" "}
+        {labelText("ask_for_confirmation_above_this_estimated")}{" "}
         <input
           type="number"
           min={1}
@@ -63,11 +61,11 @@ export function ContinuitySettings() {
           void invoke("workspace", {
             action: { kind: "threshold", value: Number(value) },
           })
-            .then(() => notify("Seuil enregistré"))
-            .catch(() => notify("Entrez un entier de 1 à 524288."))
+            .then(() => notify(labelText("threshold_saved")))
+            .catch(() => notify(labelText("enter_an_integer_from_to")))
         }
       >
-        Enregistrer le seuil
+        {labelText("save_threshold")}
       </Button>
       <small aria-live="polite">{status}</small>
     </>
@@ -128,7 +126,7 @@ export function TransferDialog({
           loaded(v.threshold);
         }
       })
-      .catch(() => fail("Historique indisponible. Réessayez."));
+      .catch(() => fail(labelText("history_unavailable_try_again")));
     return () => {
       active = false;
     };
@@ -166,44 +164,41 @@ export function TransferDialog({
       });
       change({ summary });
     } catch (e) {
-      fail(typeof e === "string" ? e : "Résumé indisponible.");
+      fail(typeof e === "string" ? e : labelText("summary_unavailable"));
     } finally {
       work(false);
     }
   }
   const name = (key?: string) =>
-    providers.find((p) => p.id === key)?.name ?? "Fournisseur inconnu";
+    providers.find((p) => p.id === key)?.name ?? labelText("unknown_provider");
   return (
-    <Modal title="Changer de compte" locked={busy} onClose={close}>
+    <Modal title={labelText("switch_account")} locked={busy} onClose={close}>
       <strong>
-        {a?.displayName ?? "Ancien compte"} ({name(a?.providerId)}) →{" "}
-        {b?.displayName} ({name(b?.providerId)})
+        {a?.displayName ?? labelText("previous_account")} ({name(a?.providerId)}
+        ) → {b?.displayName} ({name(b?.providerId)})
       </strong>
-      <p>
-        Nouveau fil au prochain envoi. Seul le résumé visible reprend les
-        échanges, sans état interne. Le filtre de secrets ne garantit pas leur
-        absence. Vérifiez le contenu et les droits de partage.
-      </p>
+      <p>{labelText("your_next_message_starts_a_new")}</p>
       {a?.providerId !== b?.providerId && (
         <p role="alert">
-          Les outils, le bac à sable, les approbations et la qualité peuvent
-          différer.
+          {labelText("tools_sandbox_approvals_and_quality_may")}
         </p>
       )}
       {limit > 0 && (
         <>
           <fieldset className="stack" disabled={busy}>
             <label>
-              Résumé modifiable
+              {labelText("editable_summary")}
               <textarea
                 rows={6}
                 value={packet.summary}
                 onChange={(e) => change({ summary: e.target.value })}
               />
             </label>
-            <Button onClick={() => change({ summary: "" })}>Sans résumé</Button>
+            <Button onClick={() => change({ summary: "" })}>
+              {labelText("no_summary")}
+            </Button>
             <label>
-              Instructions du projet pour la reprise
+              {labelText("project_instructions_for_resuming")}
               <textarea
                 rows={2}
                 value={packet.instructions}
@@ -217,12 +212,13 @@ export function TransferDialog({
                   checked={packet.references}
                   onChange={() => change({ references: !packet.references })}
                 />{" "}
-                Références revérifiées à l’envoi · {refs.join(", ")}
+                {labelText("references_rechecked_before_sending")}{" "}
+                {refs.join(", ")}
               </label>
             )}
             <p>
-              {bytes} octets · {tokens} jetons (estimation approximative avec
-              brouillon, hors pièces ponctuelles)
+              {bytes} {labelText("bytes")} {tokens}{" "}
+              {labelText("tokens_rough_estimate_including_draft_excluding")}
             </p>
             {tokens + Math.ceil(new TextEncoder().encode(prompt).length / 4) >
               limit && (
@@ -234,15 +230,15 @@ export function TransferDialog({
                     set({ ...packet, confirmed: !packet.confirmed })
                   }
                 />{" "}
-                Je confirme le dépassement du seuil de {limit} jetons
+                {labelText("i_confirm_exceeding_the_threshold_of")} {limit}{" "}
+                {labelText("tokens")}
               </label>
             )}
             <details>
-              <summary>Résumé par IA facultatif · consomme des jetons</summary>
+              <summary>{labelText("optional_ai_summary_uses_tokens")}</summary>
               <p>
-                Envoie immédiatement le résumé affiché et cette consigne à{" "}
-                {b?.displayName} en Plan, dans un fil distinct sans pièces
-                jointes. Le dossier du projet reste accessible en lecture.
+                {labelText("immediately_sends_the_displayed_summary_and")}{" "}
+                {b?.displayName} {labelText("in_plan_in_a_separate_thread")}
               </p>
               <blockquote>{prompt}</blockquote>
               <Button
@@ -258,7 +254,7 @@ export function TransferDialog({
                 }
                 onClick={() => void summarize()}
               >
-                Envoyer pour résumer
+                {labelText("send_to_summarize")}
               </Button>
             </details>
             <Button
@@ -270,7 +266,7 @@ export function TransferDialog({
               }
               onClick={() => accept(packet)}
             >
-              Confirmer le changement
+              {labelText("confirm_switch")}
             </Button>
           </fieldset>
           {busy && (
@@ -283,14 +279,14 @@ export function TransferDialog({
                 }).catch(() => fail("Arrêt indisponible"))
               }
             >
-              Arrêter le résumé
+              {labelText("stop_summary")}
             </Button>
           )}
         </>
       )}
       {error && <p role="alert">{error}</p>}
       <Button disabled={busy} onClick={close}>
-        Annuler
+        {labelText("cancel")}
       </Button>
     </Modal>
   );

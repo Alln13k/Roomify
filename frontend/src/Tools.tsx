@@ -1,3 +1,4 @@
+import { labelText } from "./i18n";
 import { useMode } from "./Conversation";
 import { uiText } from "./i18n";
 import { listen } from "@tauri-apps/api/event";
@@ -44,7 +45,7 @@ async function run(action: Action) {
     (action === "automatic" || action === "install") &&
     useMode.getState().id
   ) {
-    tools.setState({ notice: "Conversation ouverte. Mise à jour reportée." });
+    tools.setState({ notice: labelText("conversation_open_update_postponed") });
     return;
   }
   tools.setState({ busy: true, error: "", progress: undefined });
@@ -163,7 +164,7 @@ export function Tools() {
       <strong>
         {uiText("codex_cli")}{" "}
         {npm
-          ? "npm · installation isolée pour Roomify"
+          ? labelText("npm_isolated_roomify_installation")
           : s?.method === uiText("standalone")
             ? "autonome"
             : "gestion manuelle"}
@@ -217,25 +218,26 @@ export function Tools() {
           {s.notice && <p>{s.notice}</p>}
           {npm && (
             <small>
-              Installation séparée pour Roomify. Les autres sessions restent sur
-              leur version. Toute version plus récente que la sonde est non
-              testée.
+              {labelText("separate_roomify_installation_other_sessions_keep")}
             </small>
           )}
           {s.previous && (
-            <small>Version précédente conservée · {s.previous}</small>
+            <small>
+              {labelText("previous_version_kept")} {s.previous}
+            </small>
           )}
           {!npm && (
             <small>
-              Installation automatique indisponible. En mode automatique, une
-              proposition sera affichée.
+              {labelText(
+                "automatic_installation_unavailable_automatic_mode_will",
+              )}
             </small>
           )}
           <details>
-            <summary>Journal des mises à jour</summary>
+            <summary>{labelText("update_history")}</summary>
             {s.history?.length
               ? s.history.map((entry, i) => <p key={i}>{entry}</p>)
-              : "Aucune opération enregistrée."}
+              : labelText("no_operations_recorded")}
           </details>
         </>
       )}

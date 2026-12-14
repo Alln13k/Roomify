@@ -1,11 +1,11 @@
-import { Signature } from "./Signature";
+import { labelText } from "./i18n";
 import { uiText } from "./i18n";
 import { motion } from "motion/react";
 import { useInspection } from "./features/accounts/store";
 import { Round } from "./components/uiverse/Round";
 import { Glass } from "./components/uiverse/Glass";
 import { CardMenu } from "./components/uiverse/CardMenu";
-import { Skeleton } from "./ui";
+import { Pyramid } from "./components/uiverse/Pyramid";
 import { Glow } from "./components/uiverse/Glow";
 import { Clip } from "./ui";
 import { Choice } from "./Choice";
@@ -494,7 +494,7 @@ export function useProjects(
         {projects}
         {busy && (
           <div className="skeleton">
-            <Skeleton />
+            <Pyramid />
             {uiText("chargement")}
           </div>
         )}
@@ -740,7 +740,7 @@ export function useProjects(
       )}
       {!project || !chat ? (
         <div className="empty">
-          <Signature />
+          <span className="welcomeMark">{uiText("r")}</span>
           <h1>
             {project
               ? uiText("commencer_une_conversation")
@@ -834,10 +834,13 @@ export function useProjects(
                   detail: a.lastUsedAt
                     ? localDate(a.lastUsedAt).slice(0, 16)
                     : a.lastCheckedAt
-                      ? "Vérifié " + localDate(a.lastCheckedAt).slice(0, 16)
-                      : "Jamais utilisé",
+                      ? "" +
+                        labelText("checked") +
+                        " " +
+                        localDate(a.lastCheckedAt).slice(0, 16)
+                      : labelText("never_used"),
                   badge: exhausted(metadata[a.id])
-                    ? "Limité"
+                    ? labelText("limited")
                     : checking[a.id]
                       ? uiText("verification")
                       : connected.includes(a)

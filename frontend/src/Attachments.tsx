@@ -1,8 +1,9 @@
+import { glossary } from "./strings";
 import { uiText } from "./i18n";
 import { useEffect, useRef, useState, type ClipboardEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Skeleton } from "./ui";
+import { Pyramid } from "./components/uiverse/Pyramid";
 import { FileText, X } from "lucide-react";
 import { Button, Clip, Modal } from "./ui";
 type FileInfo = {
@@ -171,7 +172,7 @@ export function useAttachments(
       <>
         {busy && (
           <div className="row">
-            <Skeleton />
+            <Pyramid />
             <span>{uiText("preparation")}</span>
             {progress[1] > 0 && (
               <>
@@ -218,7 +219,7 @@ export function useAttachments(
             <p>
               {focus.size.toLocaleString("fr-FR")}
               {uiText("octets")}{" "}
-              {focus.name === uiText("presse_papiers")
+              {focus.name === glossary.presse_papiers
                 ? uiText("image_fournie_a_codex")
                 : uiText("chemin_transmis_a_codex")}
             </p>
@@ -255,7 +256,7 @@ export function useAttachments(
               </>
             ) : (
               !focus.sensitive &&
-              focus.name !== uiText("presse_papiers") && (
+              focus.name !== glossary.presse_papiers && (
                 <Button
                   disabled={busy || blocked}
                   onClick={() =>

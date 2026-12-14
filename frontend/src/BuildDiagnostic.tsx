@@ -1,3 +1,4 @@
+import { labelText } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { Button, Modal } from "./ui";
@@ -60,7 +61,7 @@ export function BuildDiagnostic({
       })
       .catch((e) => {
         if (live)
-          fail(typeof e === "string" ? e : "Lecture du profil impossible.");
+          fail(typeof e === "string" ? e : labelText("cannot_read_profile"));
       })
       .finally(() => {
         if (live) setBusy(false);
@@ -74,27 +75,33 @@ export function BuildDiagnostic({
     last?.accountId === accountId || !last?.accountId ? last : undefined;
   const state = event ?? local;
   const profile = local?.profile ?? event?.profile;
-  const unsafe = profile?.config === "illisible ou non sûr";
+  const unsafe = profile?.config === labelText("unreadable_or_unsafe");
   const report = state
     ? [
-        "Codex " + state.version + " · profil Roomify isolé",
+        "Codex " +
+          state.version +
+          " " +
+          labelText("isolated_roomify_profile") +
+          "",
         displayPath(state.cwd),
         "config.toml · " + (profile?.config ?? "inconnu"),
-        "Confiance locale · " +
+        "" +
+          labelText("local_trust") +
+          " " +
           (profile?.trust ?? "inconnu") +
           " (" +
           (profile?.source ?? "indisponible") +
           ")",
         "windows.sandbox · " + (profile?.sandbox ?? "inconnu"),
-        "Politique demandée · " + state.policy + " / user",
-        "Bac à sable demandé · workspace-write" +
+        "" + labelText("requested_policy") + " " + state.policy + " / user",
+        labelText("requested_sandbox_workspacewrite") +
           (state.temporaryMxc ? " · MXC temporaire" : ""),
-        "Réponse · " + state.sandbox,
-        "Windows · " + state.readiness,
+        "" + labelText("response") + " " + state.sandbox,
+        "" + labelText("windows") + " " + state.readiness,
         state.cause ??
           (state.sandbox === "workspaceWrite"
-            ? "Protections confirmées au démarrage du fil. Écriture réelle non testée."
-            : "Cliquez sur Revérifier pour interroger Codex sans envoyer de message."),
+            ? labelText("protections_confirmed_at_thread_start_actual")
+            : labelText("click_check_again_to_query_codex")),
       ].join("\n")
     : "";
   async function run(action: Action) {
@@ -116,20 +123,24 @@ export function BuildDiagnostic({
       onResult(result);
       if (result.saved) onMxc(false);
     } catch (e) {
-      fail(typeof e === "string" ? e : "Impossible de vérifier le profil.");
+      fail(typeof e === "string" ? e : labelText("profile_check_failed"));
     } finally {
       setBusy(false);
     }
   }
   return (
-    <Modal title="Diagnostic Build" locked={busy} onClose={onClose}>
+    <Modal
+      title={labelText("build_diagnostics")}
+      locked={busy}
+      onClose={onClose}
+    >
       <strong>
         {account} ·{" "}
         {event
           ? event.probe
-            ? "Dernière sonde"
-            : "Dernier envoi Build"
-          : "Profil local"}
+            ? labelText("latest_probe")
+            : labelText("last_build_request")
+          : labelText("local_profile")}
       </strong>
       {report && (
         <>
@@ -141,23 +152,16 @@ export function BuildDiagnostic({
               void navigator.clipboard
                 .writeText(report)
                 .then(() => copy(true))
-                .catch(() => fail("Copie impossible."))
+                .catch(() => fail(labelText("copy_failed")))
             }
           >
-            {copied ? "Copié" : "Copier"}
+            {copied ? labelText("copied") : "Copier"}
           </Button>
         </>
       )}
-      <p>
-        Roomify lit le config.toml de ce compte uniquement. Une entrée absente
-        ne signifie pas un refus. Les règles de Windows, de l’organisation ou du
-        projet peuvent modifier le résultat.
-      </p>
+      <p>{labelText("roomify_only_reads_this_accounts_configtoml")}</p>
       {unsafe ? (
-        <p>
-          Lecture refusée. Vérifiez le format TOML et les liens de fichiers.
-          Aucun changement autorisé.
-        </p>
+        <p>{labelText("read_refused_check_toml_formatting_and")}</p>
       ) : (
         <>
           <label>
@@ -167,24 +171,15 @@ export function BuildDiagnostic({
               disabled={busy}
               onChange={(e) => onMxc(e.target.checked)}
             />{" "}
-            Essayer MXC temporairement pour cette conversation
+            {labelText("try_mxc_temporarily_in_this_conversation")}
           </label>
-          <p>
-            Si votre PC le permet, cochez cette option puis revérifiez. Cette
-            sonde ouvre un fil éphémère, sans message ni commande dans le
-            projet. Si elle échoue, décochez l’option et restez en Plan.
-          </p>
+          <p>{labelText("if_supported_by_your_pc_select")}</p>
           <Button disabled={busy || !local} onClick={() => void run("probe")}>
-            Revérifier
+            {labelText("check_again")}
           </Button>
           {profile?.sandbox === "absent" && local && (
             <>
-              <p>
-                Pour conserver MXC sur ce compte, testez-le temporairement avec
-                Revérifier. Après un test concluant, confirmez séparément le
-                changement dans la fenêtre Windows. Cette action ne donne pas
-                confiance au dossier.
-              </p>
+              <p>{labelText("to_keep_mxc_for_this_account")}</p>
               <Button
                 disabled={
                   busy ||
@@ -196,20 +191,16 @@ export function BuildDiagnostic({
                 }
                 onClick={() => void run("mxc")}
               >
-                Configurer MXC pour ce compte…
+                {labelText("configure_mxc_for_this_account")}
               </Button>
             </>
           )}
-          {profile?.source === "aucune entrée locale" && local && (
+          {profile?.source === labelText("no_local_entry") && local && (
             <details>
-              <summary>Confiance du dossier</summary>
-              <p>
-                Accorder la confiance peut activer des programmes définis par ce
-                projet. Vérifiez son contenu avant de confirmer. La confiance
-                seule ne configure pas le bac à sable.
-              </p>
+              <summary>{labelText("folder_trust")}</summary>
+              <p>{labelText("granting_trust_may_enable_programs_defined")}</p>
               <Button disabled={busy} onClick={() => void run("trust")}>
-                Faire confiance à ce dossier…
+                {labelText("trust_this_folder")}
               </Button>
             </details>
           )}
@@ -217,21 +208,15 @@ export function BuildDiagnostic({
             state?.readiness === "notConfigured" ||
             profile?.sandbox === "elevated") && (
             <details open={state?.readiness === "updateRequired"}>
-              <summary>Configuration élevée de Windows</summary>
+              <summary>{labelText("windows_elevated_configuration")}</summary>
               <p>
-                Le mode elevated nécessite une préparation approuvée par un
-                administrateur. Si votre organisation le demande, fermez Roomify
-                et utilisez la procédure officielle de Codex pour ce même
-                utilisateur et ce profil. Cette opération peut modifier Windows.
-                Roomify ne lance aucune élévation.
+                {labelText(
+                  "elevated_mode_requires_administratorapproved_setup_if",
+                )}
               </p>
               {local?.home && (
                 <>
-                  <p>
-                    Dans PowerShell, après vérification de la CLI officielle et
-                    de votre identité Windows, la commande de configuration de
-                    Codex 0.177.4 est
-                  </p>
+                  <p>{labelText("after_verifying_the_official_cli_and")}</p>
                   <pre
                     style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
                   >
@@ -241,20 +226,14 @@ export function BuildDiagnostic({
                   </pre>
                 </>
               )}
-              <p>
-                Relancez Roomify puis revérifiez. Source officielle ·
-                developers.openai.com/codex/windows/
-              </p>
+              <p>{labelText("restart_roomify_and_check_again_official")}</p>
             </details>
           )}
         </>
       )}
-      {busy && <p role="status">Vérification en cours…</p>}
+      {busy && <p role="status">{labelText("checking")}</p>}
       {saved && (
-        <p role="status">
-          Réglage relu dans le profil. Consultez le résultat de la nouvelle
-          sonde avant de choisir Build.
-        </p>
+        <p role="status">{labelText("profile_setting_read_back_review_the")}</p>
       )}
       {error && <p role="alert">{error}</p>}
     </Modal>

@@ -1,3 +1,4 @@
+import { labelText } from "./i18n";
 import { Choice } from "./Choice";
 import { uiText } from "./i18n";
 import { useState } from "react";
@@ -5,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Button, Modal } from "./ui";
 import { Diff } from "./Inspector";
 
-const missing = "Non fourni par le fournisseur";
+const missing = labelText("not_provided_by_the_service");
 export type Picture = {
   src: string;
   width: number;
@@ -78,7 +79,7 @@ export function PictureView({
         <>
           <Button onClick={() => zoom(true)}>
             <img
-              alt="Agrandir l’aperçu"
+              alt={labelText("enlarge_preview")}
               src={pic.src}
               style={{ maxWidth: 168, maxHeight: 110 }}
             />
@@ -87,22 +88,28 @@ export function PictureView({
             {pic.type} · {pic.width} × {pic.height}
           </small>
           {message && (
-            <Button onClick={() => load(true)}>Ouvrir le dossier</Button>
+            <Button onClick={() => load(true)}>
+              {labelText("open_folder")}
+            </Button>
           )}
           {open && (
-            <Modal title="Aperçu" onClose={() => zoom(false)}>
+            <Modal title={labelText("preview")} onClose={() => zoom(false)}>
               <img
                 style={{ maxWidth: "100%", maxHeight: "70vh" }}
                 src={pic.src}
-                alt="Aperçu agrandi"
+                alt={labelText("expanded_preview")}
               />
             </Modal>
           )}
         </>
       ) : message && !error ? (
-        <Button onClick={() => load(false)}>Afficher la miniature</Button>
+        <Button onClick={() => load(false)}>
+          {labelText("show_thumbnail")}
+        </Button>
       ) : null}
-      {(error || (!valid && !message)) && <small>Aperçu indisponible</small>}
+      {(error || (!valid && !message)) && (
+        <small>{labelText("preview_unavailable")}</small>
+      )}
     </div>
   );
 }
@@ -116,21 +123,22 @@ function Command({ row }: { row: Entry }) {
       </summary>
       <pre>{row.command || missing}</pre>
       <small>
-        Dossier · {row.cwd || missing} · Début observé ·{" "}
+        {labelText("folder")} {row.cwd || missing} {labelText("observed_start")}{" "}
         {row.start
           ? new Date(row.start * 1000).toLocaleTimeString("fr-FR")
           : missing}{" "}
-        · Durée · {row.duration != null ? row.duration + " ms" : missing} · Code
-        · {row.code ?? missing}
+        {labelText("duration")}{" "}
+        {row.duration != null ? row.duration + " ms" : missing}{" "}
+        {labelText("code")} {row.code ?? missing}
       </small>
-      <p>Sortie regroupée · flux standard et erreur non séparés</p>
+      <p>{labelText("combined_output_standard_output_and_errors")}</p>
       <pre>{more ? body : body.slice(0, 1200)}</pre>
       {body.length > 1200 && (
         <Button onClick={() => set(!more)}>
-          {more ? "Réduire" : "Afficher davantage"}
+          {more ? labelText("collapse") : labelText("show_more")}
         </Button>
       )}
-      {row.cut && <small>Sortie tronquée</small>}
+      {row.cut && <small>{labelText("output_truncated")}</small>}
     </details>
   );
 }
@@ -152,8 +160,9 @@ export function Activity({
   return (
     <details className="activity">
       <summary>
-        Activité ·{" "}
-        {log?.status ?? (live ? (latest?.kind ?? "Préparation") : missing)}{" "}
+        {labelText("activity")}{" "}
+        {log?.status ??
+          (live ? (latest?.kind ?? labelText("preparing")) : missing)}{" "}
         {live && latest?.state}
       </summary>
       <ol>
@@ -161,18 +170,19 @@ export function Activity({
           <li key={i}>
             {e.kind} {e.state} {e.path} {e.to && "→ " + e.to}{" "}
             {e.command && <code>{e.command}</code>}{" "}
-            {e.references != null && " · " + e.references + " référence(s)"}
+            {e.references != null &&
+              " · " + e.references + " " + labelText("references") + ""}
           </li>
         ))}
       </ol>
-      <h4>Commandes et sorties</h4>
+      <h4>{labelText("commands_and_output")}</h4>
       {commands.length ? (
         commands.map((row, i) => <Command key={i} row={row} />)
       ) : (
         <small>{missing}</small>
       )}
       {live && output && <pre>{output}</pre>}
-      <h4>Fichiers et diff du fournisseur</h4>
+      <h4>{labelText("provider_files_and_diff")}</h4>
       {!files.length && !log?.diff && <small>{missing}</small>}
       {log?.diff ? (
         <Diff text={log.diff} />
@@ -186,13 +196,13 @@ export function Activity({
           ) : null,
         )
       )}
-      <h4>Aperçus</h4>
+      <h4>{labelText("previews")}</h4>
       {message && entries.some((e) => e.image) ? (
         entries.map((e, i) =>
           e.image ? <PictureView key={i} message={message} index={i} /> : null,
         )
       ) : (
-        <small>Aucun aperçu local disponible</small>
+        <small>{labelText("no_local_preview_available")}</small>
       )}
       {log?.status && log.status !== "Génération terminée" && (
         <p>{log.status}</p>
