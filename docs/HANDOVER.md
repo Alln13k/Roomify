@@ -1,3 +1,11 @@
+# 0.5.0-rc.1 · préparation de la validation Windows
+
+Stable publiée 0.4.0, interface conservée selon la dernière instruction d’Allan. [Audit](design/audit.md), [choix](design/DA.md), [mesures](design/mesures.md), [test](test-0.5.0.md). Une seule candidate. Aucun compte réel utilisé pour les essais automatisés. 72 tests frontend et 79 tests Rust Linux réussis. CI Windows et publication à vérifier sur le SHA final. Aucun accord pour la stable. [Rotation](rotation-cle.md) par Allan avant diffusion externe.
+
+**Reporté à 0.5.1** · conversion complète des anciennes animations décoratives aux seules propriétés transform et opacity, traduction des messages natifs et des libellés de protocole encore en français. Conserver les protections et l’apparence de 0.4. La validation exhaustive au clavier, sur matériel réel et avec comptes reste à effectuer.
+
+## Historique
+
 # 0.4.0-validation.2 publiée le 14 décembre 2026
 
 La stable [v0.4.0](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0) est publiée. Le workflow Windows [49363986595](https://github.com/Alln13k/Roomify/actions/runs/49363986595) a validé les tests, compilé l’installateur NSIS signé et publié `latest.json`, l’installateur et sa signature `.sig`.

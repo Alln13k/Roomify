@@ -7,7 +7,6 @@
 | 3      | 0.2.0         | Fournisseurs génériques et Codex, tests automatiques, compilation Windows et test réel de deux comptes avant publication stable. Validé par le test utilisateur sous Windows ; stable publiée. |
 | 4      | 0.3.0         | Projets et conversations. Stable publiée. Tests complets de la stable et du correctif 0.3.1-rc.1 encore attendus.                                                                              |
 | 5 et 6 | 0.4.0         | Interface, comptes, Codex, continuité et étude des autres services réunis. Basculement manuel, préparation locale avec accord.                                                                 |
-| 7      | 0.6.0         | Gemini, Cursor et fournisseur personnalisé, selon mécanismes officiels et isolation. Finaliser les adaptateurs restés indisponibles.                                                           |
-| 8      | 0.7.0         | Accessibilité, thèmes, langues, performances, robustesse et documentation.                                                                                                                     |
+| 7 et 8 | 0.5.0         | Finitions de l’interface 0.4 conservée à la demande d’Allan, accessibilité, langues, mesures et validation.                                                                                    |
 
-La pré-release 0.4.0-validation.2 a été validée, puis la stable v0.4.0 a été publiée après autorisation explicite d’Allan. Le canal stable contient désormais `latest.json`; aucun tag existant n’a été déplacé. 0.5.0 reste libre. Pas de refonte visuelle dans cette version.
+0.4.0 est stable. Une seule candidate 0.5.0-rc.1, puis stable uniquement après essai et accord explicite. Ensuite, retours de test en 0.5.x et points reportés de la passation. Aucun nouvel adaptateur planifié ici.

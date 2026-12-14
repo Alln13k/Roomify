@@ -7,3 +7,5 @@ Le registre Rust providers/mod.rs et [la matrice](../providers.md) concordent. C
 Défaut reproduit dans Choice.test, Fin intercepté même dans une recherche sans résultat, index calculé à -1. Préserver le déplacement du curseur et ignorer la navigation dans une liste vide.
 
 Pour 0.5, workflow manuel build-test (preview.yml) sur feat/v0.5 ou main. Artefact Roomify-test- suivi du SHA, vérification de signature puis installation silencieuse et lecture de version. Aucune publication dans ce workflow.
+
+Avant promotion, le workflow manuel de publication sur main exige la CI main du même SHA et récupère uniquement le build-test Windows réussi du même commit (branche de travail ou main). Il revérifie les deux noms et la signature avec la clé embarquée, puis publie les deux fichiers uniquement. La mesure facultative du démarrage sur le runner après dépôt de l’artefact ne déclenche aucune connexion.

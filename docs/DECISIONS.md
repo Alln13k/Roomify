@@ -1,3 +1,7 @@
+## 0.5.0 · continuité visuelle
+
+La consigne d’Allan de conserver l’interface de la release 0.4 remplace la demande initiale de refonte. [Principes](design/DA.md). Conserver le schéma 007, les règles de consentement, les protocoles et la clé publique. Valider un seul binaire candidat issu du workflow manuel Windows et attendre l’accord explicite pour la stable.
+
 ## Validation 2 · portée des permissions
 
 Allan confirme le fonctionnement de Build avec MXC sur son poste. Sa nouvelle consigne remplace le choix temporaire de RC6. Le processus d’écriture demande explicitement MXC. Aucune modification du profil, aucun choix de backend à effectuer. Le contrôle de configuration avancé reste distinct du flux normal. Le bouton de diagnostic historique est remplacé par un état technique replié uniquement en cas de repli.

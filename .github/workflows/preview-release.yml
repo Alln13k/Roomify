@@ -15,34 +15,25 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - run: npm ci
-      - name: Build signed NSIS
+      - name: Verify the exact signed build-test artifact
         env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
         run: |
-          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
-          if (!$config.plugins.updater.pubkey -or !$env:TAURI_SIGNING_PRIVATE_KEY -or !$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD) { throw "Clés de mise à jour manquantes" }
-          npm run tauri -- build --bundles nsis
-      - name: Check Windows GUI subsystem
-        run: |
-          $binary = [IO.File]::ReadAllBytes((Resolve-Path 'src-tauri/target/release/roomify.exe').Path)
-          $pe = [BitConverter]::ToInt32($binary, 60)
-          if ([BitConverter]::ToUInt16($binary, $pe + 92) -ne 2) { throw "Expected a Windows GUI executable" }
-      - run: node scripts/release.mjs --preview
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Roomify-Windows-test
-          path: |
-            src-tauri/target/release/bundle/nsis/*.exe*
-          if-no-files-found: error
+          if ((Get-Content package.json -Raw | ConvertFrom-Json).version -ne '0.5.0-rc.1') { throw 'Incorrect release version' }
+          $run = gh run list --workflow preview.yml --commit $env:GITHUB_SHA --event workflow_dispatch --status success --json databaseId,headBranch --jq '[.[] | select(.headBranch=="feat/v0.5" or .headBranch=="main")][0].databaseId'
+          if (!$run) { throw 'No successful build-test for this commit' }
+          gh run download $run --name "Roomify-test-$env:GITHUB_SHA" --dir src-tauri/target/release/bundle/nsis
+          if ($LASTEXITCODE -ne 0) { throw 'Artifact download failed' }
+          $exe = "src-tauri/target/release/bundle/nsis/Roomify_0.5.0-rc.1_x64-setup.exe"
+          if (!(Test-Path $exe) -or !(Test-Path "$exe.sig")) { throw 'Expected filenames missing' }
+          node scripts/release.mjs --preview
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $run = gh run list --workflow ci.yml --commit $env:GITHUB_SHA --event push --limit 1 --json databaseId --jq '.[0].databaseId'
+          $run = gh run list --workflow ci.yml --branch main --commit $env:GITHUB_SHA --event push --limit 1 --json databaseId --jq '.[0].databaseId'
           if (!$run) { throw "CI introuvable" }
           gh run watch $run --exit-status --interval 20
           if ($LASTEXITCODE -ne 0) { throw "CI non validée" }

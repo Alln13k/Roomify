@@ -121,6 +121,7 @@ try {
             .getPropertyValue("--" + key)
             .trim()
             .slice(1)
+            .replace(/^([a-f0-9])([a-f0-9])([a-f0-9])$/i, "$1$1$2$2$3$3")
             .match(/../g)
             .map((x) => parseInt(x, 16) / 255)
             .map((v) =>
@@ -139,6 +140,7 @@ try {
         );
       });
       assert.ok(Math.min(...ratios) >= 4.5, theme + " " + ratios);
+      console.log(theme, width, "contrast min", Math.min(...ratios));
       assert.equal(
         await page.locator(".app").getAttribute("data-still"),
         "true",

@@ -1,3 +1,7 @@
+## 0.5.0
+
+Aucune dépendance ni création tierce ajoutée. Les adaptations de 0.4 restent attribuées ci-dessous. Les polices sont locales. Le journal et ces licences sont consultables hors ligne dans À propos.
+
 ## Validation 0.4.0
 
 Aucun binaire de fournisseur ni nouvelle bibliothèque embarquée. La CLI Codex est installée séparément sous ses propres conditions. Les autres marques identifient les services évalués, sans affiliation. Voir [les références](docs/providers.md).

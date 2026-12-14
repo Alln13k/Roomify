@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 0.5.0-rc.1 — validation Windows
+
+- Interface de 0.4 conservée. Navigation dans les listes filtrées, libellés sur une ligne, ajustements du rail et des menus, texte réglable, orbe désactivable.
+- Français et anglais pour les écrans principaux, changement au redémarrage. Journal et licences intégrés. Conservation du schéma, des comptes, du protocole et de la politique d’approbation.
+- Reporté à 0.5.1 · conversion complète des animations héritées et traduction des retours natifs et libellés de protocole restants.
+
 ## 0.4.0 — publication stable le 14 décembre 2026
 
 - Publication stable des fonctionnalités validées par la pré-release 0.4.0-validation.2.

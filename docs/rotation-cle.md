@@ -1,3 +1,7 @@
+## Avant diffusion de la 0.5
+
+Clé publique inchangée depuis 0.4. Effectuer cette opération **avant de remettre Roomify à une autre personne**. Une réinstallation manuelle unique sera nécessaire. Voir les [captures de validation](design/captures).
+
 # Rotation de la clé Tauri · action d’Allan requise
 
 Aucune clé générée ou remplacée pendant cette validation. Avant diffusion large, sur votre propre PC de confiance uniquement, depuis le dépôt avec npm ci effectué, lancer dans PowerShell la commande suivante. Choisir un chemin neuf hors du dépôt et un mot de passe unique dans l’invite interactive.
