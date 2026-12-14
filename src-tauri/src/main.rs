@@ -68,6 +68,7 @@ fn main() -> anyhow::Result<()> {
             commands::list_providers,
             workspace::workspace,
             conversation::ask,
+            conversation::full_access,
             build_assistant::build_diagnostic,
             conversation::control,
             commands::list_accounts,

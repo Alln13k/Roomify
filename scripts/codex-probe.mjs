@@ -91,7 +91,7 @@ try {
     id: 1,
     method: "initialize",
     params: {
-      clientInfo: { name: "roomify", version: "0.4.0-rc.6" },
+      clientInfo: { name: "roomify", version: "0.4.0-validation.2" },
       capabilities: { experimentalApi: true },
     },
   });
@@ -113,6 +113,8 @@ try {
     ].find((v) => v === readiness.result?.status) ?? "unknown",
   );
   for (const [i, mode] of ["read-only", "workspace-write"].entries()) {
+    const policy =
+      process.env.ROOMIFY_PROBE_FULL && i === 1 ? "never" : "untrusted";
     const response = await call({
       id: i + 2,
       method: "thread/start",
@@ -120,7 +122,7 @@ try {
         // No cwd override. Codex may auto-trust a project when it is supplied.
         ephemeral: i === 0,
         developerInstructions: "",
-        approvalPolicy: "untrusted",
+        approvalPolicy: policy,
         approvalsReviewer: "user",
         sandbox: mode,
       },
@@ -130,7 +132,7 @@ try {
     assert.equal(r.cwd, project, "unexpected cwd");
     assert.ok(initial === fixture(), "profile changed without consent");
     console.log("isolated config unchanged");
-    assert.equal(r.approvalPolicy, "untrusted");
+    assert.equal(r.approvalPolicy, policy);
     assert.equal(r.approvalsReviewer, "user");
     assert.equal(r.sandbox.networkAccess, false);
     if (i === 0) assert.equal(r.sandbox.type, "readOnly");
@@ -139,7 +141,7 @@ try {
     console.log(
       JSON.stringify({
         mode,
-        policyOK: r.approvalPolicy === "untrusted",
+        policyOK: r.approvalPolicy === policy,
         reviewerOK: r.approvalsReviewer === "user",
         sandboxType: r.sandbox?.type,
         networkDisabled: r.sandbox?.networkAccess === false,

@@ -212,6 +212,7 @@ async fn probe(
     let (_tx, rx) = mpsc::channel(1);
     let req = Request {
         probe_only: true,
+        full: false,
         profile: profile(home, cwd),
         cwd: cwd.to_str().ok_or(INVALID)?.into(),
         instructions: String::new(),

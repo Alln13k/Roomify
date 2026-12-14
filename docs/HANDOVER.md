@@ -1,3 +1,7 @@
+## 0.4.0-validation.2 · préparation
+
+Allan signale que MXC résout son repli Build. [Sonde Windows](https://github.com/Alln13k/Roomify/actions/runs/49355990798) sur 0.173.0, 0.177.3 et 0.177.4 sans identifiants. MXC par processus, Accès complet explicite limité au projet. Tests réels attendus. Stable inchangée.
+
 # 0.4.0-validation.1 · pré-release Windows publiée le 14 décembre 2026
 
 Jalons 5 et 6 réunis. 74 tests Linux et 66 frontend, ESLint, TypeScript, build Vite et Clippy Windows GNU réussis localement. Le contrôle 49350326714 sur un commit intermédiaire a échoué sur le formatage de providers.md, corrigé ensuite. [CI Windows réussie](https://github.com/Alln13k/Roomify/actions/runs/49351209575) sur 99d45e9, 67 tests Rust dont le serveur Codex officiel sans identifiants. Intégration dans main par avance rapide. [Publication Windows NSIS](https://github.com/Alln13k/Roomify/actions/runs/49351209081) réussie. [Pré-release](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-validation.1) publique avec uniquement Roomify_0.4.0-validation.1_x64-setup.exe et sa signature .sig. Signature du téléchargement vérifiée avec la clé publique inchangée. Aucun latest.json de test. Manifeste stable HTTP 200. Stable 0.3.0 inchangée. Aucun test de compte réel pour cette version.

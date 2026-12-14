@@ -2,7 +2,7 @@ name: Probe official Codex on Windows
 on:
   workflow_dispatch:
   push:
-    branches: [feat/rc5, feat/rc6]
+    branches: [feat/rc5, feat/rc6, feat/validation2]
     paths: [scripts/codex-probe.mjs, .github/workflows/codex-probe.yml]
 permissions:
   contents: read
@@ -28,6 +28,11 @@ jobs:
         run: node scripts/codex-probe.mjs
         env:
           ROOMIFY_PROBE_MXC: "1"
+      - name: Check explicit no-prompt policy inside MXC without starting a turn
+        run: node scripts/codex-probe.mjs
+        env:
+          ROOMIFY_PROBE_MXC: "1"
+          ROOMIFY_PROBE_FULL: "1"
       - name: Test protocol with trusted empty temporary project
         run: node scripts/codex-probe.mjs
         env:

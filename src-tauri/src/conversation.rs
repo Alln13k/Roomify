@@ -83,7 +83,9 @@ pub struct Options {
     #[serde(default)]
     automatic: bool,
     #[serde(default)]
-    mxc: bool,
+    full: Option<String>,
+    #[serde(default)]
+    output_limit: Option<usize>,
     #[serde(default)]
     summarize: bool,
     transfer: Option<crate::continuity::Transfer>,
@@ -105,7 +107,7 @@ pub async fn ask(
 ) -> Result<Option<String>, String> {
     if options.summarize
         && (write
-            || options.mxc
+            || options.full.is_some()
             || options.automatic
             || !options.attachments.is_empty()
             || !options
@@ -136,6 +138,14 @@ pub async fn ask(
         .clone()
         .or_else(|| previous.clone())
         .ok_or(DB)?;
+    let full = if let Some(token) = &options.full {
+        if !write || !granted(&id, &owner, token) {
+            return Err("Accès complet expiré. Revenez en Build.".into());
+        }
+        true
+    } else {
+        false
+    };
     let switching = previous.as_ref().is_some_and(|p| p != &owner);
     if switching != options.transfer.is_some() {
         return Err("Compte modifié. Revérifiez la reprise.".into());
@@ -263,6 +273,7 @@ pub async fn ask(
     };
     let req = Request {
         probe_only: false,
+        full,
         profile,
         automatic: options.automatic,
         effort,
@@ -274,7 +285,12 @@ pub async fn ask(
         model,
         write,
     };
-    if write && options.mxc {
+    if write {
+        if !crate::providers::session::supports_mxc(&version) {
+            return Err(
+                "MXC indisponible avec cette version. Codex stable 0.173.0 minimum requis.".into(),
+            );
+        }
         cmd.args(["-c", r#"windows.sandbox="mxc""#]);
     }
     let mut child = cmd
@@ -290,6 +306,7 @@ pub async fn ask(
     let _registration = crate::process::owned::track(&child).ok_or(CLI)?;
     let out = child.stdout.take().ok_or(CLI)?;
     let stdin = child.stdin.take().ok_or(CLI)?;
+    let _max_output = options.output_limit.unwrap_or(16384).clamp(1024, 65536);
     let mut actual_model = String::new();
     let record = |mut event: Value| {
         if options.summarize {
@@ -300,7 +317,7 @@ pub async fn ask(
         }
         if event.get("diagnostic").is_some() {
             event["diagnostic"]["version"] = json!(version);
-            event["diagnostic"]["temporaryMxc"] = json!(options.mxc);
+            event["diagnostic"]["temporaryMxc"] = json!(write);
             event["diagnostic"]["accountId"] = json!(owner);
         }
         if let Some(windows) = event["windows"].as_array() {
@@ -381,4 +398,37 @@ pub async fn ask(
         )
         .map_err(|_| DB)?;
     Ok(None)
+}
+
+// One in-memory consent for the exact account and conversation. Never persisted.
+static ACCESS: Mutex<Option<(String, String, String)>> = Mutex::new(None);
+fn granted(id: &str, owner: &str, token: &str) -> bool {
+    ACCESS.lock().is_ok_and(|grant| {
+        grant
+            .as_ref()
+            .is_some_and(|(c, a, k)| c == id && a == owner && k == token)
+    })
+}
+#[tauri::command]
+pub async fn full_access(
+    state: State<'_, AppState>,
+    id: String,
+    account: String,
+    enable: bool,
+) -> Result<Option<String>, String> {
+    if !enable {
+        let mut lock = ACCESS.lock().map_err(|_| DB)?;
+        if lock
+            .as_ref()
+            .is_some_and(|(c, a, _)| c == &id && a == &account)
+        {
+            *lock = None;
+        }
+        return Ok(None);
+    }
+    let (name,folder):(String,String)=state.db.lock().map_err(|_|DB)?.query_row("SELECT display_name,folder FROM accounts a,conversations c JOIN projects p ON p.id=c.project WHERE a.id=? AND c.id=? AND a.enabled=1 AND a.lifecycle='active'",params![account,id],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|DB)?;
+    if !tauri::async_runtime::spawn_blocking(move||crate::attachments::confirm("Accès complet au projet",format!("{name} · {folder}\nAutoriser les commandes et modifications sans demande individuelle dans le bac à sable ? Des fichiers peuvent être supprimés."))).await.map_err(|_|DB)?{return Ok(None)}
+    let token = uuid::Uuid::new_v4().to_string();
+    *ACCESS.lock().map_err(|_| DB)? = Some((id, account, token.clone()));
+    Ok(Some(token))
 }

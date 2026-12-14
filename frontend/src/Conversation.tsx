@@ -1,4 +1,4 @@
-import { BuildDiagnostic, type Diagnostic } from "./BuildDiagnostic";
+import { type Diagnostic } from "./BuildDiagnostic";
 import { uiText } from "./i18n";
 import {
   TransferDialog,
@@ -41,6 +41,7 @@ export const useMode = create(() => ({
   automatic: localStorage.getItem("roomify.policy") === "auto",
   activeWrite: false,
   incident: "",
+  technical: "",
   id: "",
   model: "",
 }));
@@ -410,6 +411,8 @@ export function Conversation({
   useEffect(() => {
     update({});
     diagnose(undefined);
+    authorize(undefined);
+    confirmFull(false);
     enable(false);
     setPlan("");
     showGuide(false);
@@ -442,6 +445,11 @@ export function Conversation({
   const buildKey = "roomify.build." + (projectId ?? id);
   function changeMode(mode: string) {
     execute(false);
+    if (mode === "Accès complet") {
+      confirmFull(true);
+      return;
+    }
+    authorize(undefined);
     if (mode === uiText("plan")) enable(false);
     else if (localStorage.getItem(buildKey) === "yes") enable(true);
     else promptWrite(true);
@@ -449,8 +457,38 @@ export function Conversation({
   const [enabled, enable] = useState(false),
     [confirmWrite, promptWrite] = useState(false);
   const write = enabled;
-  const [mxcFor, setMxc] = useState<string>();
-  const mxc = !!accountId && mxcFor === accountId;
+  const [full, authorize] = useState<string>();
+  const [confirming, confirmFull] = useState(false);
+  const [granting, grant] = useState(false);
+  useEffect(() => {
+    if (!full || !accountId) return;
+    return () => {
+      void invoke("full_access", {
+        id,
+        account: accountId,
+        enable: false,
+      }).catch(() => {});
+    };
+  }, [full, id, accountId]);
+  async function activate() {
+    grant(true);
+    try {
+      const token = await invoke<string | null>("full_access", {
+        id,
+        account: accountId,
+        enable: true,
+      });
+      if (token) {
+        authorize(token);
+        enable(true);
+      }
+    } catch {
+      fail("Activation refusée. Vérifiez le compte.");
+    } finally {
+      grant(false);
+      confirmFull(false);
+    }
+  }
   const [diagnostic, diagnose] = useState<Frame["diagnostic"]>();
   const effective =
     write &&
@@ -551,6 +589,16 @@ export function Conversation({
     events.onmessage = (f) => {
       if (f.diagnostic) {
         diagnose(f.diagnostic);
+        const d = f.diagnostic;
+        useMode.setState({
+          technical: [
+            d.version,
+            d.policy,
+            d.temporaryMxc ? "MXC demandé" : "",
+            d.readiness,
+            d.sandbox,
+          ].join(" · "),
+        });
         if (f.diagnostic.cause) enable(false);
       }
       if (f.temporary) {
@@ -595,7 +643,7 @@ export function Conversation({
         options: {
           ...(switching ? { transfer } : {}),
           automatic: useMode.getState().automatic,
-          ...(build && mxc ? { mxc: true } : {}),
+          ...(build && full ? { full } : {}),
           model: choice || null,
           account: accountId,
           effort: effort || null,
@@ -610,6 +658,7 @@ export function Conversation({
       edit("");
     } catch (e) {
       if (build) {
+        authorize(undefined);
         enable(false);
         execute(false);
       }
@@ -658,7 +707,8 @@ export function Conversation({
       refresh();
     }
   }
-  const mode = write ? uiText("build") : uiText("plan");
+  const mode =
+    full && write ? "Accès complet" : write ? uiText("build") : uiText("plan");
   const count = (preview?.files ?? 0) + files.files.length;
   const bytes =
     (preview?.bytes ?? 0) +
@@ -685,35 +735,58 @@ export function Conversation({
     <div className="stage" onPaste={files.paste}>
       {files.overlay}
       <div className="chat">
-        <header className="row chatHeading">
-          <Button
-            disabled={!!pending || !accountId}
-            onClick={() => showGuide(true)}
+        {full && (
+          <div role="alert" className="accessWarning">
+            Accès complet actif — les commandes peuvent être exécutées sans
+            demande individuelle
+            <Button
+              disabled={!!pending}
+              onClick={() => {
+                authorize(undefined);
+                enable(true);
+              }}
+            >
+              Revenir en Build
+            </Button>
+          </div>
+        )}
+        {confirming && (
+          <Modal
+            title="Accès complet au projet"
+            locked={granting}
+            onClose={() => confirmFull(false)}
           >
-            Diagnostic Build
-          </Button>
-          {guide && accountId && (
-            <BuildDiagnostic
-              key={accountId}
-              id={id}
-              accountId={accountId}
-              account={account}
-              last={diagnostic}
-              automatic={useMode.getState().automatic}
-              mxc={mxc}
-              onMxc={(value) => {
-                setMxc(value ? accountId : undefined);
-                update({});
-                enable(false);
-              }}
-              onResult={(d) => {
-                diagnose(d);
-                fail("");
-                enable(false);
-                update({});
-              }}
-              onClose={() => showGuide(false)}
-            />
+            <p>
+              Les commandes, modifications et suppressions autorisées dans ce
+              projet pourront s’exécuter sans votre accord individuel. Le bac à
+              sable reste actif. Cette autorisation expire au changement de
+              compte, à la fermeture de cette discussion ou de Roomify.
+            </p>
+            <Button disabled={granting} onClick={() => confirmFull(false)}>
+              Annuler
+            </Button>
+            <Button
+              className="danger"
+              disabled={granting}
+              onClick={() => void activate()}
+            >
+              Je comprends les risques et souhaite continuer
+            </Button>
+          </Modal>
+        )}
+        <header className="row chatHeading">
+          {diagnostic?.cause && (
+            <details>
+              <summary>Informations techniques</summary>
+              <Button onClick={() => showGuide(!guide)}>
+                Diagnostic Build
+              </Button>
+              {guide && (
+                <small>
+                  {diagnostic.readiness} · {diagnostic.sandbox}
+                </small>
+              )}
+            </details>
           )}
           <Clip
             text={
@@ -934,12 +1007,17 @@ export function Conversation({
               </Button>
             </div>
           )}
+          {!full && (
+            <small>
+              {write ? "Build — approbations" : "Plan — lecture seule"}
+            </small>
+          )}
           <div className="chips">
             {accountPicker?.(selectDestination)}
             <Quota id={accountId} />
             <Choice
               label={uiText("modele_de_cette_conversation")}
-              disabled={!!pending || !ready || checking}
+              disabled={!!pending || !ready || checking || !models?.length}
               value={choice}
               onChange={(v) => save(preference, v)}
               items={[
@@ -997,6 +1075,12 @@ export function Conversation({
                   label:
                     write && !effective ? "Build demandé" : uiText("build"),
                   detail: uiText("modifier_le_projet"),
+                },
+                {
+                  value: "Accès complet",
+                  label: "Accès complet",
+                  detail: "Projet · sans demande individuelle",
+                  disabled: !accountId || !ready,
                 },
               ]}
               onChange={changeMode}

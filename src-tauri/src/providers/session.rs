@@ -8,6 +8,15 @@ type Result<T> = std::result::Result<T, &'static str>;
 const LOST: &str = "Codex ne répond plus. Vérifiez la CLI puis réessayez.";
 const INVALID: &str =
     "Protocole ou protections incompatibles. Vérifiez la version de Codex et son bac à sable.";
+pub fn supports_mxc(version: &str) -> bool {
+    semver::Version::parse(version)
+        .is_ok_and(|v| v.pre.is_empty() && v >= semver::Version::new(0, 173, 0))
+}
+#[test]
+fn mxc_version_floor() {
+    assert!(supports_mxc("0.177.4") && supports_mxc("0.173.0"));
+    assert!(!supports_mxc("0.172.0") && !supports_mxc("unknown"));
+}
 pub const STOP: &str = "Réponse interrompue.";
 pub struct Request {
     pub probe_only: bool,
@@ -18,12 +27,15 @@ pub struct Request {
     pub thread: Option<String>,
     pub write: bool,
     pub automatic: bool,
+    pub full: bool,
     pub model: Option<String>,
     pub effort: Option<String>,
     pub images: Vec<String>,
 }
 fn policy(req: &Request) -> &'static str {
-    if req.automatic {
+    if req.full && req.write {
+        "never"
+    } else if req.automatic {
         "on-request"
     } else {
         "untrusted"
@@ -137,16 +149,19 @@ fn verify_windows(result: &Value, req: &Request, readiness: &str) -> Result<()> 
         "readOnly"
     };
     if req.write && readiness == "updateRequired" {
-        return Err("Windows · Codex signale que la préparation du bac à sable élevé est absente ou obsolète (updateRequired). Suivez la procédure administrateur dans Diagnostic Build. Retour en Plan, brouillon conservé.");
+        return Err("Windows · Codex signale que la préparation du bac à sable élevé est absente ou obsolète (updateRequired). Suivez la procédure administrateur dans les paramètres avancés. Retour en Plan, brouillon conservé.");
     }
     if req.write && result["sandbox"]["type"] == "readOnly" {
         return Err(match readiness{
-        "notConfigured" if req.profile.sandbox=="absent"=>"Windows · aucun bac à sable actif et windows.sandbox absent du profil isolé de ce compte. Codex impose la lecture seule. Dans Diagnostic Build, essayez MXC temporaire puis revérifiez. Plan actif, brouillon conservé.",
-        "notConfigured"=>"Windows · Codex signale qu’aucun bac à sable n’est actif pour ce compte (notConfigured). Codex impose la lecture seule. Dans Diagnostic Build, vérifiez le mode local et les règles du poste avant de réessayer. Plan actif, brouillon conservé.",
+        "notConfigured" if req.profile.sandbox=="absent"=>"Windows · aucun bac à sable actif et windows.sandbox absent du profil isolé de ce compte. Codex impose la lecture seule. MXC indisponible. Vérifiez la compatibilité de Windows et Codex. Plan actif, brouillon conservé.",
+        "notConfigured"=>"Windows · Codex signale qu’aucun bac à sable n’est actif pour ce compte (notConfigured). Codex impose la lecture seule. Vérifiez le mode local et les règles du poste avant de réessayer. Plan actif, brouillon conservé.",
 
-        "ready"=>"Windows · bac à sable prêt, mais Codex a renvoyé la lecture seule. Cause exacte inconnue. Vérifiez la confiance et les restrictions du projet dans Diagnostic Build, puis comparez avec un fil neuf. Plan actif, brouillon conservé.",
+        "ready"=>"Windows · bac à sable prêt, mais Codex a renvoyé la lecture seule. Cause exacte inconnue. Vérifiez la confiance et les restrictions du projet dans les paramètres avancés, puis comparez avec un fil neuf. Plan actif, brouillon conservé.",
         _=>"Codex a maintenu la lecture seule sans préciser l’état Windows. Le mode Build est suspendu. Dans Diagnostic Build, revérifiez le profil et comparez la CLI. Plan actif, brouillon conservé."
         });
+    }
+    if req.write && readiness != "ready" {
+        return Err("MXC indisponible ou non confirmé. Vérifiez la compatibilité Windows et mettez Codex à jour. Retour en Plan.");
     }
     if result["sandbox"]["type"] != mode
         || result["sandbox"]["networkAccess"] != false
@@ -271,6 +286,7 @@ pub async fn exchange(
                     }
                     protection?;
                     effective_mode = match result["sandbox"]["type"].as_str() {
+                        Some("workspaceWrite") if req.full => "Accès complet",
                         Some("workspaceWrite") => "Build",
                         Some("readOnly") => "Plan",
                         _ => return Err(INVALID),
@@ -351,6 +367,9 @@ pub async fn exchange(
                 }
                 _ => return Err("Requête Codex non prise en charge. Opération arrêtée."),
             };
+            if req.full {
+                return Err("Demande de permission supplémentaire refusée. Revenez en Build.");
+            }
             let detail = serde_json::to_string_pretty(&info).map_err(|_| INVALID)?;
             if detail.len() > 65536 || !clean(&detail) {
                 return Err("Demande sensible ou trop longue. Opération arrêtée.");
@@ -469,6 +488,7 @@ mod tests {
             thread: None,
             write: false,
             automatic: false,
+            full: false,
             model: None,
             effort: None,
             images: vec![],
@@ -514,6 +534,23 @@ mod tests {
         let error = verify_protections(&bad, &req).unwrap_err();
         assert!(error.contains("dossier"));
         assert!(!error.contains("private path"));
+    }
+    #[test]
+    fn explicit_full_mode_keeps_workspace_sandbox() {
+        let mut req = request();
+        assert_eq!(policy(&req), "untrusted");
+        req.full = true;
+        assert_eq!(policy(&req), "untrusted");
+        req.write = true;
+        let p = turn_params(&req, "id", "m");
+        assert_eq!(p["approvalPolicy"], "never");
+        assert_eq!(p["sandboxPolicy"]["type"], "workspaceWrite");
+        assert_eq!(p["sandboxPolicy"]["networkAccess"], false);
+        let r = json!({"approvalPolicy":"never","approvalsReviewer":"user","sandbox":{"type":"workspaceWrite","networkAccess":false},"cwd":"project"});
+        assert!(verify_windows(&r, &req, "ready").is_ok());
+        assert!(verify_windows(&r, &req, "indisponible").is_err());
+        req.full = false;
+        assert!(verify_windows(&r, &req, "ready").is_err());
     }
     #[test]
     fn native_plan_and_build_policies() {

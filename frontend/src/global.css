@@ -2043,3 +2043,14 @@ main > .toastStack:empty {
     font-size: 11px;
   }
 }
+.accessWarning {
+  padding: 10px 14px;
+  background: #962713;
+  color: white;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  border-radius: 12px;
+}

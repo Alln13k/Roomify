@@ -301,6 +301,7 @@ export function App() {
     () => isTauri() && localStorage.getItem("roomify.terms") !== "read",
   );
   const [copyState, feedback] = useState("");
+  const technical = useMode((s) => s.technical);
   const incident = useMode((s) => s.incident);
   const version = "v" + __VERSION__ + " · " + channel(__VERSION__);
   const q = settings ? query.trim().toLowerCase() : "";
@@ -612,6 +613,20 @@ export function App() {
                       </div>
                     </div>
                     <Star />
+                    <details>
+                      <summary>Paramètres avancés</summary>
+                      <Button
+                        disabled={!technical}
+                        onClick={() =>
+                          void navigator.clipboard
+                            .writeText(technical)
+                            .then(() => feedback("Informations copiées"))
+                            .catch(() => feedback("Copie indisponible"))
+                        }
+                      >
+                        Copier les informations techniques
+                      </Button>
+                    </details>
                     <div className="wrap">
                       <Button
                         onClick={() => {
