@@ -14,7 +14,9 @@ export const localDate = (s: string = "") =>
 export const channel = (version: string) =>
   version.includes("-rc.")
     ? uiText("pre_release_rc") + version.split("-rc.")[1]
-    : uiText("stable");
+    : version.includes("-")
+      ? "Pré-release de validation"
+      : uiText("stable");
 export const failure = (e: unknown): { message: string; code: string } =>
   typeof e === "object" && e !== null && "message" in e && "code" in e
     ? { message: String(e.message), code: String(e.code) }

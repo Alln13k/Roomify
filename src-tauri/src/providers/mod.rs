@@ -116,7 +116,7 @@ pub struct Features {
     pub images: Vec<String>,
     pub automatic: Option<String>,
 }
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct QuotaWindow {
     pub primary: bool,
     pub remaining: u64,

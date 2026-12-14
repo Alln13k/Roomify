@@ -285,6 +285,9 @@ pub enum Action {
         id: String,
         name: String,
     },
+    Suggest {
+        id: String,
+    },
     Transfer {
         id: String,
     },
@@ -424,6 +427,10 @@ pub fn apply(
         Delete { id } => {
             ensure!(id_ok(&id));
             db.execute("DELETE FROM conversations WHERE id=?", [id])?;
+        }
+        Suggest { id } => {
+            ensure!(id_ok(&id));
+            return Ok(json!(crate::continuity::reserve(db, &id)?));
         }
         Transfer { id } => {
             ensure!(id_ok(&id));

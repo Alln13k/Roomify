@@ -821,6 +821,34 @@ mod tests {
         assert_eq!(res, Err(STOP));
     }
     #[tokio::test]
+    async fn partial_stream_then_limit_or_crash() {
+        for limit in [true, false] {
+            let (io, server) = tokio::io::duplex(8192);
+            let (r, w) = tokio::io::split(io);
+            let (_tx, rx) = mpsc::channel(1);
+            let peer = async {
+                let mut s = handshake(server).await;
+                send(
+                    s.get_mut(),
+                    json!({"method":"item/agentMessage/delta","params":{"delta":"début"}}),
+                )
+                .await
+                .unwrap();
+                if limit {
+                    send(s.get_mut(),json!({"method":"error","params":{"willRetry":false,"error":{"codexErrorInfo":"usageLimitExceeded"}}})).await.unwrap();
+                }
+            };
+            let mut partial = false;
+            let run = exchange(r, w, request(), rx, |v| {
+                partial |= v["delta"] == "début";
+                Ok(())
+            });
+            let (result, _) = tokio::join!(run, peer);
+            assert!(partial && result.is_err());
+            assert_eq!(result == Err(LIMIT), limit);
+        }
+    }
+    #[tokio::test]
     async fn errors_hide_remote_content() {
         let (_tx, rx) = mpsc::channel(1);
         let input = b"{\"id\":1,\"error\":{\"message\":\"401 private\"}}\n";

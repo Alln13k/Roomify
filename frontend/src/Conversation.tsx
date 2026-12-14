@@ -4,7 +4,6 @@ import {
   TransferDialog,
   exhausted,
   automatic,
-  reserve,
   type Packet,
 } from "./Continuity";
 import { Quota } from "./Quota";
@@ -41,6 +40,7 @@ import type { ReactNode } from "react";
 export const useMode = create(() => ({
   automatic: localStorage.getItem("roomify.policy") === "auto",
   activeWrite: false,
+  incident: "",
   id: "",
   model: "",
 }));
@@ -357,10 +357,11 @@ export function Conversation({
   }
   useEffect(() => {
     if (!pending && waiting) {
-      request(waiting);
+      if (origin) request(waiting);
+      else selectAccount?.(waiting);
       waitFor("");
     }
-  }, [pending, waiting]);
+  }, [pending, waiting, origin, selectAccount]);
   useEffect(() => {
     if (!limit) {
       suggested.current = "";
@@ -368,20 +369,27 @@ export function Conversation({
     }
     if (
       !pending &&
-      !enabledForSuggestion() &&
+      !blockedForSuggestion() &&
       origin &&
       origin === accountId &&
       destination &&
       !target &&
       !waiting &&
       automatic() &&
-      suggested.current !== origin &&
-      reserve(id)
+      suggested.current !== origin
     ) {
       suggested.current = origin;
-      request(destination);
+      let active = true;
+      void invoke<boolean>("workspace", { action: { kind: "suggest", id } })
+        .then((ok) => {
+          if (active && ok && !live.current) request(destination);
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
     }
-    function enabledForSuggestion() {
+    function blockedForSuggestion() {
       return (
         live.current ||
         !!frame.diagnostic?.cause ||
@@ -516,11 +524,14 @@ export function Conversation({
   async function send(message = text, build = write) {
     if (files.busy || unavailable || !ready || live.current || !message.trim())
       return;
-    if (!preview) {
+    if (!preview && !(switching && transfer && !transfer.references)) {
       fail(uiText("verifiez_le_contexte_avant_l_envoi"));
       return;
     }
-    if (switching && !transfer) return;
+    if (switching && !transfer) {
+      request(accountId ?? "");
+      return;
+    }
     const sent = message;
     let proposed = "";
     let received = "";
@@ -530,6 +541,7 @@ export function Conversation({
     live.current = true;
     sound("envoi");
     setUp(false);
+    useMode.setState({ incident: "" });
     start(sent);
     fail("");
     append("");
@@ -547,7 +559,7 @@ export function Conversation({
       }
       if (f.contextWindow) measure({ key, limit: f.contextWindow });
       if (f.plan) proposed = f.plan;
-      if (f.windows && accountId) {
+      if (f.windows?.length && accountId) {
         useMetadata.setState((s) => ({
           [accountId]: {
             ...(s[accountId] ?? { models: [] }),
@@ -616,6 +628,14 @@ export function Conversation({
         useMetadata.setState((s) => ({
           [accountId]: { ...s[accountId], limited: true },
         }));
+      useMode.setState({
+        incident:
+          typeof e === "string" && e.startsWith("Limite d’utilisation")
+            ? "Limite signalée"
+            : build
+              ? "Échec du tour Build"
+              : "Échange interrompu ou refusé",
+      });
       sound("erreur");
       edit(sent);
       reload((v) => v + 1);

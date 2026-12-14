@@ -84,6 +84,8 @@ pub struct Options {
     automatic: bool,
     #[serde(default)]
     mxc: bool,
+    #[serde(default)]
+    summarize: bool,
     transfer: Option<crate::continuity::Transfer>,
     model: Option<String>,
     account: Option<String>,
@@ -100,7 +102,19 @@ pub async fn ask(
     write: bool,
     options: Options,
     events: Channel<Value>,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
+    if options.summarize
+        && (write
+            || options.mxc
+            || options.automatic
+            || !options.attachments.is_empty()
+            || !options
+                .transfer
+                .as_ref()
+                .is_some_and(|t| !t.references && t.instructions.is_empty()))
+    {
+        return Err("Résumé limité au texte en mode Plan.".into());
+    }
     if message.len() > 32768 {
         return Err("Le texte du message dépasse 32 Kio. Joignez le document par référence pour que Codex le lise avec ses outils.".into());
     }
@@ -110,7 +124,7 @@ pub async fn ask(
     let (tx, mut rx) = mpsc::channel(4);
     {
         let mut map = sessions.0.lock().map_err(|_| DB)?;
-        if map.contains_key(&id) || map.len() >= 3 {
+        if !crate::continuity::available(map.contains_key(&id), map.len()) {
             return Err("Conversation déjà active ou trop de sessions.".into());
         }
         map.insert(id.clone(), tx);
@@ -278,10 +292,24 @@ pub async fn ask(
     let stdin = child.stdin.take().ok_or(CLI)?;
     let mut actual_model = String::new();
     let record = |mut event: Value| {
+        if options.summarize {
+            if event.get("approval").is_some() || event.get("questions").is_some() {
+                return Err("Résumé interrompu, action supplémentaire refusée.");
+            }
+            return Ok(());
+        }
         if event.get("diagnostic").is_some() {
             event["diagnostic"]["version"] = json!(version);
             event["diagnostic"]["temporaryMxc"] = json!(options.mxc);
             event["diagnostic"]["accountId"] = json!(owner);
+        }
+        if let Some(windows) = event["windows"].as_array() {
+            if !windows.is_empty() {
+                if let Some(report) = state.reports.lock().map_err(|_| DB)?.get_mut(&owner) {
+                    report.windows =
+                        serde_json::from_value(event["windows"].clone()).map_err(|_| DB)?;
+                }
+            }
         }
         if let Some(model) = event["model"].as_str() {
             if model.len() > 256 || !clean(model) {
@@ -316,7 +344,22 @@ pub async fn ask(
     let result = exchange(out, stdin, req, rx, record).await;
     let _ = child.kill().await;
     let _ = child.wait().await;
+    if let Ok(mut reports) = state.reports.lock() {
+        if result
+            .as_ref()
+            .is_err_and(|e| *e == crate::providers::session::LIMIT)
+        {
+            reports.remove(&owner);
+        }
+    }
     let answer = result?;
+    if options.summarize {
+        return if answer.len() <= 65536 && clean(&answer) {
+            Ok(Some(answer))
+        } else {
+            Err("Résumé sensible ou trop long, résultat écarté.".into())
+        };
+    }
     let answer = if sensitive {
         events
             .send(json!({"temporary":true}))
@@ -337,5 +380,5 @@ pub async fn ask(
             params![id, answer],
         )
         .map_err(|_| DB)?;
-    Ok(())
+    Ok(None)
 }

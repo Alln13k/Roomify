@@ -18,7 +18,7 @@ import { Appearance, appearance, tone } from "./Appearance";
 import { Tools, ToolMonitor } from "./Tools";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { isTauri } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -297,6 +297,11 @@ export function App() {
   }, []);
   const settings = page === "settings",
     about = page === "about";
+  const [disclaimer, dismiss] = useState(
+    () => isTauri() && localStorage.getItem("roomify.terms") !== "read",
+  );
+  const [copyState, feedback] = useState("");
+  const incident = useMode((s) => s.incident);
   const version = "v" + __VERSION__ + " · " + channel(__VERSION__);
   const q = settings ? query.trim().toLowerCase() : "";
   const status = active ? state(active) : uiText("aucun_compte_selectionne");
@@ -305,6 +310,7 @@ export function App() {
     uiText("apparence"),
     uiText("sons"),
     uiText("animations_et_performances"),
+    "Continuité",
     uiText("outils_codex"),
     uiText("projets_et_pieces_jointes"),
     uiText("securite_et_autorisations"),
@@ -606,6 +612,46 @@ export function App() {
                       </div>
                     </div>
                     <Star />
+                    <div className="wrap">
+                      <Button
+                        onClick={() => {
+                          const name = providers.find(
+                            (p) => p.id === active?.providerId,
+                          )?.name;
+                          void navigator.clipboard
+                            .writeText(
+                              [
+                                "Roomify " + version,
+                                "Fournisseur · " +
+                                  (active?.providerId.startsWith("custom.")
+                                    ? "Profil personnalisé"
+                                    : (name ?? "Non sélectionné")),
+                                "État · " +
+                                  (incident ||
+                                    (error
+                                      ? "Erreur d’interface"
+                                      : "Aucune erreur de conversation signalée")),
+                              ].join("\n"),
+                            )
+                            .then(() => feedback("Diagnostic copié"))
+                            .catch(() => feedback("Copie indisponible"));
+                        }}
+                      >
+                        Copier le diagnostic
+                      </Button>
+                      <Button
+                        onClick={() =>
+                          void invoke("open_issues").catch(() =>
+                            feedback(
+                              "https://github.com/Alln13k/Roomify/issues",
+                            ),
+                          )
+                        }
+                      >
+                        Signaler sur GitHub
+                      </Button>
+                      <small aria-live="polite">{copyState}</small>
+                    </div>
                     <p>{uiText("inter_et_jetbrains_mono_sil_ofl")}</p>
                     <details>
                       <summary>
@@ -632,6 +678,23 @@ export function App() {
           />
         </main>
 
+        {disclaimer && (
+          <Modal title="Utilisation des comptes" onClose={() => dismiss(false)}>
+            <p>
+              Roomify pilote les outils officiels sans manipuler leurs jetons.
+              Vous restez responsable du respect des conditions de chaque
+              fournisseur. Ne contournez pas les quotas.
+            </p>
+            <Button
+              onClick={() => {
+                localStorage.setItem("roomify.terms", "read");
+                dismiss(false);
+              }}
+            >
+              Compris
+            </Button>
+          </Modal>
+        )}
         <ToolMonitor />
         <footer className="row">
           <ShieldCheck />

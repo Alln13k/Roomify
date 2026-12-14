@@ -13,3 +13,7 @@ INSERT INTO provider_sessions(conversation,account,provider,label,thread,model,s
  COALESCE((SELECT MIN(created) FROM messages WHERE conversation=c.id),c.updated,CURRENT_TIMESTAMP)
  FROM conversations c LEFT JOIN accounts a ON a.id=c.owner WHERE c.owner IS NOT NULL AND c.thread IS NOT NULL;
 UPDATE messages SET session=(SELECT id FROM provider_sessions WHERE conversation=messages.conversation);
+CREATE TABLE switch_proposals(
+ conversation TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+ at INTEGER NOT NULL DEFAULT (unixepoch())
+);

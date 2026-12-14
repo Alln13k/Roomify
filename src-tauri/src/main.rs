@@ -63,6 +63,7 @@ fn main() -> anyhow::Result<()> {
             tool_update::tool_update,
             commands::installation_help,
             commands::open_repository,
+            commands::open_issues,
             attachments::attachment,
             commands::list_providers,
             workspace::workspace,
@@ -128,6 +129,13 @@ fn stable_update(current: &semver::Version, next: &semver::Version) -> bool {
 fn stable_replaces_rc() {
     let rc = semver::Version::parse("0.3.0-rc.3").unwrap();
     let stable = semver::Version::parse("0.3.0").unwrap();
+    let validation = semver::Version::parse("0.4.0-validation.1").unwrap();
+    assert!(semver::Version::parse("0.4.0-rc.6").unwrap() < validation);
+    assert!(!stable_update(&stable, &validation));
+    assert!(stable_update(
+        &validation,
+        &semver::Version::parse("0.4.0").unwrap()
+    ));
     assert!(rc < stable && stable_update(&rc, &stable));
     assert!(!stable_update(
         &semver::Version::parse("0.2.0").unwrap(),

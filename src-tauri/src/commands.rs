@@ -596,6 +596,10 @@ pub fn installation_help(
     open_fixed(&url)
 }
 #[tauri::command]
+pub fn open_issues() -> Result<(), String> {
+    open_fixed("https://github.com/Alln13k/Roomify/issues/new/choose")
+}
+#[tauri::command]
 pub fn open_repository() -> Result<(), String> {
     open_fixed("https://github.com/Alln13k/Roomify")
 }

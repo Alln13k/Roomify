@@ -13,6 +13,17 @@ pub struct Transfer {
     pub confirmed: bool,
 }
 
+pub fn reserve(db: &Connection, id: &str) -> rusqlite::Result<bool> {
+    // The caller holds the database mutex. Only two automatic proposals per rolling hour.
+    db.execute(
+        "DELETE FROM switch_proposals WHERE at<=unixepoch()-3600",
+        [],
+    )?;
+    Ok(db.execute("INSERT INTO switch_proposals(conversation) SELECT ?1 WHERE (SELECT COUNT(*) FROM switch_proposals WHERE conversation=?1)<2",[id])?==1)
+}
+pub fn available(in_progress: bool, count: usize) -> bool {
+    !in_progress && count < 3
+}
 pub fn threshold(db: &Connection) -> rusqlite::Result<usize> {
     db.query_row("SELECT COALESCE((SELECT CAST(value AS INTEGER) FROM settings WHERE name='transfer_threshold'),16384)",[],|r|r.get(0))
 }
@@ -94,6 +105,10 @@ fn migration_and_cross_provider_switch() -> anyhow::Result<()> {
     db.execute_batch(include_str!("../migrations/005_model.sql"))?;
     db.execute_batch("PRAGMA user_version=5; INSERT INTO projects(id,name,folder) VALUES('p','P','root'); INSERT INTO conversations(id,project,title,thread,owner) VALUES('c','p','C','old','a'); INSERT INTO messages(conversation,role,body) VALUES('c','user','bonjour'),('c','assistant','password: test');")?;
     crate::database::migrate(&mut db)?;
+    assert!(!available(true, 1) && !available(false, 3) && available(false, 2));
+    assert!(reserve(&db, "c")? && reserve(&db, "c")? && !reserve(&db, "c")?);
+    db.execute("UPDATE switch_proposals SET at=unixepoch()-3601", [])?;
+    assert!(reserve(&db, "c")?);
     let s = summary(&db, "c")?;
     assert_eq!(s, summary(&db, "c")?);
     assert!(s.contains("bonjour") && !s.contains("password"));

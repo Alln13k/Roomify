@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { Button, Modal } from "./ui";
 import { useMetadata, type Metadata } from "./features/accounts/metadata";
 import { useAccounts } from "./features/accounts/store";
@@ -20,19 +20,6 @@ export function exhausted(m?: Metadata) {
 }
 export function automatic() {
   return localStorage.getItem("roomify.suggest") === "yes";
-}
-export function reserve(id: string, now = Date.now()) {
-  const key = "roomify.suggestions." + id;
-  try {
-    const times: number[] = JSON.parse(
-      localStorage.getItem(key) ?? "[]",
-    ).filter((n: number) => n > now - 3600000);
-    if (times.length >= 2) return false;
-    localStorage.setItem(key, JSON.stringify([...times, now]));
-    return true;
-  } catch {
-    return false;
-  }
 }
 export function ContinuitySettings() {
   const [on, set] = useState(automatic);
@@ -108,7 +95,8 @@ export function TransferDialog({
   accept: (p: Packet) => void;
   previous?: Packet;
 }) {
-  const { accounts, providers } = useAccounts();
+  const { accounts, providers, statuses, checking } = useAccounts();
+  const offline = statuses[target] !== "connected" || checking[target];
   const metadata = useMetadata();
   const a = accounts.find((a) => a.id === source),
     b = accounts.find((a) => a.id === target);
@@ -157,10 +145,35 @@ export function TransferDialog({
   const tokens = Math.ceil(bytes / 4);
   const change = (p: Partial<Packet>) =>
     set({ ...packet, ...p, confirmed: false });
+  const [busy, work] = useState(false);
+  const prompt =
+    "Résume les échanges fournis, décisions et travail restant. Ne consulte aucun fichier et ne lance aucune commande.";
+  async function summarize() {
+    work(true);
+    fail("");
+    try {
+      const summary = await invoke<string>("ask", {
+        id,
+        message: prompt,
+        write: false,
+        events: new Channel(),
+        options: {
+          account: target,
+          summarize: true,
+          transfer: { ...packet, instructions: "", references: false },
+        },
+      });
+      change({ summary });
+    } catch (e) {
+      fail(typeof e === "string" ? e : "Résumé indisponible.");
+    } finally {
+      work(false);
+    }
+  }
   const name = (key?: string) =>
     providers.find((p) => p.id === key)?.name ?? "Fournisseur inconnu";
   return (
-    <Modal title="Changer de compte" onClose={close}>
+    <Modal title="Changer de compte" locked={busy} onClose={close}>
       <strong>
         {a?.displayName ?? "Ancien compte"} ({name(a?.providerId)}) →{" "}
         {b?.displayName} ({name(b?.providerId)})
@@ -178,63 +191,106 @@ export function TransferDialog({
       )}
       {limit > 0 && (
         <>
-          <label>
-            Résumé local modifiable
-            <textarea
-              rows={6}
-              value={packet.summary}
-              onChange={(e) => change({ summary: e.target.value })}
-            />
-          </label>
-          <Button onClick={() => change({ summary: "" })}>Sans résumé</Button>
-          <label>
-            Instructions du projet pour la reprise
-            <textarea
-              rows={2}
-              value={packet.instructions}
-              onChange={(e) => change({ instructions: e.target.value })}
-            />
-          </label>
-          {!!refs.length && (
+          <fieldset className="stack" disabled={busy}>
             <label>
-              <input
-                type="checkbox"
-                checked={packet.references}
-                onChange={() => change({ references: !packet.references })}
-              />{" "}
-              Références revérifiées à l’envoi · {refs.join(", ")}
+              Résumé modifiable
+              <textarea
+                rows={6}
+                value={packet.summary}
+                onChange={(e) => change({ summary: e.target.value })}
+              />
             </label>
-          )}
-          <p>
-            {bytes} octets · {tokens} jetons (estimation approximative avec
-            brouillon, hors pièces ponctuelles)
-          </p>
-          {tokens > limit && (
+            <Button onClick={() => change({ summary: "" })}>Sans résumé</Button>
             <label>
-              <input
-                type="checkbox"
-                checked={packet.confirmed}
-                onChange={() =>
-                  set({ ...packet, confirmed: !packet.confirmed })
+              Instructions du projet pour la reprise
+              <textarea
+                rows={2}
+                value={packet.instructions}
+                onChange={(e) => change({ instructions: e.target.value })}
+              />
+            </label>
+            {!!refs.length && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={packet.references}
+                  onChange={() => change({ references: !packet.references })}
+                />{" "}
+                Références revérifiées à l’envoi · {refs.join(", ")}
+              </label>
+            )}
+            <p>
+              {bytes} octets · {tokens} jetons (estimation approximative avec
+              brouillon, hors pièces ponctuelles)
+            </p>
+            {tokens + Math.ceil(new TextEncoder().encode(prompt).length / 4) >
+              limit && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={packet.confirmed}
+                  onChange={() =>
+                    set({ ...packet, confirmed: !packet.confirmed })
+                  }
+                />{" "}
+                Je confirme le dépassement du seuil de {limit} jetons
+              </label>
+            )}
+            <details>
+              <summary>Résumé par IA facultatif · consomme des jetons</summary>
+              <p>
+                Envoie immédiatement le résumé affiché et cette consigne à{" "}
+                {b?.displayName} en Plan, dans un fil distinct sans pièces
+                jointes. Le dossier du projet reste accessible en lecture.
+              </p>
+              <blockquote>{prompt}</blockquote>
+              <Button
+                disabled={
+                  !packet.summary ||
+                  !b ||
+                  offline ||
+                  !!exhausted(metadata[target]) ||
+                  (tokens +
+                    Math.ceil(new TextEncoder().encode(prompt).length / 4) >
+                    limit &&
+                    !packet.confirmed)
                 }
-              />{" "}
-              Je confirme le dépassement du seuil de {limit} jetons
-            </label>
+                onClick={() => void summarize()}
+              >
+                Envoyer pour résumer
+              </Button>
+            </details>
+            <Button
+              disabled={
+                !b ||
+                offline ||
+                !!exhausted(metadata[target]) ||
+                (tokens > limit && !packet.confirmed)
+              }
+              onClick={() => accept(packet)}
+            >
+              Confirmer le changement
+            </Button>
+          </fieldset>
+          {busy && (
+            <Button
+              onClick={() =>
+                void invoke("control", {
+                  id,
+                  ticket: null,
+                  accept: false,
+                }).catch(() => fail("Arrêt indisponible"))
+              }
+            >
+              Arrêter le résumé
+            </Button>
           )}
-          <Button
-            disabled={
-              !b ||
-              !!exhausted(metadata[target]) ||
-              (tokens > limit && !packet.confirmed)
-            }
-            onClick={() => accept(packet)}
-          >
-            Confirmer le changement
-          </Button>
         </>
       )}
       {error && <p role="alert">{error}</p>}
-      <Button onClick={close}>Annuler</Button>
+      <Button disabled={busy} onClick={close}>
+        Annuler
+      </Button>
     </Modal>
   );
 }

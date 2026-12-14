@@ -1,3 +1,9 @@
+## Décision de continuité · 0.4.0
+
+Remplace les décisions antérieures de verrouillage permanent. Une discussion possède plusieurs sessions. Le verrou de génération couvre le changement. À la confirmation du nouveau tour, une transaction clôt le fil précédent et enregistre le nouveau, le modèle et le mode confirmé. Les anciens messages gardent leur session. Un changement vers le compte initial repart lui aussi sur un fil neuf. Aucune réutilisation d’état du fournisseur. Réponses temporaires sensibles toujours exclues. Aucune tentative de contourner les limites. Au plus deux propositions automatiques par heure glissante par discussion, jamais d’envoi automatique.
+
+Résumé local des 40 messages les plus récents, ordre chronologique. Les six derniers restent entiers dans la limite totale de 64 Kio, les précédents sont réduits à un préfixe UTF-8 de 240 octets chacun. Priorité au plus récent. Les motifs suspects font masquer le message entier. Filtre non exhaustif. Instructions et liste des références en plus. Estimation textuelle à quatre octets par jeton, hors contenu que les outils peuvent lire ensuite. Seuil 16 384 réglable dans Paramètres. Le résumé IA explicite utilise un fil Plan séparé avec le texte affiché, sans pièces ni approbation automatique. Le fournisseur peut conserver cet échange. La reprise n’envoie rien avant l’action de l’utilisateur.
+
 # Décisions
 
 - Windows x64 d’abord, Tauri 2/Rust et React/TypeScript/Vite ; garder la possibilité d’un portage. La licence demeure MIT, copyright 2026 Alln13k.

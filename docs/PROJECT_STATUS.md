@@ -1,3 +1,9 @@
+# 0.4.0-validation.1 · préparation de la validation Windows
+
+Jalons 5 et 6 réunis. 74 tests Linux et 66 frontend, ESLint, TypeScript, build Vite et Clippy Windows GNU réussis localement. Le contrôle 49350326714 sur un commit intermédiaire a échoué sur le formatage de providers.md, corrigé ensuite. Vérifier la CI du commit final avant toute intégration. Stable 0.3.0 inchangée. Aucun test de compte réel pour cette version.
+
+[Procédure](test-0.4.0.md) · [Testeurs](NOTES_TESTEURS.md) · [Rotation, action d’Allan](rotation-cle.md) · [Matrice](providers.md). Aucune autorisation de publier une stable. Cas inter-services simulé en tests, indisponible en production. La suggestion automatique ouvre seulement la proposition de changement. Aucun rejeu automatique. Les sections antérieures sont historiques.
+
 ## Continuité en développement
 
 Migration 006, fils distincts, sélection et aperçu de reprise. 72 tests Linux et Clippy cible Windows GNU réussis. Vérifications frontend en cours. Aucun envoi réel effectué.
