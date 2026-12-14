@@ -28,3 +28,7 @@ jobs:
         run: node scripts/codex-probe.mjs
         env:
           ROOMIFY_PROBE_MXC: "1"
+      - name: Test protocol with trusted empty temporary project
+        run: node scripts/codex-probe.mjs
+        env:
+          ROOMIFY_PROBE_TRUST: "1"

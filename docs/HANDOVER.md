@@ -1,6 +1,6 @@
 # RC5 en préparation sur feat/rc5
 
-Comparaison Windows sans compte des versions 0.173.0, 0.177.3 et 0.177.4 (dernière stable npm observée). Aucun changement du canal stable.
+Comparaison Windows sans compte des versions 0.173.0, 0.177.3 et 0.177.4 (dernière stable npm observée). Aucun changement du canal stable. [Sonde Windows](https://github.com/Alln13k/Roomify/actions/runs/49335845580) sans compte, même rétrogradation en lecture seule sur trois versions, workspaceWrite avec MXC explicite. Nouvelle vérification du paramètre temporaire et du projet de test approuvé. Écriture réelle non prouvée.
 
 > Correctif rc.4 : centrage des interrupteurs vérifié dans Chromium dans les deux positions. Rendu Windows natif à confirmer.
 

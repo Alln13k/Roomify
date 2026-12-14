@@ -33,12 +33,24 @@ const project = join(temp, "Projet Test");
 const home = join(temp, "codex");
 mkdirSync(project);
 mkdirSync(home);
-if (process.env.ROOMIFY_PROBE_MXC)
-  writeFileSync(join(home, "config.toml"), '[windows]\nsandbox = "mxc"\n');
-const processChild = spawn(exe, ["app-server"], {
-  env: { ...process.env, CODEX_HOME: home },
-  stdio: ["pipe", "pipe", "ignore"],
-});
+if (process.env.ROOMIFY_PROBE_TRUST)
+  writeFileSync(
+    join(home, "config.toml"),
+    "[projects." + JSON.stringify(project) + ']\ntrust_level = "trusted"\n',
+  );
+const processChild = spawn(
+  exe,
+  [
+    "-c",
+    'cli_auth_credentials_store="keyring"',
+    "app-server",
+    ...(process.env.ROOMIFY_PROBE_MXC ? ["-c", 'windows.sandbox="mxc"'] : []),
+  ],
+  {
+    env: { ...process.env, CODEX_HOME: home },
+    stdio: ["pipe", "pipe", "ignore"],
+  },
+);
 const lines = createInterface({ input: processChild.stdout });
 const pending = new Map();
 lines.on("line", (line) => {
@@ -72,12 +84,28 @@ try {
   });
   assert(init.result);
   send({ method: "initialized", params: {} });
+  const readiness = await call({
+    id: 9,
+    method: "windowsSandbox/readiness",
+    params: {},
+  });
+  console.log(
+    "readiness",
+    [
+      "ready",
+      "notConfigured",
+      "updateRequired",
+      "notReady",
+      "unsupported",
+    ].find((v) => v === readiness.result?.status) ?? "unknown",
+  );
   for (const [i, mode] of ["read-only", "workspace-write"].entries()) {
     const response = await call({
       id: i + 2,
       method: "thread/start",
       params: {
         cwd: project,
+        ephemeral: i === 0,
         developerInstructions: "",
         approvalPolicy: "untrusted",
         approvalsReviewer: "user",
@@ -86,6 +114,12 @@ try {
     });
     assert(response.result, "thread/start failed");
     const r = response.result;
+    assert.equal(r.approvalPolicy, "untrusted");
+    assert.equal(r.approvalsReviewer, "user");
+    assert.equal(r.sandbox.networkAccess, false);
+    if (i === 0) assert.equal(r.sandbox.type, "readOnly");
+    if (i === 1 && process.env.ROOMIFY_PROBE_MXC)
+      assert.equal(r.sandbox.type, "workspaceWrite");
     console.log(
       JSON.stringify({
         mode,
