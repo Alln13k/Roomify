@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 0.4.0-validation.1 — validation des jalons 5 et 6
+## 0.4.0-validation.1 — pré-release des jalons 5 et 6 publiée le 14 décembre 2026
 
 - Migration 006, sessions par compte et auteurs dans la discussion. Reprise avec résumé local éditable, seuil contrôlé côté Rust et option IA sur demande.
 - Détection des limites structurées et préparation facultative sans envoi automatique. Profil local à commande strictement validée.

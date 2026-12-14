@@ -1,6 +1,6 @@
-# 0.4.0-validation.1 · préparation de la validation Windows
+# 0.4.0-validation.1 · pré-release Windows publiée le 14 décembre 2026
 
-Jalons 5 et 6 réunis. 74 tests Linux et 66 frontend, ESLint, TypeScript, build Vite et Clippy Windows GNU réussis localement. Le contrôle 49350326714 sur un commit intermédiaire a échoué sur le formatage de providers.md, corrigé ensuite. Vérifier la CI du commit final avant toute intégration. Stable 0.3.0 inchangée. Aucun test de compte réel pour cette version.
+Jalons 5 et 6 réunis. 74 tests Linux et 66 frontend, ESLint, TypeScript, build Vite et Clippy Windows GNU réussis localement. Le contrôle 49350326714 sur un commit intermédiaire a échoué sur le formatage de providers.md, corrigé ensuite. [CI Windows réussie](https://github.com/Alln13k/Roomify/actions/runs/49351209575) sur 99d45e9, 67 tests Rust dont le serveur Codex officiel sans identifiants. Intégration dans main par avance rapide. [Publication Windows NSIS](https://github.com/Alln13k/Roomify/actions/runs/49351209081) réussie. [Pré-release](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-validation.1) publique avec uniquement Roomify_0.4.0-validation.1_x64-setup.exe et sa signature .sig. Signature du téléchargement vérifiée avec la clé publique inchangée. Aucun latest.json de test. Manifeste stable HTTP 200. Stable 0.3.0 inchangée. Aucun test de compte réel pour cette version.
 
 [Procédure](test-0.4.0.md) · [Testeurs](NOTES_TESTEURS.md) · [Rotation, action d’Allan](rotation-cle.md) · [Matrice](providers.md). Aucune autorisation de publier une stable. Cas inter-services simulé en tests, indisponible en production. La suggestion automatique ouvre seulement la proposition de changement. Aucun rejeu automatique. Les sections antérieures sont historiques.
 
