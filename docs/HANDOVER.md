@@ -1,3 +1,7 @@
+## Contrôle Windows · validation 2
+
+La CI 49357496052 a refusé la publication du commit 4f0ca50. La création dans le répertoire temporaire Windows restait non confirmée. Projet de test déplacé sous le répertoire de travail comme les tests de pièces jointes, avec vérification supplémentaire du chemin autorisé. Protections et assertions conservées.
+
 ## Activité et permissions en validation
 
 Migration 007, événements publics bornés, métadonnées des messages, images vérifiées et comparaison des fichiers. [Sonde des trois versions Windows](https://github.com/Alln13k/Roomify/actions/runs/49356433492) avec politique never et workspaceWrite, sans tour authentifié. 14 tests ciblés frontend réussis.

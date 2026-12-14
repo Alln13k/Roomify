@@ -418,8 +418,10 @@ mod tests {
     use super::*;
     #[test]
     fn changes_require_real_evidence_and_respect_refusals() {
-        let root = tempfile::tempdir().unwrap();
+        // Windows TEMP may be inside the protected LocalAppData tree.
+        let root = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
         let app = tempfile::tempdir().unwrap();
+        assert!(crate::workspace::checked(root.path(), app.path()).is_ok());
         let mut log = Activity::default();
         let mut pair = |path: &str, action: Value, status: &str, apply: &dyn Fn(), kind: &str| {
             for start in [true, false] {
