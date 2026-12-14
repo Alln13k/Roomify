@@ -216,7 +216,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
         (
             "anthropic.claude-code",
             "Claude Code",
-            "Assistant de développement Anthropic",
+            "Non disponible · confinement Windows et conditions commerciales à valider.",
             "planned",
             None,
         ),
