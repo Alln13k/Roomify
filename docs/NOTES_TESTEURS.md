@@ -2,6 +2,8 @@
 
 Réservé à Allan avant [rotation de clé](rotation-cle.md). Windows x64, WebView2, [protocole détaillé](test-0.5.0.md), [captures simulées](design/captures). La version stable reste 0.4.0. Télécharger uniquement le NSIS de la publication officielle après vérification de son empreinte. SmartScreen peut avertir en l’absence de signature Authenticode. Au moindre doute, arrêter.
 
+[Publication officielle](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0-rc.1) · Roomify_0.5.0-rc.1_x64-setup.exe (6 297 380 octets) et Roomify_0.5.0-rc.1_x64-setup.exe.sig (448 octets). Signature Tauri vérifiée après téléchargement avec la clé intégrée inchangée. SHA-256 du programme vérifié le 14 décembre 2026, `8cb61afa1fb72a3b84dedb57a8297ec6fd1a896be06c836e31a735159ccfb10a`.
+
 **Accès complet autorise les commandes et les suppressions dans le projet sans demande individuelle.** Utilisez un dossier jetable. Revenez en Build ou fermez Roomify pour désactiver ce mode.
 
 Vérifiez surtout la reprise A → B, le brouillon, les messages d’origine, les confirmations et la déconnexion indépendante. Aucun transfert de jetons ni d’état interne. Aucune télémétrie Roomify. Les CLI ont leurs propres conditions et pratiques. Le texte approuvé, les références et le projet peuvent être accessibles au compte choisi. Le filtre de secrets est imparfait. Utilisez des données jetables.
