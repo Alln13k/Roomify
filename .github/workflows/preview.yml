@@ -1,10 +1,10 @@
-name: Windows preview
+name: build-test
 on: workflow_dispatch
 permissions:
   contents: read
 jobs:
   preview:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/v0.5'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,10 +30,19 @@ jobs:
           $pe = [BitConverter]::ToInt32($binary, 60)
           if ([BitConverter]::ToUInt16($binary, $pe + 92) -ne 2) { throw "Expected a Windows GUI executable" }
       - run: node scripts/release.mjs --preview
+      - name: Silent install and version
+        shell: pwsh
+        run: |
+          $expected = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $exe = Get-Item "src-tauri/target/release/bundle/nsis/Roomify_${expected}_x64-setup.exe" -ErrorAction Stop
+          $process = Start-Process -FilePath $exe.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "NSIS installation failed" }
+          $entry = Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*' | Where-Object DisplayName -eq 'Roomify'
+          if ($entry.DisplayVersion -ne $expected) { throw "Incorrect installed version" }
+          "Installed $expected, NSIS $($exe.Length) bytes" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
-          name: Roomify-Windows-test
+          name: Roomify-test-${{ github.sha }}
           path: |
-            latest.json
             src-tauri/target/release/bundle/nsis/*.exe*
           if-no-files-found: error

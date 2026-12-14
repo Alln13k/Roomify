@@ -5,3 +5,5 @@
 Le registre Rust providers/mod.rs et [la matrice](../providers.md) concordent. Codex partiel sous Windows (profil local limité à Codex également). Claude Code, Gemini, Cursor et OpenCode indisponibles pour raisons de confinement, droits ou isolation. MXC dépend de Windows. La reprise réelle, les commandes, les images et les diffs dépendent du compte et des événements émis. Le filtre de secrets est imparfait. Pas de changement du protocole, de la recherche SQLite (casse accentuée) ni des limites de trames. La validation utilisateur de la version ne documente pas chaque geste séparément.
 
 Défaut reproduit dans Choice.test, Fin intercepté même dans une recherche sans résultat, index calculé à -1. Préserver le déplacement du curseur et ignorer la navigation dans une liste vide.
+
+Pour 0.5, workflow manuel build-test (preview.yml) sur feat/v0.5 ou main. Artefact Roomify-test- suivi du SHA, vérification de signature puis installation silencieuse et lecture de version. Aucune publication dans ce workflow.
