@@ -223,7 +223,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
         (
             "google.gemini",
             "Gemini",
-            "Assistant Google",
+            "Non disponible · isolation du trousseau Google non établie.",
             "planned",
             None,
         ),
