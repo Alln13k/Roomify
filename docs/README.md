@@ -1,5 +1,7 @@
 # Documentation Roomify
 
+[RC5 · tests, diagnostic, publication et neuf captures Chromium](test-0.4.0-rc.5.md)
+
 Pour reprendre le projet, lire dans cet ordre :
 
 1. [État réel](PROJECT_STATUS.md) et [passation](HANDOVER.md).

@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 0.4.0-rc.5 — pré-release
+## 0.4.0-rc.5 — pré-release publiée le 14 décembre 2026
 
 - Jauge par durée, choix du quota et avertissement hebdomadaire. Menus compacts communs, modèle connu et singulier corrigés.
 - Diagnostic Windows copiable, retour en Plan sans perte de brouillon, MXC temporaire sur consentement.

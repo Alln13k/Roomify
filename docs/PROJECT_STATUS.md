@@ -1,8 +1,14 @@
-# RC5 en préparation sur feat/rc5
+# RC5 publiée le 14 décembre 2026
+
+[Pré-release 0.4.0-rc.5](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-rc.5), commit d5d42d2 sur feat/rc5, intégré par avance rapide dans main après [CI Windows verte](https://github.com/Alln13k/Roomify/actions/runs/49338270581). [Build et publication Windows](https://github.com/Alln13k/Roomify/actions/runs/49338266691) réussis. 62 tests frontend et 58 tests Rust sous Windows, 65 tests Rust locaux sur Linux. [Captures et procédure de validation](test-0.4.0-rc.5.md). La validation sur le PC d’Allan reste à faire, en particulier le profil Windows, les écritures et le changement de CLI avec compte connecté.
+
+Installateur NSIS et signature téléchargés à nouveau, signature Tauri et commentaire vérifiés. Aucun latest.json sur les 11 pré-releases. Le manifeste stable renvoie HTTP 200 et 0.3.0. Ne publier aucune stable sans autorisation explicite.
+
+## Préparation de la RC5
 
 Comparaison Windows sans compte des versions 0.173.0, 0.177.3 et 0.177.4 (dernière stable npm observée). Aucun changement du canal stable. [Sonde Windows](https://github.com/Alln13k/Roomify/actions/runs/49335845580) sans compte, même rétrogradation en lecture seule sur trois versions, workspaceWrite avec MXC explicite. Nouvelle vérification du paramètre temporaire et du projet de test approuvé. Écriture réelle non prouvée.
 
-RC4 publiée depuis feat/themes-selecteurs et essayée par Allan avec Codex 0.177.4. RC5 développée sur feat/rc5, intégration dans main seulement après CI Windows verte. [Procédure et verdicts](test-0.4.0-rc.5.md). Nouvelle sonde 49337139399 verte. Le dossier temporaire approuvé seul ne corrige pas notConfigured. Correction de la jauge et des menus, contrôle Windows et MXC opt-in, installation npm isolée. Test réel avec compte, écriture et mise à jour non prouvés. Ne pas publier de stable.
+RC4 publiée depuis feat/themes-selecteurs et essayée par Allan avec Codex 0.177.4. RC5 développée sur feat/rc5, intégration effectuée après CI Windows verte. [Procédure et verdicts](test-0.4.0-rc.5.md). Nouvelle sonde 49337139399 verte. Le dossier temporaire approuvé seul ne corrige pas notConfigured. Correction de la jauge et des menus, contrôle Windows et MXC opt-in, installation npm isolée. Test réel avec compte, écriture et mise à jour non prouvés. Ne pas publier de stable.
 
 Le premier build RC5 a été annulé avant publication pour corriger le pourcentage tronqué dans l’en-tête. Les trois jauges et le pied de page sont contrôlés par scripts/menus.mjs. Build attend la réponse de disponibilité Windows avant de démarrer le fil.
 

@@ -29,3 +29,17 @@ Stable inchangée. Utiliser uniquement la pré-release signée. Les vérificatio
 La documentation Windows consultée recommande MXC sur matériel compatible et ne le présente pas comme expérimental. La sélection explicite échoue si indisponible ou interdite. Aucun réglage automatique ni appel de configuration. Le mode temporaire utilise exclusivement l’option officielle de processus `-c`. La CI ne confirme ni l’élévation, ni l’accès au dossier d’Allan, ni les droits d’un compte connecté.
 
 Pour rejouer les captures avec cinq comptes fictifs, servir Vite sur 127.0.0.1:4173 et lancer `node scripts/menus.mjs` avec Playwright disponible, CHROMIUM pointant vers le navigateur et CAPTURES vers le dossier de sortie. Le test vérifie les rectangles de texte de chaque nom, les dates, les badges, la largeur et les limites de fenêtre.
+
+## Contrôle après publication
+
+[CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49338270581) et [publication Windows](https://github.com/Alln13k/Roomify/actions/runs/49338266691) réussies sur d5d42d2. [Release GitHub](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0-rc.5) publique, prerelease true, draft false, deux fichiers. Installateur de 6 078 382 octets et signature de 448 octets. SHA-256 du programme téléchargé `a92841821be0223e48a5b8acb7b5ee9a86ab9827fe2e7d027b1f56aa1a521cee`. Signature Tauri vérifiée avec la clé publique inchangée. [Manifeste stable](https://github.com/Alln13k/Roomify/releases/latest/download/latest.json) HTTP 200, version 0.3.0, aucune des 11 pré-releases ne contient ce fichier.
+
+### Neuf captures Chromium
+
+Comptes et données simulés. Aucun identifiant personnel. Résultats positifs pour les trois jauges, les deux fenêtres du pied de page, les dimensions du menu, les libellés, les badges et les dates.
+
+| Thème | 840 px                               | 1220 px                                | 2000 px                                |
+| ----- | ------------------------------------ | -------------------------------------- | -------------------------------------- |
+| Ciel  | [840](screenshots/rc5/Ciel-840.png)  | [1220](screenshots/rc5/Ciel-1220.png)  | [2000](screenshots/rc5/Ciel-2000.png)  |
+| Nuit  | [840](screenshots/rc5/Nuit-840.png)  | [1220](screenshots/rc5/Nuit-1220.png)  | [2000](screenshots/rc5/Nuit-2000.png)  |
+| Black | [840](screenshots/rc5/Black-840.png) | [1220](screenshots/rc5/Black-1220.png) | [2000](screenshots/rc5/Black-2000.png) |
