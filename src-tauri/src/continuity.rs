@@ -10,6 +10,7 @@ pub struct Transfer {
     pub instructions: String,
     pub references: bool,
     pub limited: bool,
+    pub reason: Option<String>,
     pub confirmed: bool,
 }
 
@@ -89,7 +90,7 @@ pub fn record(db: &mut Connection, t: Turn<'_>) -> rusqlite::Result<()> {
     {
         return Err(rusqlite::Error::QueryReturnedNoRows);
     }
-    tx.execute("INSERT INTO messages(conversation,role,body,session) VALUES(?1,'user',?2,(SELECT id FROM provider_sessions WHERE conversation=?1 AND ended IS NULL))",params![t.conversation,t.message])?;
+    tx.execute("INSERT INTO messages(conversation,role,body,session,effective_mode,actual_model) SELECT ?1,'user',?2,id,effective_mode,model FROM provider_sessions WHERE conversation=?1 AND ended IS NULL",params![t.conversation,t.message])?;
     tx.execute(
         "UPDATE accounts SET last_used_at=CURRENT_TIMESTAMP WHERE id=?",
         [t.account],

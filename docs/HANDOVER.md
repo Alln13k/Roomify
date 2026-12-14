@@ -1,3 +1,7 @@
+## Activité et permissions en validation
+
+Migration 007, événements publics bornés, métadonnées des messages, images vérifiées et comparaison des fichiers. [Sonde des trois versions Windows](https://github.com/Alln13k/Roomify/actions/runs/49356433492) avec politique never et workspaceWrite, sans tour authentifié. 14 tests ciblés frontend réussis.
+
 ## 0.4.0-validation.2 · préparation
 
 Allan signale que MXC résout son repli Build. [Sonde Windows](https://github.com/Alln13k/Roomify/actions/runs/49355990798) sur 0.173.0, 0.177.3 et 0.177.4 sans identifiants. MXC par processus, Accès complet explicite limité au projet. Tests réels attendus. Stable inchangée.

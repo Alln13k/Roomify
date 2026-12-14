@@ -10,6 +10,7 @@ export type Packet = {
   instructions: string;
   references: boolean;
   limited: boolean;
+  reason?: string;
   confirmed: boolean;
 };
 export function exhausted(m?: Metadata) {

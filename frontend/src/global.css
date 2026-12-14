@@ -2054,3 +2054,33 @@ main > .toastStack:empty {
   justify-content: space-between;
   border-radius: 12px;
 }
+.activity {
+  margin: 8px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  max-width: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.activity summary {
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.activity pre {
+  overflow: auto;
+  max-height: 300px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.activity h4 {
+  margin: 12px 0 6px;
+}
+.activity .add {
+  background: #20be7326;
+}
+.activity .del {
+  background: #ea5b6826;
+}

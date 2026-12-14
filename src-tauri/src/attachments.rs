@@ -88,7 +88,7 @@ fn protected(path: &Path) -> bool {
         )
     })
 }
-fn sensitive(path: &Path) -> bool {
+pub(crate) fn sensitive(path: &Path) -> bool {
     let n = path
         .file_name()
         .unwrap_or_default()
@@ -113,7 +113,7 @@ fn regular(m: &fs::Metadata) -> Result<()> {
     }
     Ok(())
 }
-fn open(path: &Path) -> Result<File> {
+pub(crate) fn open(path: &Path) -> Result<File> {
     let mut opts = File::options();
     opts.read(true);
     #[cfg(windows)]

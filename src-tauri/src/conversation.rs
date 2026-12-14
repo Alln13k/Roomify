@@ -306,14 +306,52 @@ pub async fn ask(
     let _registration = crate::process::owned::track(&child).ok_or(CLI)?;
     let out = child.stdout.take().ok_or(CLI)?;
     let stdin = child.stdin.take().ok_or(CLI)?;
-    let _max_output = options.output_limit.unwrap_or(16384).clamp(1024, 65536);
+    let max_output = options.output_limit.unwrap_or(16384).clamp(1024, 65536);
     let mut actual_model = String::new();
+    let mut log = crate::activity::Activity::default();
+    let mut accepted = false;
+    let mut actual_mode = String::new();
+    log.push(json!({"kind":"Préparation","references":files.len()+attachments.len()}));
+    if let Some(level) = req.effort.as_ref().filter(|s| crate::activity::safe(s)) {
+        log.push(json!({"kind":"Effort demandé","state":level}))
+    }
+
     let record = |mut event: Value| {
         if options.summarize {
             if event.get("approval").is_some() || event.get("questions").is_some() {
                 return Err("Résumé interrompu, action supplémentaire refusée.");
             }
             return Ok(());
+        }
+        if let Some(chunk) = event["chunk"].as_str() {
+            log.chunk(event["key"].as_str().unwrap_or_default(), chunk, max_output);
+            return Ok(());
+        }
+        if let Some(op) = event.get("op") {
+            log.event(cwd, &state.root, op, max_output);
+            return events
+                .send(json!({"activity":log.view()}))
+                .map_err(|_| "Conversation fermée.");
+        }
+        if let Some(output) = event["output"].as_str() {
+            event["output"] = json!(crate::activity::filtered(output, max_output))
+        }
+        if let Some(diff) = event["diff"].as_str() {
+            log.diff = crate::activity::filtered(diff, 16384);
+            event["activity"] = log.view()
+        }
+        if let Some(steps) = event["steps"].as_array() {
+            log.push(
+                json!({"kind":"Étapes terminées","state":format!("{} / {}",steps[0],steps[1])}),
+            );
+            event["activity"] = log.view();
+        }
+        if event.get("approval").is_some() {
+            let command = event["info"]["commande"]
+                .as_str()
+                .map(|s| crate::activity::filtered(s, 8192));
+            log.push(json!({"kind":"Approbation demandée","command":command}));
+            event["activity"] = log.view();
         }
         if event.get("diagnostic").is_some() {
             event["diagnostic"]["version"] = json!(version);
@@ -346,15 +384,20 @@ pub async fn ask(
                     thread,
                     model: &actual_model,
                     mode: event["effectiveMode"].as_str().ok_or(DB)?,
-                    reason: if options.transfer.as_ref().is_some_and(|t| t.limited) {
-                        "limite"
-                    } else {
-                        "manuel"
+                    reason: match options.transfer.as_ref() {
+                        Some(t) if t.limited => "quota atteint",
+                        Some(t) if t.reason.as_deref() == Some("offline") => "déconnexion",
+                        Some(t) if t.reason.as_deref() == Some("error") => "erreur",
+                        _ => "choix manuel",
                     },
                     message: &message,
                 },
             )
             .map_err(|_| DB)?;
+            actual_mode = event["effectiveMode"].as_str().ok_or(DB)?.to_string();
+            accepted = true;
+            log.push(json!({"kind":"Tour accepté","state":actual_mode}));
+            event["activity"] = log.view()
         }
         events.send(event).map_err(|_| "Conversation fermée.")
     };
@@ -367,6 +410,29 @@ pub async fn ask(
             .is_err_and(|e| *e == crate::providers::session::LIMIT)
         {
             reports.remove(&owner);
+        }
+    }
+    if !options.summarize && accepted {
+        let status = match &result {
+            Ok(text) if clean(text) => "Génération terminée",
+            Ok(_) => "Réponse masquée",
+            Err(crate::providers::session::STOP) => "Interrompue",
+            Err(crate::providers::session::LIMIT) => "Limite atteinte",
+            Err(_) => "Erreur de génération",
+        };
+        let activity = log.archive(sensitive, status);
+        let text = match &result {
+            Ok(v) if !sensitive && clean(v) => v.as_str(),
+            Ok(_) if sensitive => {
+                "Réponse non conservée dans Roomify (référence ou document sensible)."
+            }
+            _ => status,
+        };
+        state.db.lock().map_err(|_|DB)?.execute("INSERT INTO messages(conversation,role,body,session,activity,effective_mode,actual_model) SELECT ?1,'assistant',?2,id,?3,?4,?5 FROM provider_sessions WHERE conversation=?1 AND ended IS NULL",params![id,text,activity,actual_mode,actual_model]).map_err(|_|DB)?;
+        if !log.previews.is_empty() {
+            events
+                .send(json!({"previews":log.previews}))
+                .map_err(|_| DB)?
         }
     }
     let answer = result?;
@@ -388,15 +454,6 @@ pub async fn ask(
     if !clean(&answer) {
         return Err("Réponse potentiellement sensible, non enregistrée.".into());
     }
-    state
-        .db
-        .lock()
-        .map_err(|_| DB)?
-        .execute(
-            "INSERT INTO messages(conversation,role,body,session) VALUES(?1,'assistant',?2,(SELECT id FROM provider_sessions WHERE conversation=?1 AND ended IS NULL))",
-            params![id, answer],
-        )
-        .map_err(|_| DB)?;
     Ok(None)
 }
 

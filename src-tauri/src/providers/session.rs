@@ -370,6 +370,13 @@ pub async fn exchange(
             if req.full {
                 return Err("Demande de permission supplémentaire refusée. Revenez en Build.");
             }
+            if info
+                .get("commande")
+                .and_then(Value::as_str)
+                .is_some_and(|s| !crate::activity::safe(s))
+            {
+                return Err("Commande sensible refusée.");
+            }
             let detail = serde_json::to_string_pretty(&info).map_err(|_| INVALID)?;
             if detail.len() > 65536 || !clean(&detail) {
                 return Err("Demande sensible ou trop longue. Opération arrêtée.");
@@ -388,6 +395,22 @@ pub async fn exchange(
             };
             send(&mut w, json!({"id":v["id"],"result":decision})).await?;
             continue;
+        }
+        // Internal events are consumed by the Rust recorder before IPC.
+        if matches!(method, "item/started" | "item/completed")
+            && matches!(
+                p["item"]["type"].as_str(),
+                Some("commandExecution" | "fileChange" | "imageGeneration" | "agentMessage")
+            )
+        {
+            emit(json!({"op":{"start":method=="item/started","item":p["item"]}}))?;
+        }
+        if method == "turn/plan/updated" {
+            if let Some(plan) = p["plan"].as_array() {
+                emit(
+                    json!({"steps":[plan.iter().filter(|s|s["status"]=="completed").count(),plan.len()]}),
+                )?;
+            }
         }
         match method {
             "thread/tokenUsage/updated" => {
@@ -430,16 +453,21 @@ pub async fn exchange(
             "turn/diff/updated" => {
                 if let Some(diff) = p["diff"]
                     .as_str()
-                    .filter(|s| s.len() <= 256 * 1024 && clean(s))
+                    .filter(|s| s.len() <= 256 * 1024 && crate::activity::safe(s))
                 {
                     emit(json!({"diff":diff}))?
                 }
             }
             "item/commandExecution/outputDelta" => {
+                if let (Some(id), Some(delta)) = (p["itemId"].as_str(), p["delta"].as_str()) {
+                    emit(json!({"chunk":delta,"key":id}))?;
+                }
                 if output.len() < 65536 {
                     output.push_str(p["delta"].as_str().unwrap_or(""));
                     output.truncate(output.floor_char_boundary(65536));
-                    if last.elapsed() >= Duration::from_millis(150) && clean(&output) {
+                    if last.elapsed() >= Duration::from_millis(150)
+                        && crate::activity::safe(&output)
+                    {
                         emit(json!({"output":output}))?;
                         last = tokio::time::Instant::now()
                     }
@@ -447,7 +475,7 @@ pub async fn exchange(
             }
             "error" if p["willRetry"] != true => return Err(failure(p)),
             "turn/completed" => {
-                if !output.is_empty() && clean(&output) {
+                if !output.is_empty() && crate::activity::safe(&output) {
                     emit(json!({"output":output}))?
                 }
                 // Best effort, bounded, using the same isolated child. Never recheck credentials.

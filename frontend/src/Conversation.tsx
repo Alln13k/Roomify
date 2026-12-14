@@ -54,7 +54,12 @@ import Markdown from "react-markdown";
 import gfm from "remark-gfm";
 import { Button, Modal } from "./ui";
 
+import { Activity, PictureView, type Picture, type Log } from "./Activity";
 type Message = {
+  activity?: Log;
+  messageId?: number;
+  mode?: string;
+  model?: string;
   session?: number;
   account?: string;
   provider?: string;
@@ -65,6 +70,8 @@ type Message = {
   created?: string;
 };
 type Frame = {
+  activity?: Log;
+  previews?: Picture[];
   diagnostic?: Diagnostic;
   temporary?: boolean;
   contextWindow?: number;
@@ -587,6 +594,7 @@ export function Conversation({
     const events = new Channel<Frame>();
     let first = true;
     events.onmessage = (f) => {
+      if (f.activity) update((prev) => ({ ...prev, activity: f.activity }));
       if (f.diagnostic) {
         diagnose(f.diagnostic);
         const d = f.diagnostic;
@@ -644,6 +652,9 @@ export function Conversation({
           ...(switching ? { transfer } : {}),
           automatic: useMode.getState().automatic,
           ...(build && full ? { full } : {}),
+          ...(localStorage.getItem("roomify.output")
+            ? { output_limit: Number(localStorage.getItem("roomify.output")) }
+            : {}),
           model: choice || null,
           account: accountId,
           effort: effort || null,
@@ -847,8 +858,8 @@ export function Conversation({
                 )}
               {i > 0 && m.session !== history[i - 1].session && (
                 <div className="dateRule">
-                  {history[i - 1].account ?? "Ancien compte"} → {m.account} ·{" "}
-                  {history[i - 1].reason}
+                  Basculement · {history[i - 1].account ?? "Ancien compte"} →{" "}
+                  {m.account} · {history[i - 1].reason}
                 </div>
               )}
               <article className={m.role}>
@@ -903,14 +914,26 @@ export function Conversation({
                     )}
                   </span>
                 </h3>
+                {m.mode && (
+                  <small>
+                    {m.mode} · {m.model}
+                  </small>
+                )}
                 {m.role === "assistant" ? (
-                  <Answer body={m.body} />
+                  <>
+                    <Activity log={m.activity} message={m.messageId} />
+                    <Answer body={m.body} />
+                  </>
                 ) : (
                   <div className="prose">{m.body}</div>
                 )}
               </article>
             </Fragment>
           ))}
+          {!pending &&
+            frame.previews?.map((pic, i) => (
+              <PictureView key={i} index={i} initial={pic} />
+            ))}
           {!pending && temporary && (
             <article className="assistant">
               <small>{uiText("temporaryResponse")}</small>
@@ -921,6 +944,7 @@ export function Conversation({
             <>
               <article className="user prose">{pending}</article>
               <article className="prose typing">
+                <Activity live log={frame.activity} output={frame.output} />
                 {!answer ? (
                   <div className="thinking" role="status">
                     <AI plain />
@@ -958,7 +982,15 @@ export function Conversation({
             previous={target === accountId ? transfer : undefined}
             close={() => request("")}
             accept={(p) => {
-              stage(p);
+              stage({
+                ...p,
+                reason:
+                  useAccounts.getState().statuses[origin] === "disconnected"
+                    ? "offline"
+                    : error
+                      ? "error"
+                      : "manual",
+              });
               selectAccount?.(target);
               request("");
             }}

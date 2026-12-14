@@ -450,7 +450,7 @@ pub fn apply(
         }
         History { id } => {
             ensure!(id_ok(&id));
-            return rows(db,"SELECT json_object('role',m.role,'body',m.body,'created',m.created,'session',s.id,'account',s.label,'provider',s.provider_name,'providerId',s.provider,'reason',s.reason) FROM messages m LEFT JOIN provider_sessions s ON s.id=m.session WHERE m.conversation=? ORDER BY m.id",&id);
+            return rows(db,"SELECT json_object('messageId',m.id,'mode',m.effective_mode,'model',m.actual_model,'activity',json(m.activity),'role',m.role,'body',m.body,'created',m.created,'session',s.id,'account',s.label,'provider',s.provider_name,'providerId',s.provider,'reason',s.reason) FROM messages m LEFT JOIN provider_sessions s ON s.id=m.session WHERE m.conversation=? ORDER BY m.id",&id);
         }
         Search { query } => {
             ensure!(query.len() <= 160);

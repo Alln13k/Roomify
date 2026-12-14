@@ -3,6 +3,8 @@
 #[cfg(any(windows, test))]
 pub mod accounts;
 #[cfg(any(windows, test))]
+pub mod activity;
+#[cfg(any(windows, test))]
 pub mod attachments;
 #[cfg(any(windows, test))]
 pub mod continuity;
@@ -68,6 +70,7 @@ fn main() -> anyhow::Result<()> {
             commands::list_providers,
             workspace::workspace,
             conversation::ask,
+            activity::project_image,
             conversation::full_access,
             build_assistant::build_diagnostic,
             conversation::control,

@@ -603,7 +603,7 @@ pub fn open_issues() -> Result<(), String> {
 pub fn open_repository() -> Result<(), String> {
     open_fixed("https://github.com/Alln13k/Roomify")
 }
-fn open_fixed(url: &str) -> Result<(), String> {
+pub(crate) fn open_fixed(url: &str) -> Result<(), String> {
     #[link(name = "shell32")]
     extern "system" {
         fn ShellExecuteW(
