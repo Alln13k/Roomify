@@ -1,10 +1,11 @@
+import { Signature } from "./Signature";
 import { uiText } from "./i18n";
 import { motion } from "motion/react";
 import { useInspection } from "./features/accounts/store";
 import { Round } from "./components/uiverse/Round";
 import { Glass } from "./components/uiverse/Glass";
 import { CardMenu } from "./components/uiverse/CardMenu";
-import { Pyramid } from "./components/uiverse/Pyramid";
+import { Skeleton } from "./ui";
 import { Glow } from "./components/uiverse/Glow";
 import { Clip } from "./ui";
 import { Choice } from "./Choice";
@@ -493,7 +494,7 @@ export function useProjects(
         {projects}
         {busy && (
           <div className="skeleton">
-            <Pyramid />
+            <Skeleton />
             {uiText("chargement")}
           </div>
         )}
@@ -739,7 +740,7 @@ export function useProjects(
       )}
       {!project || !chat ? (
         <div className="empty">
-          <span className="welcomeMark">{uiText("r")}</span>
+          <Signature />
           <h1>
             {project
               ? uiText("commencer_une_conversation")

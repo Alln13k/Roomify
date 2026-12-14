@@ -2,7 +2,7 @@ import { uiText } from "./i18n";
 import { useEffect, useRef, useState, type ClipboardEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Pyramid } from "./components/uiverse/Pyramid";
+import { Skeleton } from "./ui";
 import { FileText, X } from "lucide-react";
 import { Button, Clip, Modal } from "./ui";
 type FileInfo = {
@@ -171,7 +171,7 @@ export function useAttachments(
       <>
         {busy && (
           <div className="row">
-            <Pyramid />
+            <Skeleton />
             <span>{uiText("preparation")}</span>
             {progress[1] > 0 && (
               <>

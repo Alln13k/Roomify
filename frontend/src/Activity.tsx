@@ -1,3 +1,5 @@
+import { Choice } from "./Choice";
+import { uiText } from "./i18n";
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Button, Modal } from "./ui";
@@ -33,22 +35,21 @@ export function OutputLimit() {
     localStorage.getItem("roomify.output") || "16384",
   );
   return (
-    <label>
-      Sortie par commande · 400 lignes maximum
-      <select
+    <div className="wrap">
+      <span>{uiText("outputSize")}</span>
+      <Choice
+        label={uiText("outputSize")}
         value={size}
-        onChange={(e) => {
-          change(e.target.value);
-          localStorage.setItem("roomify.output", e.target.value);
+        onChange={(value) => {
+          change(value);
+          localStorage.setItem("roomify.output", value);
         }}
-      >
-        {[4096, 16384, 32768, 65536].map((n) => (
-          <option key={n} value={n}>
-            {n / 1024} Kio
-          </option>
-        ))}
-      </select>
-    </label>
+        items={[4096, 16384, 32768, 65536].map((n) => ({
+          value: String(n),
+          label: n / 1024 + " Kio",
+        }))}
+      />
+    </div>
   );
 }
 export function PictureView({

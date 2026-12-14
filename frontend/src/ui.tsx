@@ -108,3 +108,16 @@ export function Clip({ text }: { text: string }) {
     </span>
   );
 }
+export function Skeleton() {
+  return (
+    <div
+      className="skeletonRows"
+      role="status"
+      aria-label={uiText("chargement")}
+    >
+      <i />
+      <i />
+      <i />
+    </div>
+  );
+}

@@ -1,10 +1,14 @@
 import { uiText } from "./i18n";
-import { Sky } from "./Sky";
+import { Choice } from "./Choice";
+import { Skeleton } from "./ui";
+import { VisualContext } from "./Signature";
+import changes from "../../CHANGELOG.md?raw";
+import licenses from "../../THIRD_PARTY_NOTICES.md?raw";
 import { Tabs } from "./components/uiverse/Tabs";
 import { Vertical } from "./components/uiverse/Vertical";
 import { Toggle } from "./components/uiverse/Toggle";
 import { Bell } from "./components/uiverse/Bell";
-import { AI } from "./components/uiverse/AI";
+
 import { Star } from "./components/uiverse/Star";
 import { credits } from "./components/uiverse/credits";
 import { CardMenu } from "./components/uiverse/CardMenu";
@@ -60,9 +64,12 @@ const display = create(
   }),
 );
 const options = create(
-  persist(() => ({ off: false, compact: false, lines: false }), {
-    name: "roomify.layout.2",
-  }),
+  persist(
+    () => ({ orb: true, size: "14", off: false, compact: false, lines: false }),
+    {
+      name: "roomify.layout.2",
+    },
+  ),
 );
 function Audio() {
   const audio = mix();
@@ -110,6 +117,28 @@ function Audio() {
     </div>
   );
 }
+function TextSize() {
+  const { size, orb } = options();
+  return (
+    <div className="wrap">
+      <strong>{uiText("textSize")}</strong>
+      <Choice
+        label={uiText("textSize")}
+        items={["14", "16", "18"].map((value) => ({
+          value,
+          label: value + " px",
+        }))}
+        value={size}
+        onChange={(size) => options.setState({ size })}
+      />
+      <Toggle
+        label={uiText("glassOrb")}
+        value={orb}
+        change={(orb) => options.setState({ orb })}
+      />
+    </div>
+  );
+}
 function Preferences({ go, query }: { go: () => void; query: string }) {
   const { level, reduce } = display(),
     { off, lines } = options();
@@ -125,7 +154,13 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
   }
   return (
     <>
-      {section(uiText("themes_et_densite"), <Appearance />)}
+      {section(
+        uiText("themes_et_densite"),
+        <>
+          <Appearance />
+          <TextSize />
+        </>,
+      )}
       {section(
         uiText("apparence"),
         <Toggle
@@ -235,9 +270,7 @@ export function App() {
     );
     const observe = () =>
       document
-        .querySelectorAll(
-          ".rmx-Peg,.rmx-AI,.rmx-Pyramid,.rmx-Liquid,.rmx-Cubes,.rmx-Generating",
-        )
+        .querySelectorAll(".orb,.skeletonRows,.rmx-Liquid,.streamDot")
         .forEach((el) => observer.observe(el));
     const updates = new MutationObserver(observe);
     updates.observe(document.body, { subtree: true, childList: true });
@@ -264,8 +297,14 @@ export function App() {
       ? remaining(meta[a.id])
       : uiText("quota_non_disponible");
   const { level, reduce } = display(),
-    { off, lines } = options(),
+    { off, lines, orb, size } = options(),
     system = useReducedMotion();
+  useEffect(() => {
+    document.documentElement.style.fontSize = size + "px";
+    return () => {
+      document.documentElement.style.removeProperty("font-size");
+    };
+  }, [size]);
   const profile =
     level === uiText("automatique")
       ? navigator.hardwareConcurrency <= 2
@@ -344,466 +383,491 @@ export function App() {
     </Button>
   );
   return (
-    <MotionConfig
-      reducedMotion={
-        off || system || reduce || profile === uiText("minimale")
-          ? "always"
-          : "user"
+    <VisualContext.Provider
+      value={
+        orb && !off && !system && !reduce && profile !== uiText("minimale")
       }
     >
-      <div
-        className="app"
-        data-theme={
-          theme === "Personnalisé"
-            ? parseInt(customBase.slice(1, 3), 16) * 0.299 +
-                parseInt(customBase.slice(3, 5), 16) * 0.587 +
-                parseInt(customBase.slice(5, 7), 16) * 0.114 >
-              150
-              ? "Ciel"
-              : "Nuit"
-            : theme
+      <MotionConfig
+        reducedMotion={
+          off || system || reduce || profile === uiText("minimale")
+            ? "always"
+            : "user"
         }
-        style={
-          {
-            "--accent":
-              theme === "Personnalisé" ? customAccent : tone(accent, theme),
-            ...(theme === "Personnalisé"
-              ? {
-                  "--base": customBase,
-                  "--raised": customBase,
-                  "--rail": customBase,
-                  "--sky": customBase,
-                }
-              : {}),
-          } as React.CSSProperties
-        }
-        data-mini={mini}
-        data-level={profile}
-        data-compact={dense}
-        data-lines={lines}
-        data-still={
-          !!(off || system || reduce || profile === uiText("minimale"))
-        }
-        data-off={off}
-        onClickCapture={(e) => {
-          const node = e.target as HTMLElement;
-          if (node.closest("[data-preview]")) return;
-          if (node.closest("input[type=checkbox]"))
-            sound(
-              (node as HTMLInputElement).checked ? "activer" : "désactiver",
-            );
-          else if (node.closest("button"))
-            sound(
-              node.closest("dialog .primary,button[type=submit]")
-                ? "valider"
-                : "clic",
-            );
-        }}
       >
-        <div className="skyHost">
-          <Sky />
-        </div>
-        <header className="title">
-          <div className="row brand">
-            <Button
-              className="mark"
-              aria-label={uiText("rail_lateral")}
-              title={uiText("reduire_ou_etendre_le_rail")}
-              onClick={() => fold(!mini)}
-            >
-              {uiText("r")}
-            </Button>
-            <strong>{uiText("roomify")}</strong>
-            <span className="drag grow" data-tauri-drag-region="">
-              {projects.path && <Clip text={"/ " + projects.path} />}
-            </span>
-          </div>
-          <Tabs
-            label={uiText("navigation")}
-            items={[
-              { name: uiText("conversation"), icon: <MessageSquare /> },
-              { name: uiText("comptes"), count, icon: <Users /> },
-              { name: uiText("parametres"), icon: <Settings /> },
-            ]}
-            index={page === "chat" ? 0 : page === "accounts" ? 1 : 2}
-            onChange={(i) => {
-              filter("");
-              go((["chat", "accounts", "settings"] as const)[i]);
-            }}
-          />
-          <div className="row actionsTop">
-            <Button
-              title={uiText("commandes_ctrl_k")}
-              aria-label={uiText("rechercher")}
-              onClick={projects.palette}
-            >
-              <Search />
-              <span>{uiText("rechercher")}</span>
-              <kbd>{uiText("ctrl_k")}</kbd>
-            </Button>
-            <Bell
-              key={notifications.length}
-              aria-label={uiText("notifications")}
-              title={uiText("notifications")}
-              onClick={() => notify(true)}
-            >
-              {!!notifications.length && <b>{notifications.length}</b>}
-            </Bell>
-            <Quota id={active?.id} />
-            {avatar}
-            {isTauri() &&
-              (
-                [
-                  [uiText("reduire"), Minus, "minimize"],
-                  [uiText("agrandir_ou_restaurer"), Square, "toggleMaximize"],
-                  [uiText("fermer_la_fenetre"), X, "close"],
-                ] as const
-              ).map(([label, Icon, k]) => (
-                <Button
-                  key={k}
-                  title={label}
-                  aria-label={label}
-                  onClick={() => {
-                    const handle = getCurrentWindow();
-                    void handle[k]().catch(() => fail(true));
-                  }}
-                >
-                  <Icon />
-                </Button>
-              ))}
-          </div>
-        </header>
-        {bell && (
-          <Modal title={uiText("notifications")} onClose={() => notify(false)}>
-            <CardMenu>
-              {!notifications.length ? (
-                <p>{uiText("aucune_notification")}</p>
-              ) : (
-                notifications.map((v) => (
-                  <Button
-                    key={v}
-                    onClick={() => {
-                      notify(false);
-                      go(
-                        v === tool
-                          ? "settings"
-                          : v === update
-                            ? "about"
-                            : "accounts",
-                      );
-                      if (v === tool)
-                        requestAnimationFrame(() =>
-                          jump(uiText("outils_codex")),
-                        );
-                    }}
-                  >
-                    {v}
-                  </Button>
-                ))
-              )}
-            </CardMenu>
-          </Modal>
-        )}
-        <aside className="rail">
-          <Button
-            title={uiText("afficher_ou_masquer_les_projets")}
-            aria-label={uiText("afficher_ou_masquer_les_projets")}
-            className="railToggle"
-            onClick={() => fold(!mini)}
-          >
-            <PanelLeft />
-          </Button>
-          <MotionConfig
-            reducedMotion={
-              off || system || reduce || profile === uiText("minimale")
-                ? "always"
-                : "user"
-            }
-          >
-            {projects.sidebar}
-          </MotionConfig>
-          <div className="railAccount">
-            <Button
-              className="identity"
-              title={status}
-              aria-label={uiText("selectionner_un_compte")}
-              onClick={() => toggle(true)}
-            >
-              <CircleUserRound />
-              <span className="grow">
-                <Clip text={active?.displayName ?? uiText("compte")} />
-                <small>{status}</small>
-              </span>
-              <ChevronsUpDown />
-            </Button>
-            <Quota id={active?.id} />
-          </div>
-        </aside>
-        <main>
-          <div className="stack toastStack" id="notices" />
-          {error && <Toast>{uiText("commande_de_fenetre_indisponible")}</Toast>}
-          {!useLoaded && (
-            <div className="startup">
-              <AI />
-            </div>
-          )}
-          <div className="workspace" hidden={page !== "chat"}>
-            {projects.body}
-          </div>
-          {page === "accounts" && <AccountsPage />}
-          {(about || settings) && (
-            <div className="settingsLayout" data-about={about}>
-              {settings && (
-                <nav className="prefNav stack">
-                  <input
-                    type="search"
-                    placeholder={uiText("rechercher_une_section")}
-                    aria-label={uiText("rechercher_une_section")}
-                    value={query}
-                    onChange={(e) => filter(e.target.value)}
-                  />
-                  <Vertical
-                    options={names}
-                    label={uiText("sections")}
-                    value={section}
-                    choose={jump}
-                  />
-                </nav>
-              )}
-              <div className="page stack preferences">
-                {settings && (
-                  <>
-                    <Tabs
-                      label={uiText("reglages")}
-                      items={[
-                        { name: uiText("interface") },
-                        { name: uiText("outils") },
-                        { name: uiText("securite") },
-                      ]}
-                      index={
-                        section.includes(uiText("outils"))
-                          ? 1
-                          : section.includes(uiText("securite"))
-                            ? 2
-                            : 0
-                      }
-                      onChange={(i) =>
-                        jump(
-                          [
-                            uiText("themes_et_densite"),
-                            uiText("outils_codex"),
-                            uiText("securite_et_autorisations"),
-                          ][i],
-                        )
-                      }
-                    />
-                    <Preferences query={q} go={() => go("accounts")} />
-                  </>
-                )}
-                <section
-                  id="update-host"
-                  hidden={!uiText("mises_a_jour").toLowerCase().includes(q)}
-                >
-                  <h2>{uiText("mises_a_jour")}</h2>
-                  <p>{uiText("verification_au_demarrage_puis_toutes_les")}</p>
-                </section>
-                {uiText("about").toLowerCase().includes(q) && (
-                  <section id={"pref-" + uiText("about")} className="stack">
-                    <div className="row">
-                      <AI calm />
-                      <div>
-                        <h2>{uiText("a_propos_de_roomify")}</h2>
-                        <p>
-                          {version}
-                          {uiText("alln13k_licence_mit")}
-                        </p>
-                      </div>
-                    </div>
-                    <Star />
-                    <details>
-                      <summary>Paramètres avancés</summary>
-                      <Button
-                        disabled={!technical}
-                        onClick={() =>
-                          void navigator.clipboard
-                            .writeText(technical)
-                            .then(() => feedback("Informations copiées"))
-                            .catch(() => feedback("Copie indisponible"))
-                        }
-                      >
-                        Copier les informations techniques
-                      </Button>
-                    </details>
-                    <div className="wrap">
-                      <Button
-                        onClick={() => {
-                          const name = providers.find(
-                            (p) => p.id === active?.providerId,
-                          )?.name;
-                          void navigator.clipboard
-                            .writeText(
-                              [
-                                "Roomify " + version,
-                                "Fournisseur · " +
-                                  (active?.providerId.startsWith("custom.")
-                                    ? "Profil personnalisé"
-                                    : (name ?? "Non sélectionné")),
-                                "État · " +
-                                  (incident ||
-                                    (error
-                                      ? "Erreur d’interface"
-                                      : "Aucune erreur de conversation signalée")),
-                              ].join("\n"),
-                            )
-                            .then(() => feedback("Diagnostic copié"))
-                            .catch(() => feedback("Copie indisponible"));
-                        }}
-                      >
-                        Copier le diagnostic
-                      </Button>
-                      <Button
-                        onClick={() =>
-                          void invoke("open_issues").catch(() =>
-                            feedback(
-                              "https://github.com/Alln13k/Roomify/issues",
-                            ),
-                          )
-                        }
-                      >
-                        Signaler sur GitHub
-                      </Button>
-                      <small aria-live="polite">{copyState}</small>
-                    </div>
-                    <p>{uiText("inter_et_jetbrains_mono_sil_ofl")}</p>
-                    <details>
-                      <summary>
-                        {uiText("composants_uiverse_licence_mit")}
-                      </summary>
-                      {credits.map(([name, author, url]) => (
-                        <p key={name} title={url}>
-                          {name} · {author}
-                          {uiText("mit")}
-                        </p>
-                      ))}
-                    </details>
-                  </section>
-                )}
-              </div>
-            </div>
-          )}
-          <Updates
-            announce={notice}
-            settings={
-              (settings || about) &&
-              uiText("mises_a_jour").toLowerCase().includes(q)
-            }
-          />
-        </main>
-
-        {disclaimer && (
-          <Modal title="Utilisation des comptes" onClose={() => dismiss(false)}>
-            <p>
-              Roomify pilote les outils officiels sans manipuler leurs jetons.
-              Vous restez responsable du respect des conditions de chaque
-              fournisseur. Ne contournez pas les quotas.
-            </p>
-            <Button
-              onClick={() => {
-                localStorage.setItem("roomify.terms", "read");
-                dismiss(false);
-              }}
-            >
-              Compris
-            </Button>
-          </Modal>
-        )}
-        <ToolMonitor />
-        <footer className="row">
-          <ShieldCheck />
-          <Clip
-            text={(active?.displayName ?? uiText("comptes")) + " · " + status}
-          />
-          <Clip text={projects.model} />
-          <span>{write ? uiText("build") : uiText("plan")}</span>
-          <div className="grow">
-            <span className="quotaFooter" title={quota(active)}>
-              {active?.enabled &&
-              statuses[active.id] === "connected" &&
-              meta[active.id]?.windows.length
-                ? footerQuota(meta[active.id])
-                : quota(active)}
-            </span>
-          </div>
-          <Button
-            aria-label={uiText("couper_ou_retablir_le_son")}
-            aria-pressed={!audio.enabled}
-            onClick={() => mix.setState({ enabled: !audio.enabled })}
-          >
-            {audio.enabled ? <Volume2 /> : <VolumeX />}
-          </Button>
-          <Button onClick={() => go("about")}>{version}</Button>
-        </footer>
-        {menu && (
-          <Modal
-            title={uiText("comptes")}
-            className="picker"
-            onClose={() => toggle(false)}
-          >
-            <CardMenu>
-              {providers.map((p) => (
-                <div className="stack" key={p.id}>
-                  <strong>{p.name}</strong>
-                  {accounts
-                    .filter((a) => a.providerId === p.id)
-                    .map((a) => (
-                      <Button
-                        className="profile"
-                        key={a.id}
-                        onClick={() => {
-                          toggle(false);
-                          if (
-                            projects.canPick &&
-                            a.enabled &&
-                            statuses[a.id] === "connected"
-                          ) {
-                            projects.pick(a.id);
-                            return;
-                          }
-                          projects.inspect(a.id);
-                          go("accounts");
-                        }}
-                      >
-                        <CircleUserRound />
-                        <Clip text={a.displayName} />
-                        <small>
-                          {state(a)} ·{" "}
-                          {a.lastCheckedAt
-                            ? localDate(a.lastCheckedAt)
-                            : uiText("jamais_verifie")}{" "}
-                          · {quota(a)} ·{" "}
-                          {projects.canPick &&
-                          a.enabled &&
-                          statuses[a.id] === "connected"
-                            ? uiText("proposer_par_defaut_pour_ce_projet")
-                            : uiText("details")}
-                        </small>
-                      </Button>
-                    ))}
-                </div>
-              ))}
+        <div
+          className="app"
+          data-page={page}
+          data-theme={
+            theme === "Personnalisé"
+              ? parseInt(customBase.slice(1, 3), 16) * 0.299 +
+                  parseInt(customBase.slice(3, 5), 16) * 0.587 +
+                  parseInt(customBase.slice(5, 7), 16) * 0.114 >
+                150
+                ? "Ciel"
+                : "Nuit"
+              : theme
+          }
+          style={
+            {
+              "--accent":
+                theme === "Personnalisé" ? customAccent : tone(accent, theme),
+              ...(theme === "Personnalisé"
+                ? {
+                    "--base": customBase,
+                    "--raised": customBase,
+                    "--rail": customBase,
+                    "--sky": customBase,
+                  }
+                : {}),
+            } as React.CSSProperties
+          }
+          data-mini={mini}
+          data-level={profile}
+          data-compact={dense}
+          data-lines={lines}
+          data-still={
+            !!(off || system || reduce || profile === uiText("minimale"))
+          }
+          data-off={off}
+          onClickCapture={(e) => {
+            const node = e.target as HTMLElement;
+            if (node.closest("[data-preview]")) return;
+            if (node.closest("input[type=checkbox]"))
+              sound(
+                (node as HTMLInputElement).checked ? "activer" : "désactiver",
+              );
+            else if (node.closest("button"))
+              sound(
+                node.closest("dialog .primary,button[type=submit]")
+                  ? "valider"
+                  : "clic",
+              );
+          }}
+        >
+          <header className="title">
+            <div className="row brand">
               <Button
-                className="primary"
+                className="mark"
+                aria-label={uiText("rail_lateral")}
+                title={uiText("reduire_ou_etendre_le_rail")}
                 onClick={() => {
-                  toggle(false);
-                  go("accounts");
+                  if (page === "chat") fold(!mini);
+                  else {
+                    go("chat");
+                    fold(false);
+                  }
                 }}
               >
-                {uiText("gerer_les_comptes")}
+                <PanelLeft />
               </Button>
-            </CardMenu>
-          </Modal>
-        )}
-      </div>
-    </MotionConfig>
+              <strong>{uiText("roomify")}</strong>
+              <span className="drag grow" data-tauri-drag-region="">
+                {projects.path && <Clip text={"/ " + projects.path} />}
+              </span>
+            </div>
+            <Tabs
+              label={uiText("navigation")}
+              items={[
+                { name: uiText("conversation"), icon: <MessageSquare /> },
+                { name: uiText("comptes"), count, icon: <Users /> },
+                { name: uiText("parametres"), icon: <Settings /> },
+              ]}
+              index={page === "chat" ? 0 : page === "accounts" ? 1 : 2}
+              onChange={(i) => {
+                filter("");
+                go((["chat", "accounts", "settings"] as const)[i]);
+              }}
+            />
+            <div className="row actionsTop">
+              <Button
+                title={uiText("commandes_ctrl_k")}
+                aria-label={uiText("rechercher")}
+                onClick={projects.palette}
+              >
+                <Search />
+                <span>{uiText("rechercher")}</span>
+                <kbd>{uiText("ctrl_k")}</kbd>
+              </Button>
+              <Bell
+                key={notifications.length}
+                aria-label={uiText("notifications")}
+                title={uiText("notifications")}
+                onClick={() => notify(true)}
+              >
+                {!!notifications.length && <b>{notifications.length}</b>}
+              </Bell>
+              <Quota id={active?.id} />
+              {avatar}
+              {isTauri() &&
+                (
+                  [
+                    [uiText("reduire"), Minus, "minimize"],
+                    [uiText("agrandir_ou_restaurer"), Square, "toggleMaximize"],
+                    [uiText("fermer_la_fenetre"), X, "close"],
+                  ] as const
+                ).map(([label, Icon, k]) => (
+                  <Button
+                    key={k}
+                    title={label}
+                    aria-label={label}
+                    onClick={() => {
+                      const handle = getCurrentWindow();
+                      void handle[k]().catch(() => fail(true));
+                    }}
+                  >
+                    <Icon />
+                  </Button>
+                ))}
+            </div>
+          </header>
+          {bell && (
+            <Modal
+              title={uiText("notifications")}
+              onClose={() => notify(false)}
+            >
+              <CardMenu>
+                {!notifications.length ? (
+                  <p>{uiText("aucune_notification")}</p>
+                ) : (
+                  notifications.map((v) => (
+                    <Button
+                      key={v}
+                      onClick={() => {
+                        notify(false);
+                        go(
+                          v === tool
+                            ? "settings"
+                            : v === update
+                              ? "about"
+                              : "accounts",
+                        );
+                        if (v === tool)
+                          requestAnimationFrame(() =>
+                            jump(uiText("outils_codex")),
+                          );
+                      }}
+                    >
+                      {v}
+                    </Button>
+                  ))
+                )}
+              </CardMenu>
+            </Modal>
+          )}
+          <aside className="rail">
+            <Button
+              title={uiText("afficher_ou_masquer_les_projets")}
+              aria-label={uiText("afficher_ou_masquer_les_projets")}
+              className="railToggle"
+              onClick={() => fold(!mini)}
+            >
+              <PanelLeft />
+            </Button>
+            <MotionConfig
+              reducedMotion={
+                off || system || reduce || profile === uiText("minimale")
+                  ? "always"
+                  : "user"
+              }
+            >
+              {projects.sidebar}
+            </MotionConfig>
+            <div className="railAccount">
+              <Button
+                className="identity"
+                title={status}
+                aria-label={uiText("selectionner_un_compte")}
+                onClick={() => toggle(true)}
+              >
+                <CircleUserRound />
+                <span className="grow">
+                  <Clip text={active?.displayName ?? uiText("compte")} />
+                  <small>{status}</small>
+                </span>
+                <ChevronsUpDown />
+              </Button>
+              <Quota id={active?.id} />
+            </div>
+          </aside>
+          <main>
+            <div className="stack toastStack" id="notices" />
+            {error && (
+              <Toast>{uiText("commande_de_fenetre_indisponible")}</Toast>
+            )}
+            {!useLoaded && (
+              <div className="startup">
+                <Skeleton />
+              </div>
+            )}
+            <div className="workspace" hidden={page !== "chat"}>
+              {projects.body}
+            </div>
+            {page === "accounts" && <AccountsPage />}
+            {(about || settings) && (
+              <div className="settingsLayout" data-about={about}>
+                {settings && (
+                  <nav className="prefNav stack">
+                    <input
+                      type="search"
+                      placeholder={uiText("rechercher_une_section")}
+                      aria-label={uiText("rechercher_une_section")}
+                      value={query}
+                      onChange={(e) => filter(e.target.value)}
+                    />
+                    <Vertical
+                      options={names}
+                      label={uiText("sections")}
+                      value={section}
+                      choose={jump}
+                    />
+                  </nav>
+                )}
+                <div className="page stack preferences">
+                  {settings && (
+                    <>
+                      <Tabs
+                        label={uiText("reglages")}
+                        items={[
+                          { name: uiText("interface") },
+                          { name: uiText("outils") },
+                          { name: uiText("securite") },
+                        ]}
+                        index={
+                          section.includes(uiText("outils"))
+                            ? 1
+                            : section.includes(uiText("securite"))
+                              ? 2
+                              : 0
+                        }
+                        onChange={(i) =>
+                          jump(
+                            [
+                              uiText("themes_et_densite"),
+                              uiText("outils_codex"),
+                              uiText("securite_et_autorisations"),
+                            ][i],
+                          )
+                        }
+                      />
+                      <Preferences query={q} go={() => go("accounts")} />
+                    </>
+                  )}
+                  <section
+                    id="update-host"
+                    hidden={!uiText("mises_a_jour").toLowerCase().includes(q)}
+                  >
+                    <h2>{uiText("mises_a_jour")}</h2>
+                    <p>{uiText("verification_au_demarrage_puis_toutes_les")}</p>
+                  </section>
+                  {uiText("about").toLowerCase().includes(q) && (
+                    <section id={"pref-" + uiText("about")} className="stack">
+                      <div className="row">
+                        <div>
+                          <h2>{uiText("a_propos_de_roomify")}</h2>
+                          <p>
+                            {version}
+                            {uiText("alln13k_licence_mit")}
+                          </p>
+                        </div>
+                      </div>
+                      <Star />
+                      <details>
+                        <summary>{uiText("changes")}</summary>
+                        <pre className="document">{changes}</pre>
+                      </details>
+                      <details>
+                        <summary>{uiText("licenses")}</summary>
+                        <pre className="document">{licenses}</pre>
+                      </details>
+                      <details>
+                        <summary>Paramètres avancés</summary>
+                        <Button
+                          disabled={!technical}
+                          onClick={() =>
+                            void navigator.clipboard
+                              .writeText(technical)
+                              .then(() => feedback("Informations copiées"))
+                              .catch(() => feedback("Copie indisponible"))
+                          }
+                        >
+                          Copier les informations techniques
+                        </Button>
+                      </details>
+                      <div className="wrap">
+                        <Button
+                          onClick={() => {
+                            const name = providers.find(
+                              (p) => p.id === active?.providerId,
+                            )?.name;
+                            void navigator.clipboard
+                              .writeText(
+                                [
+                                  "Roomify " + version,
+                                  "Fournisseur · " +
+                                    (active?.providerId.startsWith("custom.")
+                                      ? "Profil personnalisé"
+                                      : (name ?? "Non sélectionné")),
+                                  "État · " +
+                                    (incident ||
+                                      (error
+                                        ? "Erreur d’interface"
+                                        : "Aucune erreur de conversation signalée")),
+                                ].join("\n"),
+                              )
+                              .then(() => feedback("Diagnostic copié"))
+                              .catch(() => feedback("Copie indisponible"));
+                          }}
+                        >
+                          Copier le diagnostic
+                        </Button>
+                        <Button
+                          onClick={() =>
+                            void invoke("open_issues").catch(() =>
+                              feedback(
+                                "https://github.com/Alln13k/Roomify/issues",
+                              ),
+                            )
+                          }
+                        >
+                          Signaler sur GitHub
+                        </Button>
+                        <small aria-live="polite">{copyState}</small>
+                      </div>
+                      <p>{uiText("inter_et_jetbrains_mono_sil_ofl")}</p>
+                      <details>
+                        <summary>
+                          {uiText("composants_uiverse_licence_mit")}
+                        </summary>
+                        {credits.map(([name, author, url]) => (
+                          <p key={name} title={url}>
+                            {name} · {author}
+                            {uiText("mit")}
+                          </p>
+                        ))}
+                      </details>
+                    </section>
+                  )}
+                </div>
+              </div>
+            )}
+            <Updates
+              announce={notice}
+              settings={
+                (settings || about) &&
+                uiText("mises_a_jour").toLowerCase().includes(q)
+              }
+            />
+          </main>
+
+          {disclaimer && (
+            <Modal
+              title="Utilisation des comptes"
+              onClose={() => dismiss(false)}
+            >
+              <p>
+                Roomify pilote les outils officiels sans manipuler leurs jetons.
+                Vous restez responsable du respect des conditions de chaque
+                fournisseur. Ne contournez pas les quotas.
+              </p>
+              <Button
+                onClick={() => {
+                  localStorage.setItem("roomify.terms", "read");
+                  dismiss(false);
+                }}
+              >
+                Compris
+              </Button>
+            </Modal>
+          )}
+          <ToolMonitor />
+          <footer className="row">
+            <ShieldCheck />
+            <Clip
+              text={(active?.displayName ?? uiText("comptes")) + " · " + status}
+            />
+            <Clip text={projects.model} />
+            <span>{write ? uiText("build") : uiText("plan")}</span>
+            <div className="grow">
+              <span className="quotaFooter" title={quota(active)}>
+                {active?.enabled &&
+                statuses[active.id] === "connected" &&
+                meta[active.id]?.windows.length
+                  ? footerQuota(meta[active.id])
+                  : quota(active)}
+              </span>
+            </div>
+            <Button
+              aria-label={uiText("couper_ou_retablir_le_son")}
+              aria-pressed={!audio.enabled}
+              onClick={() => mix.setState({ enabled: !audio.enabled })}
+            >
+              {audio.enabled ? <Volume2 /> : <VolumeX />}
+            </Button>
+            <Button onClick={() => go("about")}>{version}</Button>
+          </footer>
+          {menu && (
+            <Modal
+              title={uiText("comptes")}
+              className="picker"
+              onClose={() => toggle(false)}
+            >
+              <CardMenu>
+                {providers.map((p) => (
+                  <div className="stack" key={p.id}>
+                    <strong>{p.name}</strong>
+                    {accounts
+                      .filter((a) => a.providerId === p.id)
+                      .map((a) => (
+                        <Button
+                          className="profile"
+                          key={a.id}
+                          onClick={() => {
+                            toggle(false);
+                            if (
+                              projects.canPick &&
+                              a.enabled &&
+                              statuses[a.id] === "connected"
+                            ) {
+                              projects.pick(a.id);
+                              return;
+                            }
+                            projects.inspect(a.id);
+                            go("accounts");
+                          }}
+                        >
+                          <CircleUserRound />
+                          <Clip text={a.displayName} />
+                          <small>
+                            {state(a)} ·{" "}
+                            {a.lastCheckedAt
+                              ? localDate(a.lastCheckedAt)
+                              : uiText("jamais_verifie")}{" "}
+                            · {quota(a)} ·{" "}
+                            {projects.canPick &&
+                            a.enabled &&
+                            statuses[a.id] === "connected"
+                              ? uiText("proposer_par_defaut_pour_ce_projet")
+                              : uiText("details")}
+                          </small>
+                        </Button>
+                      ))}
+                  </div>
+                ))}
+                <Button
+                  className="primary"
+                  onClick={() => {
+                    toggle(false);
+                    go("accounts");
+                  }}
+                >
+                  {uiText("gerer_les_comptes")}
+                </Button>
+              </CardMenu>
+            </Modal>
+          )}
+        </div>
+      </MotionConfig>
+    </VisualContext.Provider>
   );
 }

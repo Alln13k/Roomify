@@ -1,0 +1,7 @@
+# Atelier de développement
+
+Sans référence déposée, priorité à la lecture des discussions et aux changements de contexte. Structure continue, barre de commandes, explorateur ancré, surface centrale et ligne d’état. Les paramètres et comptes utilisent toute la largeur utile. Un séparateur distingue les sections. Les ombres indiquent exclusivement une superposition.
+
+Inter variable locale pour le texte (14 px par défaut, 16 et 18 disponibles), JetBrains Mono locale pour le code et les mesures. Icônes Lucide accompagnées d’un nom accessible. Unité 4 px, gouttières 12 à 24 px, coins de 6 à 12 px. Nuit graphite, Ciel papier, Black monochrome. Accent réservé à la sélection et à l’action. Avertissement de sécurité permanent rouge y compris en Black. Flou nul. Entrée par translation et opacité sur 220 ms (320 en Élevée), décélération cubic-bezier(.2,.8,.2,1). Réduction système prioritaire.
+
+Contrats React : Button et Clip gardent le libellé complet au survol, Modal gère le focus natif, Toast annonce les retours, Choice est le sélecteur avec recherche après vingt options. Tabs gère les flèches. Account et son groupe affichent les états avec texte. Inspector regroupe les panneaux, Conversation les messages et blocs de code, Activity les commandes et images, Diff les ajouts et suppressions. Les composants de continuité et d’autorisation conservent leurs contrôles natifs. Les états de chargement utilisent Skeleton, sans faux pourcentage.

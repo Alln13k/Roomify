@@ -1,4 +1,9 @@
 export const glossary = {
+  textSize: "Taille du texte",
+  glassOrb: "Orbe en relief",
+  changes: "Journal des changements",
+  licenses: "Licences tierces",
+  outputSize: "Sortie par commande · 400 lignes maximum",
   temporaryResponse:
     "Réponse temporaire, visible jusqu’au prochain envoi ou à la fermeture de ce fil.",
   about: "À propos",

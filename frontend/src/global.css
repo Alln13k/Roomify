@@ -62,18 +62,18 @@ h3,
   text-wrap: balance;
 }
 h1 {
-  font-size: 28px;
+  font-size: 2rem;
 }
 h2 {
-  font-size: 20px;
+  font-size: 1.4286rem;
 }
 h3 {
-  font-size: 16px;
+  font-size: 1.1429rem;
 }
 small,
 .count,
 kbd {
-  font-size: 12px;
+  font-size: 0.8571rem;
   color: var(--muted);
 }
 small {
@@ -176,15 +176,15 @@ input[type="range"] {
   padding: 0 14px;
   min-height: var(--h);
   max-width: 100%;
-  font-size: 13px;
+  font-size: 0.9286rem;
   font-weight: 620;
   letter-spacing: -0.015em;
   white-space: nowrap;
   transition:
-    background 0.16s,
-    box-shadow 0.16s,
+    background 0.22s,
+    box-shadow 0.22s,
     transform 0.15s,
-    opacity 0.18s;
+    opacity 0.22s;
 }
 .btn,
 .rmx-bell {
@@ -233,7 +233,7 @@ button:enabled:active {
 [role="alert"] {
   padding: 8px 12px;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 0.9286rem;
 }
 .ok {
   color: var(--good);
@@ -262,35 +262,6 @@ dialog {
   background: var(--sky);
   color: var(--fg);
 }
-.sky {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse at 74% -16%, var(--mist), transparent 54%),
-    linear-gradient(
-      164deg,
-      var(--sky),
-      color-mix(in srgb, var(--mist) 70%, var(--sky))
-    );
-  color: var(--mist);
-  overflow: hidden;
-  pointer-events: none;
-}
-.sky svg {
-  width: 114%;
-  height: 100%;
-  animation: drift 110s linear infinite alternate;
-}
-@keyframes drift {
-  to {
-    transform: translateX(-11%);
-  }
-}
-[data-idle] .sky svg,
-[data-still="true"] .sky svg {
-  display: none;
-}
 .title {
   grid-area: top;
   display: grid;
@@ -299,12 +270,12 @@ dialog {
   align-items: center;
 }
 .brand {
-  font-size: 20px;
+  font-size: 1.4286rem;
   gap: 12px;
 }
 .btn.mark,
 .welcomeMark {
-  font-size: 20px;
+  font-size: 1.4286rem;
   font-weight: 840;
   letter-spacing: -0.06em;
   width: 40px;
@@ -314,7 +285,7 @@ dialog {
   border-radius: 14px;
 }
 .drag {
-  font-size: 13px;
+  font-size: 0.9286rem;
   height: 40px;
   line-height: 40px;
 }
@@ -350,7 +321,7 @@ dialog {
 }
 .title > .rmx-tabs button {
   padding: 0 18px;
-  font-size: 14px;
+  font-size: 1rem;
 }
 .title > .rmx-tabs button[aria-pressed="true"] i {
   background: var(--ink);
@@ -396,7 +367,7 @@ main,
 }
 .treeScroll h3,
 .twig > small {
-  font-size: 12px;
+  font-size: 0.8571rem;
   font-weight: 650;
   letter-spacing: 0;
   color: var(--muted);
@@ -429,7 +400,7 @@ main,
   min-width: 20px;
   text-align: center;
   padding: 1px 6px;
-  font-size: 11px;
+  font-size: 0.7857rem;
 }
 .tree {
   margin: 8px 0 0 12px;
@@ -491,7 +462,7 @@ article:hover .messageActions,
 .meter {
   padding: 0 8px;
   gap: 4px;
-  font-size: 12px;
+  font-size: 0.8571rem;
   overflow: hidden;
 }
 .meter svg {
@@ -578,7 +549,7 @@ main {
   max-width: 50%;
 }
 .thread h2 {
-  font-size: 16px;
+  font-size: 1.1429rem;
 }
 .thread .btn {
   padding: 0 8px;
@@ -598,7 +569,7 @@ main {
 .chatHeading {
   padding: 8px 0;
   border-bottom: 1px solid var(--edge);
-  font-size: 12px;
+  font-size: 0.8571rem;
   color: var(--muted);
 }
 .chatHeading .clip {
@@ -628,7 +599,7 @@ main {
   border-radius: 20px 20px 4px 20px;
 }
 article h3.row {
-  font-size: 13px;
+  font-size: 0.9286rem;
   font-weight: 680;
   letter-spacing: 0;
   margin: 0 0 4px;
@@ -652,7 +623,7 @@ article p {
 .dateRule {
   text-align: center;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.8571rem;
   padding: 8px 0;
 }
 .code,
@@ -735,7 +706,7 @@ th {
   resize: none;
   background: transparent;
   outline: none;
-  font-size: 14px;
+  font-size: 1rem;
   order: 1;
 }
 .composer .chips {
@@ -749,7 +720,7 @@ th {
   border: 1px solid var(--edge);
   min-height: 32px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: 0.8571rem;
   gap: 6px;
 }
 .chips .btn {
@@ -771,7 +742,7 @@ th {
   min-height: 16px;
 }
 .composer small {
-  font-size: 11px;
+  font-size: 0.7857rem;
 }
 .composer .primary,
 .composer .danger {
@@ -891,7 +862,7 @@ th {
   background: var(--ink);
   box-shadow: var(--shadow);
   color: var(--on);
-  font-size: 40px;
+  font-size: 2.8571rem;
   border-radius: 24px;
   margin-bottom: 12px;
   transform: rotate(-6deg);
@@ -901,7 +872,7 @@ th {
   justify-content: center;
   margin: 12px 0;
   padding: 6px 8px 6px 20px;
-  font-size: 13px;
+  font-size: 0.9286rem;
   background: var(--raised);
   border-radius: 24px;
   color: var(--muted);
@@ -912,7 +883,7 @@ th {
 footer {
   grid-area: foot;
   justify-content: flex-start;
-  font-size: 12px;
+  font-size: 0.8571rem;
   padding: 0 12px;
 }
 footer .clip {
@@ -922,7 +893,7 @@ footer .grow .clip {
   max-width: 100%;
 }
 footer .btn {
-  font-size: 12px;
+  font-size: 0.8571rem;
   min-height: 28px;
 }
 .page {
@@ -1025,7 +996,7 @@ footer .btn {
   margin: 8px 0;
 }
 .account > .clip {
-  font-size: 12px;
+  font-size: 0.8571rem;
   color: var(--muted);
 }
 .account fieldset {
@@ -1054,7 +1025,7 @@ footer .btn {
 summary {
   cursor: pointer;
   color: var(--accent);
-  font-size: 13px;
+  font-size: 0.9286rem;
   font-weight: 650;
 }
 summary.btn {
@@ -1071,7 +1042,7 @@ dialog {
 dialog[open] {
   display: flex;
   flex-direction: column;
-  animation: open 0.18s ease-out;
+  animation: open 0.22s ease-out;
 }
 dialog::backdrop {
   background: #10203842;
@@ -1123,7 +1094,7 @@ dialog img {
   width: min(872px, 94vw);
 }
 .tool-report {
-  font-size: 12px;
+  font-size: 0.8571rem;
 }
 .tile {
   background: var(--veil);
@@ -1156,7 +1127,7 @@ dialog img {
   z-index: 30;
 }
 .choices:popover-open {
-  animation: open 0.16s ease-out;
+  animation: open 0.22s ease-out;
 }
 .rmx-menu {
   padding: 8px;
@@ -1235,7 +1206,7 @@ dialog .rmx-menu {
   text-align: left;
   padding: 8px 12px;
   border-radius: 0 12px 12px 0;
-  font-size: 13px;
+  font-size: 0.9286rem;
   overflow: visible;
   white-space: normal;
 }
@@ -1294,9 +1265,9 @@ dialog .rmx-menu {
 }
 .rmx-glasscard {
   transition:
-    transform 0.18s,
-    background 0.18s,
-    box-shadow 0.18s;
+    transform 0.22s,
+    background 0.22s,
+    box-shadow 0.22s;
   background: var(--raised);
 }
 .rmx-glasscard:hover {
@@ -1346,7 +1317,7 @@ dialog .rmx-menu {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 13px;
+  font-size: 0.9286rem;
   --size: 22px;
 }
 .rmx-Toggle label,
@@ -1355,7 +1326,7 @@ dialog .rmx-menu {
   cursor: pointer;
 }
 .rmx-Toggle .check {
-  font-size: 20px;
+  font-size: 1.4286rem;
   flex: none;
 }
 .rmx-Round .checkbox-wrapper,
@@ -1376,7 +1347,7 @@ dialog .rmx-menu {
   border: 1px solid var(--muted);
   color: transparent;
   border-radius: 6px;
-  transition: 0.18s;
+  transition: 0.22s;
 }
 .squared input:checked + span {
   background: var(--accent);
@@ -1398,7 +1369,7 @@ dialog .rmx-menu {
   position: absolute;
   font-weight: 840;
   letter-spacing: -0.06em;
-  font-size: 28px;
+  font-size: 2rem;
   background: var(--ink);
   color: var(--on);
   border-radius: 50%;
@@ -1449,11 +1420,11 @@ dialog .rmx-menu {
 }
 .app .rmx-Liquid .loading-text {
   color: var(--fg);
-  font-size: 14px;
+  font-size: 1rem;
 }
 .rmx-Liquid .liquid-fill {
   max-width: calc(100% - 4px);
-  transition: width 0.18s;
+  transition: width 0.22s;
 }
 @keyframes open {
   from {
@@ -1489,7 +1460,7 @@ dialog .rmx-menu {
 .workspace,
 .rmx-tabs b,
 .meter span {
-  animation: open 0.18s ease-out;
+  animation: open 0.22s ease-out;
 }
 [data-idle] *,
 [data-idle] *:before,
@@ -1538,7 +1509,7 @@ dialog .rmx-menu {
     display: none;
   }
   .title > .rmx-tabs button {
-    font-size: 13px;
+    font-size: 0.9286rem;
     padding: 0 10px;
   }
   .app {
@@ -1557,7 +1528,7 @@ dialog .rmx-menu {
     grid-template-columns: 1fr 1fr;
   }
   .thread .btn {
-    font-size: 12px;
+    font-size: 0.8571rem;
   }
   .settingsLayout {
     grid-template-columns: 192px minmax(0, 1fr);
@@ -1582,7 +1553,7 @@ dialog .rmx-menu {
   }
   .rail .btn,
   .thread .btn {
-    font-size: 12px;
+    font-size: 0.8571rem;
   }
   .title > .rmx-tabs button {
     padding: 0 8px;
@@ -1774,7 +1745,7 @@ main > .toastStack:empty {
   background: var(--raised);
   gap: 8px;
   align-items: center;
-  font-size: 13px;
+  font-size: 0.9286rem;
   margin-top: 8px;
   padding: 8px 12px;
 }
@@ -1783,7 +1754,7 @@ main > .toastStack:empty {
   margin-left: 12px;
 }
 .rmx-menu .grow > small {
-  font-size: 11px;
+  font-size: 0.7857rem;
   padding: 2px 0;
 }
 .rmx-menu .btn:has(.grow > small) {
@@ -1794,7 +1765,7 @@ main > .toastStack:empty {
   gap: 4px;
 }
 .steps .btn {
-  font-size: 12px;
+  font-size: 0.8571rem;
   padding: 0 10px;
   background: transparent;
   box-shadow: none;
@@ -1822,7 +1793,7 @@ main > .toastStack:empty {
 }
 @media (min-width: 1240px) and (max-width: 1440px) {
   .title .rmx-tabs button {
-    font-size: 13px;
+    font-size: 0.9286rem;
     padding: 0 8px;
   }
   .actionsTop .btn:first-child span {
@@ -1870,26 +1841,6 @@ main > .toastStack:empty {
 .rmx-Toggle .check label {
   display: block;
 }
-.app[data-theme="Black"] {
-  --base: #080808;
-  --raised: #171717;
-  --rail: #101010;
-  --hover: #292929;
-  --fg: #f7f7f7;
-  --muted: #c8c8c8;
-  --good: #dddddd;
-  --bad: #ffffff;
-  --warn: #bdbdbd;
-  --ink: #f7f7f7;
-  --on: #111;
-  --sky: #000;
-  --mist: #222;
-  --edge: #ffffff30;
-  --rim: #ffffff20;
-  --veil: #171717f5;
-  color-scheme: dark;
-}
-
 /* Le monochrome est limité à l’interface et aux animations, jamais au contenu des messages ou images. */
 .app[data-theme="Black"]
   :is(
@@ -1978,14 +1929,14 @@ main > .toastStack:empty {
 .btn.choice {
   min-height: 28px;
   padding: 4px 8px;
-  font-size: 12px;
+  font-size: 0.8571rem;
 }
 .meter strong {
-  font-size: 11px;
+  font-size: 0.7857rem;
 }
 .app .meter:not([data-level="unknown"]) span {
   display: inline;
-  font-size: 11px;
+  font-size: 0.7857rem;
   white-space: nowrap;
 }
 
@@ -2021,7 +1972,7 @@ main > .toastStack:empty {
   position: relative;
 }
 .app .meter strong {
-  font-size: 10px;
+  font-size: 0.7143rem;
   line-height: 1.15;
   white-space: normal;
   max-width: 62px;
@@ -2040,7 +1991,7 @@ main > .toastStack:empty {
     max-width: 14%;
   }
   .quotaFooter {
-    font-size: 11px;
+    font-size: 0.7857rem;
   }
 }
 .accessWarning {
@@ -2060,7 +2011,7 @@ main > .toastStack:empty {
   border: 1px solid var(--edge);
   border-radius: 14px;
   max-width: 100%;
-  font-size: 13px;
+  font-size: 0.9286rem;
   overflow-wrap: anywhere;
 }
 .activity summary {

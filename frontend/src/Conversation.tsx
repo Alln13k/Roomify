@@ -1,3 +1,4 @@
+import { Signature } from "./Signature";
 import { type Diagnostic } from "./BuildDiagnostic";
 import { uiText } from "./i18n";
 import {
@@ -16,9 +17,7 @@ import { Fragment } from "react";
 import { WrapText, RotateCcw } from "lucide-react";
 import { Inspector } from "./Inspector";
 
-import { AI } from "./components/uiverse/AI";
-import { Cubes } from "./components/uiverse/Cubes";
-import { Generating } from "./components/uiverse/Generating";
+import { Skeleton } from "./ui";
 import { MessageBox } from "./components/uiverse/MessageBox";
 import { sound } from "./sound";
 import { localDate } from "./display";
@@ -834,7 +833,7 @@ export function Conversation({
         >
           {loading && (
             <div className="historyLoad" role="status">
-              <Cubes />
+              <Skeleton />
               {uiText("ouverture_de_la_conversation")}
             </div>
           )}
@@ -857,7 +856,7 @@ export function Conversation({
                   </div>
                 )}
               {i > 0 && m.session !== history[i - 1].session && (
-                <div className="dateRule">
+                <div className="dateRule switchRule" role="note">
                   Basculement · {history[i - 1].account ?? "Ancien compte"} →{" "}
                   {m.account} · {history[i - 1].reason}
                 </div>
@@ -947,8 +946,8 @@ export function Conversation({
                 <Activity live log={frame.activity} output={frame.output} />
                 {!answer ? (
                   <div className="thinking" role="status">
-                    <AI plain />
-                    <Generating />
+                    <Signature />
+                    <span role="status">{uiText("reflexion_2")}</span>
                   </div>
                 ) : (
                   <Answer body={answer} />
@@ -1202,7 +1201,7 @@ export function Conversation({
               <RefreshCw />
             </Button>
             <span className="grow" />
-            {pending && answer && <AI small plain />}
+            {pending && answer && <span aria-hidden className="streamDot" />}
             {pending ? (
               <Button className="danger" onClick={() => void control()}>
                 <Square />

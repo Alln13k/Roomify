@@ -1,0 +1,416 @@
+/* Structure */
+.app[data-page] {
+  background: var(--base);
+  padding: 0;
+  gap: 0;
+  grid-template-rows: 54px minmax(0, 1fr) 32px;
+  font-size: var(--body);
+}
+.app .title {
+  padding: 0 12px;
+  border-bottom: var(--line);
+  background: var(--rail);
+}
+.app .brand {
+  font-size: 1.04rem;
+  letter-spacing: -0.03em;
+  gap: 8px;
+}
+.app .brand .mark {
+  background: transparent;
+  color: var(--muted);
+  height: 32px;
+  width: 32px;
+}
+.app .title .rmx-tabs {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: 4px;
+}
+.app .title .rmx-tabs button {
+  font-weight: 550;
+  font-size: var(--label);
+  height: 36px;
+}
+.app .title .rmx-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.app .title .rmx-tabs button[aria-pressed="true"] i {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-radius: var(--corner);
+}
+.app .rail,
+.app main,
+.app .inspect {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.app .rail {
+  border-right: var(--line);
+  background: var(--rail);
+}
+.app .inspect {
+  border-left: var(--line);
+  background: var(--rail);
+}
+.app:not([data-page="chat"]) {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+.app:not([data-page="chat"]) .rail {
+  display: none;
+}
+.app footer {
+  border-top: var(--line);
+  background: var(--rail);
+  color: var(--muted);
+}
+.app .btn,
+.app .rmx-glasscard,
+.app .rmx-tabs,
+.app .rmx-glow,
+.app .rmx-tabs button,
+.app .meter,
+.app .rmx-vertical button,
+.app input:not([type="checkbox"], [type="radio"], [type="range"]),
+.app textarea {
+  border-radius: var(--corner);
+  box-shadow: none;
+}
+.app .btn {
+  font-weight: 540;
+}
+.app .btn.primary {
+  font-weight: 630;
+}
+.app .tools .btn:first-child {
+  background: var(--raised);
+  border: var(--line);
+  color: var(--fg);
+}
+.app .branch > .rmx-glasscard {
+  background: none;
+  border: none;
+  font-weight: 630;
+}
+.app .twig .btn[aria-pressed="true"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+.app :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.app .empty {
+  gap: 14px;
+  max-width: 100%;
+  padding: 20px;
+}
+.empty h1 {
+  font-size: 1.48rem;
+  letter-spacing: -0.035em;
+}
+.empty .steps {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.app .layers {
+  height: 42px;
+  width: 42px;
+  color: var(--accent);
+  stroke-width: 1.35;
+}
+.app .thread {
+  border-bottom: var(--line);
+  padding-block: 8px;
+}
+.app .thread h2 {
+  font-size: 1rem;
+  font-weight: 630;
+}
+.app .chatHeading {
+  border: 0;
+  flex-wrap: wrap;
+}
+.app .messages article.user {
+  border-radius: var(--panel) var(--panel) 2px var(--panel);
+  background: var(--raised);
+  border: var(--line);
+  padding: 12px 16px;
+}
+.messages article:not(.user) {
+  line-height: 1.68;
+}
+.app .activity,
+.app .code,
+.app pre,
+.app .binaryChoice {
+  border-radius: var(--corner);
+  border: var(--line);
+}
+.app .activity {
+  background: var(--rail);
+  border-left: 3px solid var(--accent);
+}
+.app .composer {
+  background: var(--rail);
+  border: 1px solid color-mix(in srgb, var(--fg) 25%, var(--base));
+  border-radius: var(--panel);
+  box-shadow: none;
+}
+.app .composer:focus-within {
+  border-color: var(--accent);
+}
+.app .composer textarea {
+  outline: none;
+  font-size: var(--body);
+}
+.app .composer .chips {
+  flex-wrap: wrap;
+  gap: var(--unit);
+}
+.app .composer .chips > .btn {
+  max-width: min(240px, 45%);
+  border-radius: var(--corner);
+  font-size: var(--small);
+}
+.app .accessWarning {
+  color: white;
+  background: #992518;
+  border-radius: var(--corner);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.app .accessWarning .btn {
+  background: white;
+  color: #821908;
+}
+.app .page {
+  padding: clamp(16px, 3vw, 48px);
+  width: min(100%, 1280px);
+  margin-inline: auto;
+}
+.app .page h1 {
+  font-size: 1.55rem;
+  letter-spacing: -0.035em;
+}
+.app .preferences > section,
+.app .account,
+.app .tile {
+  border: 0;
+  border-bottom: var(--line);
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: var(--gap) 0;
+}
+.app .preferences > section {
+  padding-bottom: 24px;
+}
+.app .prefNav {
+  background: var(--rail);
+  border-right: var(--line);
+}
+.app .accountHeading .avatar {
+  border-radius: var(--corner);
+  background: var(--raised);
+}
+.app .account:hover {
+  background: var(--rail);
+}
+.app .themePick {
+  grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr));
+}
+.app .sheet,
+.app .choices,
+.app .toast,
+.app .rmx-menu {
+  border-radius: var(--panel);
+  backdrop-filter: none;
+  background: var(--raised);
+  border: var(--line);
+  box-shadow: var(--float);
+}
+.app .sheet > header {
+  border-bottom: var(--line);
+}
+.app .sheet .rmx-menu,
+.app .choices .rmx-menu {
+  border: none;
+  box-shadow: none;
+}
+.app dialog::backdrop {
+  background: #090b117a;
+  backdrop-filter: none;
+}
+.app .choices {
+  width: clamp(240px, 36vw, 360px);
+  max-width: calc(100vw - 16px);
+}
+.app .choices [role="option"] > .grow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.app .choices [role="option"] .optionName {
+  flex: 1;
+}
+.app .choices [role="option"] .grow small {
+  max-width: 46%;
+}
+.app .choices [role="option"] svg:first-child {
+  display: none;
+}
+.app .choices .highlight {
+  background: var(--hover);
+}
+.document {
+  max-height: 42vh;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+}
+.skeletonRows {
+  width: min(320px, 80%);
+  display: grid;
+  gap: 10px;
+}
+.skeletonRows i {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--hover);
+}
+.skeletonRows i:nth-child(2) {
+  width: 78%;
+}
+.skeletonRows i:last-child {
+  width: 46%;
+}
+.orb {
+  display: block;
+  width: 52px;
+  height: 52px;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(-20deg);
+  color: var(--accent);
+}
+.orb i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid;
+  background: radial-gradient(at 25% 25%, currentColor, transparent 58%);
+}
+.streamDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+@keyframes rotateOrb {
+  to {
+    transform: rotateX(-20deg) rotateY(360deg);
+  }
+}
+@keyframes enterPanel {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes breathe {
+  to {
+    opacity: 0.42;
+  }
+}
+.app *,
+.app *::before,
+.app *::after {
+  transition-property: opacity, transform !important;
+  transition-duration: var(--duration);
+  transition-timing-function: var(--ease);
+  animation: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app[data-still="false"]
+    :is(.sheet[open], .choices:popover-open, .page, .toast) {
+    animation: enterPanel var(--duration) var(--ease) !important;
+  }
+  .app[data-still="false"] .orb {
+    animation: rotateOrb 12s linear infinite !important;
+  }
+  .app[data-still="false"] :is(.skeletonRows i, .streamDot) {
+    animation: breathe 450ms ease-in-out infinite alternate !important;
+  }
+}
+[data-idle] .app *,
+.app [data-away],
+.app [data-away] * {
+  animation-play-state: paused !important;
+}
+.app[data-still="true"] * {
+  transition-duration: 0s !important;
+}
+@media (max-width: 1099px) {
+  .app .title {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .app .title .rmx-tabs button {
+    padding: 0 7px;
+  }
+  .app .actionsTop .btn:first-child :is(span, kbd) {
+    display: none;
+  }
+  .app .page {
+    padding: 16px;
+  }
+  .app .settingsLayout:not([data-about="true"]) {
+    grid-template-columns: 175px minmax(0, 1fr);
+  }
+}
+.app[data-mini="true"] .railAccount .meter :is(span, strong),
+.app[data-mini="true"] .railAccount .identity .grow {
+  display: none;
+}
+.app[data-mini="true"] .railAccount :is(.meter, .identity) {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+  max-width: 36px;
+}
+.app[data-mini="true"] .railAccount {
+  align-items: center;
+}
+.app .choices:has(.grow small) {
+  width: min(360px, 95vw);
+}
+.app .choices [role="option"] > .grow {
+  flex-direction: row;
+}
+.app .choices [role="option"] .grow small {
+  max-width: none;
+  flex: none;
+}
+.app .choices [role="option"] {
+  background: transparent !important;
+  border: 0;
+  text-align: left;
+}
+.app .choices [role="option"]:is(.highlight, :hover) {
+  background: var(--hover) !important;
+}
+.app .title .rmx-tabs {
+  align-self: center;
+}
+.app .switchRule {
+  border-block: var(--line);
+  padding: 10px;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}

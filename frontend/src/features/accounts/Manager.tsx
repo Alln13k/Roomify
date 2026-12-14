@@ -2,7 +2,7 @@ import { uiText } from "./../../i18n";
 import { Square } from "../../components/uiverse/Square";
 import { Glass } from "../../components/uiverse/Glass";
 import { CardMenu } from "../../components/uiverse/CardMenu";
-import { Peg } from "../../components/uiverse/Peg";
+import { Skeleton } from "../../ui";
 import { Choice } from "../../Choice";
 import { useInspection } from "./store";
 import { localDate } from "../../display";
@@ -315,7 +315,7 @@ export function Manager({
                   <div>
                     <div className="row" role="status" key={badge(a)}>
                       {checking[a.id] ? (
-                        <Peg />
+                        <Skeleton />
                       ) : badge(a) === "connected" ? (
                         <CheckCircle className="ok" />
                       ) : (
@@ -543,7 +543,7 @@ export function Manager({
                 )}
                 {busy && (
                   <div className="skeleton" role="status">
-                    <Peg />
+                    <Skeleton />
                     {label("signingIn")}
                   </div>
                 )}
