@@ -1,5 +1,10 @@
 # Journal des changements
 
+## 0.4.0 — publication stable le 14 décembre 2026
+
+- Publication stable des fonctionnalités validées par la pré-release 0.4.0-validation.2.
+- Build Windows, sessions multi-comptes, diagnostic du bac à sable et activité publique conservés sans changement de canal stable avant cette release.
+
 ## 0.4.0-validation.2 — pré-release Windows publiée le 14 décembre 2026
 
 - Activité publique, commandes, sorties bornées, état des fichiers vérifié lorsque possible, diffs Codex et images raster. Migration 007 additive.
