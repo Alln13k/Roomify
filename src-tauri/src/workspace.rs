@@ -285,6 +285,12 @@ pub enum Action {
         id: String,
         name: String,
     },
+    Transfer {
+        id: String,
+    },
+    Threshold {
+        value: Option<usize>,
+    },
     History {
         id: String,
     },
@@ -419,9 +425,25 @@ pub fn apply(
             ensure!(id_ok(&id));
             db.execute("DELETE FROM conversations WHERE id=?", [id])?;
         }
+        Transfer { id } => {
+            ensure!(id_ok(&id));
+            return Ok(
+                json!({"summary":crate::continuity::summary(db,&id)?,"threshold":crate::continuity::threshold(db)?}),
+            );
+        }
+        Threshold { value } => {
+            if let Some(n) = value {
+                ensure!((1..=524288).contains(&n));
+                db.execute(
+                    "INSERT OR REPLACE INTO settings(name,value) VALUES('transfer_threshold',?)",
+                    [n],
+                )?;
+            }
+            return Ok(json!(crate::continuity::threshold(db)?));
+        }
         History { id } => {
             ensure!(id_ok(&id));
-            return rows(db,"SELECT json_object('role',role,'body',body,'created',created) FROM messages WHERE conversation=? ORDER BY id",&id);
+            return rows(db,"SELECT json_object('role',m.role,'body',m.body,'created',m.created,'session',s.id,'account',s.label,'provider',s.provider_name,'providerId',s.provider,'reason',s.reason) FROM messages m LEFT JOIN provider_sessions s ON s.id=m.session WHERE m.conversation=? ORDER BY m.id",&id);
         }
         Search { query } => {
             ensure!(query.len() <= 160);

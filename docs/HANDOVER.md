@@ -1,3 +1,7 @@
+## Continuité en développement
+
+Migration 006, fils distincts, sélection et aperçu de reprise. 72 tests Linux et Clippy cible Windows GNU réussis. Vérifications frontend en cours. Aucun envoi réel effectué.
+
 ## 0.4.0 · jalons 5 et 6 réunis
 
 Branche feat/continuite depuis 66b35c3. Étude des cinq outils dans providers.md. Stable 0.3.0 inchangée. Aucun test authentifié de bascule.

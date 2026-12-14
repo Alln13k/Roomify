@@ -48,7 +48,11 @@ fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Account> {
 }
 fn name(value: &str) -> Result<&str, AccountError> {
     let value = value.trim();
-    if value.is_empty() || value.chars().count() > 100 || value.chars().any(char::is_control) {
+    if !crate::workspace::clean(value)
+        || value.is_empty()
+        || value.chars().count() > 100
+        || value.chars().any(char::is_control)
+    {
         return Err(AccountError::InvalidName);
     }
     Ok(value)

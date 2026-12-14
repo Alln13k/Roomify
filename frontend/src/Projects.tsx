@@ -33,6 +33,8 @@ export function fuzzy(text: string, q: string) {
   return i === q.length;
 }
 import { displayPath, localDate, failure } from "./display";
+import { exhausted } from "./Continuity";
+import { useMetadata } from "./features/accounts/metadata";
 import { Conversation } from "./Conversation";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState, useRef } from "react";
@@ -111,16 +113,25 @@ export function useProjects(
   );
   const checking = useAccounts((s) => s.checking);
   const [picks, pick] = useState<Record<string, string>>({});
-  const owner = chat?.owner
-    ? accounts.find((a) => a.id === chat.owner)
-    : ([picks[cid], project?.account, localStorage.getItem("roomify.recent")]
-        .map((id) => connected.find((a) => a.id === id))
-        .find(Boolean) ??
-      connected
-        .slice()
-        .sort((a, b) =>
-          (b.lastUsedAt ?? "").localeCompare(a.lastUsedAt ?? ""),
-        )[0]);
+  const metadata = useMetadata();
+  const candidates = connected.filter(
+    (a) =>
+      !checking[a.id] &&
+      !exhausted(metadata[a.id]) &&
+      providers.some((p) => p.id === a.providerId && p.capabilities.streaming),
+  );
+  const owner = picks[cid]
+    ? accounts.find((a) => a.id === picks[cid])
+    : chat?.owner
+      ? accounts.find((a) => a.id === chat.owner)
+      : ([picks[cid], project?.account, localStorage.getItem("roomify.recent")]
+          .map((id) => connected.find((a) => a.id === id))
+          .find(Boolean) ??
+        connected
+          .slice()
+          .sort((a, b) =>
+            (b.lastUsedAt ?? "").localeCompare(a.lastUsedAt ?? ""),
+          )[0]);
   const ready =
     !!owner &&
     connected.includes(owner) &&
@@ -787,39 +798,58 @@ export function useProjects(
         <Conversation
           projectId={pid}
           key={cid}
-          accountPicker={(locked: boolean) => (
+          origin={chat.owner ?? undefined}
+          instructions={project.instructions}
+          references={chat.context}
+          destination={
+            candidates
+              .filter((a) => a.id !== owner?.id)
+              .sort(
+                (a, b) =>
+                  Number(b.providerId === owner?.providerId) -
+                  Number(a.providerId === owner?.providerId),
+              )[0]?.id
+          }
+          selectAccount={(v) => pick((old) => ({ ...old, [cid]: v }))}
+          accountPicker={(select) => (
             <Choice
               label={uiText("compte")}
               icon={<UserPlus />}
-              disabled={locked}
               value={owner?.id ?? ""}
 
-              items={accounts.map((a) => ({
-                value: a.id,
-                group:
-                  providers
-                    .find((p) => p.id === a.providerId)
-                    ?.name.replace(/^OpenAI /, "") ?? "Fournisseur",
-                label: a.displayName,
-                detail: a.lastUsedAt
-                  ? localDate(a.lastUsedAt).slice(0, 16)
-                  : a.lastCheckedAt
-                    ? "Vérifié " + localDate(a.lastCheckedAt).slice(0, 16)
-                    : "Jamais utilisé",
-                badge: checking[a.id]
-                  ? uiText("verification")
-                  : connected.includes(a)
-                    ? uiText("connecte")
-                    : uiText("indisponible_2"),
-                disabled:
-                  !connected.includes(a) ||
-                  (!!chat.owner && a.id !== chat.owner),
-              }))}
-              onChange={(v) => pick((old) => ({ ...old, [cid]: v }))}
+              items={[...accounts]
+                .sort(
+                  (a, b) =>
+                    Number(b.providerId === owner?.providerId) -
+                    Number(a.providerId === owner?.providerId),
+                )
+                .map((a) => ({
+                  value: a.id,
+                  group:
+                    providers
+                      .find((p) => p.id === a.providerId)
+                      ?.name.replace(/^OpenAI /, "") ?? "Fournisseur",
+                  label: a.displayName,
+                  detail: a.lastUsedAt
+                    ? localDate(a.lastUsedAt).slice(0, 16)
+                    : a.lastCheckedAt
+                      ? "Vérifié " + localDate(a.lastCheckedAt).slice(0, 16)
+                      : "Jamais utilisé",
+                  badge: exhausted(metadata[a.id])
+                    ? "Limité"
+                    : checking[a.id]
+                      ? uiText("verification")
+                      : connected.includes(a)
+                        ? uiText("connecte")
+                        : uiText("indisponible_2"),
+                  disabled:
+                    !connected.includes(a) ||
+                    !!checking[a.id] ||
+                    !!exhausted(metadata[a.id]) ||
+                    (!!chat.owner && !candidates.includes(a)),
+                }))}
+              onChange={select}
             >
-              {chat.owner && (
-                <small>{uiText("fil_lie_a_ce_compte_ouvrez")}</small>
-              )}
               <Button
                 disabled={!ready || busy || project.account === owner?.id}
                 onClick={() =>

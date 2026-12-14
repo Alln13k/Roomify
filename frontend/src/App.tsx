@@ -10,6 +10,7 @@ import { credits } from "./components/uiverse/credits";
 import { CardMenu } from "./components/uiverse/CardMenu";
 import { useTheme } from "./Appearance";
 import { Search, Users } from "lucide-react";
+import { ContinuitySettings } from "./Continuity";
 import { tools } from "./Tools";
 import { localDate } from "./display";
 import { Quota } from "./Quota";
@@ -176,6 +177,7 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
           <ArrowUpRight />
         </Button>,
       )}
+      {section("Continuité", <ContinuitySettings />)}
       {section(uiText("outils_codex"), <Tools />)}
       {section(uiText("projets_et_pieces_jointes"), <ContextSettings />)}
       {section(uiText("securite_et_autorisations"), <Protection />)}

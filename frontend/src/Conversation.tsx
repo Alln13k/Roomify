@@ -1,5 +1,12 @@
 import { BuildDiagnostic, type Diagnostic } from "./BuildDiagnostic";
 import { uiText } from "./i18n";
+import {
+  TransferDialog,
+  exhausted,
+  automatic,
+  reserve,
+  type Packet,
+} from "./Continuity";
 import { Quota } from "./Quota";
 import { Choice } from "./Choice";
 import { RefreshCw } from "lucide-react";
@@ -46,7 +53,16 @@ import Markdown from "react-markdown";
 import gfm from "remark-gfm";
 import { Button, Modal } from "./ui";
 
-type Message = { role: string; body: string; created?: string };
+type Message = {
+  session?: number;
+  account?: string;
+  provider?: string;
+  providerId?: string;
+  reason?: string;
+  role: string;
+  body: string;
+  created?: string;
+};
 type Frame = {
   diagnostic?: Diagnostic;
   temporary?: boolean;
@@ -253,6 +269,11 @@ export function Conversation({
   projectId,
   id,
   account,
+  origin,
+  instructions = "",
+  references = [],
+  destination,
+  selectAccount,
   accountPicker,
   accountId,
   model,
@@ -266,7 +287,12 @@ export function Conversation({
   projectId?: string;
   id: string;
   account?: string;
-  accountPicker?: (locked: boolean) => ReactNode;
+  origin?: string;
+  instructions?: string;
+  references?: string[];
+  destination?: string;
+  selectAccount?: (v: string) => void;
+  accountPicker?: (select: (v: string) => void) => ReactNode;
   accountId?: string;
   model?: string;
   ready: boolean;
@@ -311,6 +337,76 @@ export function Conversation({
   const [revision, reload] = useState(0);
   const files = useAttachments(id, !!pending, fail, refresh);
   const live = useRef(false);
+  const [target, request] = useState("");
+  const [transfer, stage] = useState<Packet>();
+  const switching = !!origin && origin !== accountId;
+  const limit = exhausted(meta);
+  const { accounts, providers } = useAccounts();
+  const suggested = useRef("");
+  const [waiting, waitFor] = useState("");
+  function selectDestination(v: string) {
+    if (live.current) {
+      waitFor(v);
+      return;
+    }
+    if (origin && v !== origin) request(v);
+    else {
+      stage(undefined);
+      selectAccount?.(v);
+    }
+  }
+  useEffect(() => {
+    if (!pending && waiting) {
+      request(waiting);
+      waitFor("");
+    }
+  }, [pending, waiting]);
+  useEffect(() => {
+    if (!limit) {
+      suggested.current = "";
+      return;
+    }
+    if (
+      !pending &&
+      !enabledForSuggestion() &&
+      origin &&
+      origin === accountId &&
+      destination &&
+      !target &&
+      !waiting &&
+      automatic() &&
+      suggested.current !== origin &&
+      reserve(id)
+    ) {
+      suggested.current = origin;
+      request(destination);
+    }
+    function enabledForSuggestion() {
+      return (
+        live.current ||
+        !!frame.diagnostic?.cause ||
+        frame.diagnostic?.sandbox === "workspaceWrite"
+      );
+    }
+  }, [
+    limit,
+    origin,
+    accountId,
+    destination,
+    pending,
+    target,
+    waiting,
+    id,
+    frame,
+  ]);
+  useEffect(() => {
+    update({});
+    diagnose(undefined);
+    enable(false);
+    setPlan("");
+    showGuide(false);
+  }, [accountId]);
+
   useEffect(() => {
     if (!ready) return;
     let active = true;
@@ -424,6 +520,7 @@ export function Conversation({
       fail(uiText("verifiez_le_contexte_avant_l_envoi"));
       return;
     }
+    if (switching && !transfer) return;
     const sent = message;
     let proposed = "";
     let received = "";
@@ -484,6 +581,7 @@ export function Conversation({
         events,
         write: build,
         options: {
+          ...(switching ? { transfer } : {}),
           automatic: useMode.getState().automatic,
           ...(build && mxc ? { mxc: true } : {}),
           model: choice || null,
@@ -510,6 +608,14 @@ export function Conversation({
       )
         void recheck(accountId);
 
+      if (
+        accountId &&
+        typeof e === "string" &&
+        e.startsWith("Limite d’utilisation atteinte")
+      )
+        useMetadata.setState((s) => ({
+          [accountId]: { ...s[accountId], limited: true },
+        }));
       sound("erreur");
       edit(sent);
       reload((v) => v + 1);
@@ -646,6 +752,12 @@ export function Conversation({
                     {localDate(m.created).slice(0, 10)}
                   </div>
                 )}
+              {i > 0 && m.session !== history[i - 1].session && (
+                <div className="dateRule">
+                  {history[i - 1].account ?? "Ancien compte"} → {m.account} ·{" "}
+                  {history[i - 1].reason}
+                </div>
+              )}
               <article className={m.role}>
                 <h3 className="row">
                   {m.role === "user" ? (
@@ -656,10 +768,16 @@ export function Conversation({
                   ) : (
                     <>
                       <Bot />
-                      <Clip text={account || uiText("codex")} />
+                      <Clip text={m.account || account || uiText("codex")} />
                     </>
                   )}
-                  <small>{m.created && localDate(m.created).slice(11)}</small>
+                  <small>
+                    {m.role === "user" && m.account ? m.account + " · " : ""}
+                    {m.provider ??
+                      providers.find((p) => p.id === m.providerId)?.name ??
+                      "Fournisseur inconnu"}{" "}
+                    · {m.created && localDate(m.created).slice(11)}
+                  </small>
                   <span className="messageActions row">
                     <Button
                       title={uiText("copier_le_message")}
@@ -728,9 +846,76 @@ export function Conversation({
             {uiText("aller_en_bas")}
           </Button>
         )}
+        {waiting && pending && (
+          <Modal title="Génération en cours" onClose={() => waitFor("")}>
+            <Button onClick={() => waitFor("")}>Attendre et rester ici</Button>
+            <Button onClick={() => void control()}>Arrêter puis changer</Button>
+          </Modal>
+        )}
+        {target && origin && (
+          <TransferDialog
+            key={target}
+            id={id}
+            source={origin}
+            target={target}
+            refs={references}
+            initial={instructions}
+            draft={text}
+            limited={!!exhausted(useMetadata.getState()[origin])}
+            previous={target === accountId ? transfer : undefined}
+            close={() => request("")}
+            accept={(p) => {
+              stage(p);
+              selectAccount?.(target);
+              request("");
+            }}
+          />
+        )}
         <MessageBox>
+          {!!limit && (
+            <div role="status">
+              {account} · limite atteinte{" "}
+              {limit.minutes === 300
+                ? "5 h"
+                : limit.minutes === 10080
+                  ? "7 j"
+                  : limit.minutes
+                    ? limit.minutes + " min"
+                    : ""}{" "}
+              {limit.reset
+                ? " · réinitialisation " +
+                  new Date(limit.reset * 1000).toLocaleString("fr-FR")
+                : ""}{" "}
+              {destination && (
+                <Button
+                  disabled={!!pending}
+                  onClick={() => selectDestination(destination)}
+                >
+                  Changer pour{" "}
+                  {accounts.find((a) => a.id === destination)?.displayName}
+                </Button>
+              )}
+            </div>
+          )}
+          {switching && (
+            <div role="status">
+              Reprise préparée · {account}{" "}
+              <Button
+                disabled={!!pending}
+                onClick={() => request(accountId ?? "")}
+              >
+                Revoir le résumé
+              </Button>
+              <Button
+                disabled={!!pending}
+                onClick={() => selectDestination(origin)}
+              >
+                Annuler le changement
+              </Button>
+            </div>
+          )}
           <div className="chips">
-            {accountPicker?.(!!pending)}
+            {accountPicker?.(selectDestination)}
             <Quota id={accountId} />
             <Choice
               label={uiText("modele_de_cette_conversation")}

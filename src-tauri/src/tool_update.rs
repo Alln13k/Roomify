@@ -261,7 +261,10 @@ pub async fn tool_update(
         .map(|s| serde_json::from_str(&s))
         .transpose()
         .map_err(|_| DB)?
-        .unwrap_or_default();
+        .unwrap_or_else(|| Saved {
+            policy: Policy::Notify,
+            ..Saved::default()
+        });
     if let Action::Configure { policy } = &action {
         saved.policy = *policy;
         save(&state, &key, &saved)?

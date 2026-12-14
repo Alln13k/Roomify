@@ -5,6 +5,8 @@ pub mod accounts;
 #[cfg(any(windows, test))]
 pub mod attachments;
 #[cfg(any(windows, test))]
+pub mod continuity;
+#[cfg(any(windows, test))]
 mod database;
 #[cfg(any(windows, test))]
 pub mod environment;

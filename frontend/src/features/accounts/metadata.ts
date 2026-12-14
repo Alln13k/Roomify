@@ -2,6 +2,7 @@ import { uiText } from "./../../i18n";
 import { create } from "zustand";
 export type Metadata = {
   models: string[];
+  limited?: boolean;
   updated?: number;
   efforts?: Record<string, string[]>;
   images?: string[];

@@ -84,6 +84,7 @@ pub struct Options {
     automatic: bool,
     #[serde(default)]
     mxc: bool,
+    transfer: Option<crate::continuity::Transfer>,
     model: Option<String>,
     account: Option<String>,
     effort: Option<String>,
@@ -115,7 +116,31 @@ pub async fn ask(
         map.insert(id.clone(), tx);
     }
     let _lease = Lease(&sessions, id.clone());
-    let (folder,instructions,owner,thread,refs):(String,String,String,Option<String>,String)=state.db.lock().map_err(|_|DB)?.query_row("SELECT folder,instructions,coalesce(owner,?2,account),thread,context FROM conversations c JOIN projects p ON p.id=c.project WHERE c.id=?1 AND (owner IS NULL OR ?2 IS NULL OR owner=?2)",params![id,options.account],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).map_err(|_|DB)?;
+    let (folder,mut instructions,previous,mut thread,mut refs):(String,String,Option<String>,Option<String>,String)=state.db.lock().map_err(|_|DB)?.query_row("SELECT folder,instructions,owner,thread,context FROM conversations c JOIN projects p ON p.id=c.project WHERE c.id=?1",[&id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).map_err(|_|DB)?;
+    let owner = options
+        .account
+        .clone()
+        .or_else(|| previous.clone())
+        .ok_or(DB)?;
+    let switching = previous.as_ref().is_some_and(|p| p != &owner);
+    if switching != options.transfer.is_some() {
+        return Err("Compte modifié. Revérifiez la reprise.".into());
+    }
+    if let Some(t) = &options.transfer {
+        if previous.as_ref() != Some(&t.previous)
+            || t.summary.len() > 65536
+            || t.instructions.len() > 8192
+            || !clean(&t.summary)
+            || !clean(&t.instructions)
+        {
+            return Err("Reprise périmée, trop longue ou sensible.".into());
+        }
+        thread = None;
+        instructions.clone_from(&t.instructions);
+        if !t.references {
+            refs = "[]".into()
+        }
+    }
     let _account = begin_authentication(&state, &owner).map_err(|_| "Compte occupé.")?;
     let (account, provider) = provider_for_account(&state, &owner).map_err(|_| DB)?;
     let Options {
@@ -136,6 +161,9 @@ pub async fn ask(
         .ok_or("Vérifiez le compte avant l’envoi.")?;
     if report.state != ConnectionState::Connected {
         return Err("Connexion non vérifiée. Vérifiez le compte et le réseau.".into());
+    }
+    if switching && report.windows.iter().any(|w| w.remaining == 0) {
+        return Err("Compte limité. Revérifiez son quota.".into());
     }
     if model.as_ref().is_some_and(|m| !report.models.contains(m)) {
         return Err(
@@ -202,6 +230,16 @@ pub async fn ask(
             json!(texts)
         ))
     }
+    if let Some(t) = &options.transfer {
+        if !t.summary.is_empty() {
+            input = format!("{}\n\n{}", t.summary, input);
+        }
+        let limit =
+            crate::continuity::threshold(&*state.db.lock().map_err(|_| DB)?).map_err(|_| DB)?;
+        if !crate::continuity::check(input.len() + instructions.len(), limit, t.confirmed) {
+            return Err("Seuil dépassé. Confirmez le volume de la reprise.".into());
+        }
+    }
     let profile = if write {
         let home = crate::environment::account_home(&state.root, &account.provider_id, &owner)
             .map_err(|_| DB)?;
@@ -238,6 +276,7 @@ pub async fn ask(
     let _registration = crate::process::owned::track(&child).ok_or(CLI)?;
     let out = child.stdout.take().ok_or(CLI)?;
     let stdin = child.stdin.take().ok_or(CLI)?;
+    let mut actual_model = String::new();
     let record = |mut event: Value| {
         if event.get("diagnostic").is_some() {
             event["diagnostic"]["version"] = json!(version);
@@ -248,37 +287,29 @@ pub async fn ask(
             if model.len() > 256 || !clean(model) {
                 return Err(DB);
             }
-            state
-                .db
-                .lock()
-                .map_err(|_| DB)?
-                .execute(
-                    "UPDATE conversations SET model=? WHERE id=?",
-                    params![model, id],
-                )
-                .map_err(|_| DB)?;
+            actual_model = model.to_owned();
         }
         if let Some(thread) = event["thread"].as_str() {
-            let mut db = state.db.lock().map_err(|_| DB)?;
-            let tx = db.transaction().map_err(|_| DB)?;
-            let count = tx.execute(
-                "UPDATE conversations SET owner=?,thread=?,updated=CURRENT_TIMESTAMP WHERE id=?",
-                params![owner, thread, id],
-            ).map_err(|_| DB)?;
-            if count != 1 {
-                return Err(DB);
-            }
-            tx.execute(
-                "INSERT INTO messages(conversation,role,body) VALUES(?,'user',?)",
-                params![id, message],
+            crate::continuity::record(
+                &mut *state.db.lock().map_err(|_| DB)?,
+                crate::continuity::Turn {
+                    conversation: &id,
+                    account: &owner,
+                    provider: &account.provider_id,
+                    provider_name: &provider.descriptor().name,
+                    label: &account.display_name,
+                    thread,
+                    model: &actual_model,
+                    mode: event["effectiveMode"].as_str().ok_or(DB)?,
+                    reason: if options.transfer.as_ref().is_some_and(|t| t.limited) {
+                        "limite"
+                    } else {
+                        "manuel"
+                    },
+                    message: &message,
+                },
             )
             .map_err(|_| DB)?;
-            tx.execute(
-                "UPDATE accounts SET last_used_at=CURRENT_TIMESTAMP WHERE id=?",
-                [&owner],
-            )
-            .map_err(|_| DB)?;
-            tx.commit().map_err(|_| DB)?;
         }
         events.send(event).map_err(|_| "Conversation fermée.")
     };
@@ -302,7 +333,7 @@ pub async fn ask(
         .lock()
         .map_err(|_| DB)?
         .execute(
-            "INSERT INTO messages(conversation,role,body) VALUES(?,'assistant',?)",
+            "INSERT INTO messages(conversation,role,body,session) VALUES(?1,'assistant',?2,(SELECT id FROM provider_sessions WHERE conversation=?1 AND ended IS NULL))",
             params![id, answer],
         )
         .map_err(|_| DB)?;

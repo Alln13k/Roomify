@@ -72,6 +72,17 @@ async fn packet(r: &mut BufReader<impl AsyncRead + Unpin>) -> Result<Value> {
     }
     serde_json::from_slice(&bytes).map_err(|_| INVALID)
 }
+pub const LIMIT: &str = "Limite d’utilisation atteinte. Vérifiez le quota avant de poursuivre.";
+#[test]
+fn explicit_limits_only() {
+    for k in ["usageLimitExceeded", "rateLimitExceeded"] {
+        assert_eq!(
+            failure(&json!({"turn":{"error":{"codexErrorInfo":k}}})),
+            LIMIT
+        );
+    }
+    assert_ne!(failure(&json!("429 quota")), LIMIT);
+}
 fn failure(value: &Value) -> &'static str {
     let s = value.to_string().to_ascii_lowercase();
     if [
@@ -89,17 +100,19 @@ fn failure(value: &Value) -> &'static str {
     {
         "Le modèle ne peut pas absorber ce contenu. Réduisez le message ou joignez un dossier par référence pour que Codex le lise avec ses outils."
     } else if [
-        "ratelimit",
-        "usage_limit",
-        "usagelimit",
-        "usage limit",
-        "quota",
-        "429",
+        "/codexErrorInfo",
+        "/error/codexErrorInfo",
+        "/turn/error/codexErrorInfo",
+        "/data/codexErrorInfo",
     ]
     .iter()
-    .any(|k| s.contains(k))
-    {
-        "Codex indique une limite d’utilisation. Réessayez plus tard."
+    .any(|k| {
+        matches!(
+            value.pointer(k).and_then(Value::as_str),
+            Some("usageLimitExceeded" | "rateLimitExceeded")
+        )
+    }) {
+        LIMIT
     } else if ["unauthorized", "401", "login", "authentication"]
         .iter()
         .any(|k| s.contains(k))
@@ -159,6 +172,7 @@ pub async fn exchange(
 ) -> Result<String> {
     let mut reader = BufReader::new(r);
     send(&mut w,json!({"id":1,"method":"initialize","params":{"clientInfo":{"name":"roomify","version":env!("CARGO_PKG_VERSION")},"capabilities":{"experimentalApi":true}}})).await?;
+    let mut effective_mode = "";
     let mut thread = String::new();
     let mut turn = String::new();
     let mut text = String::new();
@@ -256,6 +270,11 @@ pub async fn exchange(
                         )?;
                     }
                     protection?;
+                    effective_mode = match result["sandbox"]["type"].as_str() {
+                        Some("workspaceWrite") => "Build",
+                        Some("readOnly") => "Plan",
+                        _ => return Err(INVALID),
+                    };
                     if req.probe_only {
                         return Ok(String::new());
                     }
@@ -283,7 +302,7 @@ pub async fn exchange(
                 }
                 3 => {
                     turn = result["turn"]["id"].as_str().ok_or(INVALID)?.into();
-                    emit(json!({"thread":thread}))?;
+                    emit(json!({"thread":thread,"effectiveMode":effective_mode}))?;
                 }
                 _ => return Err(INVALID),
             }
