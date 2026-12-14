@@ -1,5 +1,13 @@
 export const english = {
   glossary: {
+    standaloneLabel: "standalone",
+    manualManagement: "manual management",
+    offerPolicy: "Notify",
+    manualPolicy: "Manual",
+    neverChecked: "never",
+    stopUnavailable: "Stop unavailable",
+    providerLabel: "Provider",
+    kib: "KiB",
     week: "7 d",
     strictQuota: "Most restrictive",
     blockedQuota: "7 d exhausted · blocked",

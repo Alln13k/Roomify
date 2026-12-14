@@ -48,7 +48,7 @@ export function OutputLimit() {
         }}
         items={[4096, 16384, 32768, 65536].map((n) => ({
           value: String(n),
-          label: n / 1024 + " Kio",
+          label: n / 1024 + " " + uiText("kib"),
         }))}
       />
     </div>

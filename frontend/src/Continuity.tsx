@@ -1,4 +1,4 @@
-import { labelText } from "./i18n";
+import { labelText, uiText } from "./i18n";
 import { useEffect, useState } from "react";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { Button, Modal } from "./ui";
@@ -276,7 +276,7 @@ export function TransferDialog({
                   id,
                   ticket: null,
                   accept: false,
-                }).catch(() => fail("Arrêt indisponible"))
+                }).catch(() => fail(uiText("stopUnavailable")))
               }
             >
               {labelText("stop_summary")}

@@ -167,8 +167,8 @@ export function Tools() {
         {npm
           ? labelText("npm_isolated_roomify_installation")
           : s?.method === uiText("standalone")
-            ? "autonome"
-            : "gestion manuelle"}
+            ? uiText("standaloneLabel")
+            : uiText("manualManagement")}
       </strong>
       {s && (
         <>
@@ -186,19 +186,19 @@ export function Tools() {
             {uiText("derniere_verification")}{" "}
             {s.checked
               ? new Date(s.checked * 1000).toLocaleString(locale)
-              : "jamais"}
+              : uiText("neverChecked")}
           </small>
           <Choice
             label={uiText("mises_a_jour_de_codex")}
             disabled={busy}
             value={s.policy}
             items={[
-              { value: "notify", label: "Proposer" },
+              { value: "notify", label: uiText("offerPolicy") },
               {
                 value: "auto",
-                label: "Automatique",
+                label: uiText("automatique"),
               },
-              { value: "never", label: "Manuel" },
+              { value: "never", label: uiText("manualPolicy") },
             ]}
             onChange={(policy) =>
               policy === "auto"

@@ -1,4 +1,12 @@
 export const glossary = {
+  standaloneLabel: "autonome",
+  manualManagement: "gestion manuelle",
+  offerPolicy: "Proposer",
+  manualPolicy: "Manuel",
+  neverChecked: "jamais",
+  stopUnavailable: "Arrêt indisponible",
+  providerLabel: "Fournisseur",
+  kib: "Kio",
   week: "7 j",
   strictQuota: "La plus restrictive",
   blockedQuota: "7 j épuisés · blocage",

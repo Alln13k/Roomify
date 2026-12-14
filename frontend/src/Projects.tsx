@@ -829,7 +829,7 @@ export function useProjects(
                   group:
                     providers
                       .find((p) => p.id === a.providerId)
-                      ?.name.replace(/^OpenAI /, "") ?? "Fournisseur",
+                      ?.name.replace(/^OpenAI /, "") ?? uiText("providerLabel"),
                   label: a.displayName,
                   detail: a.lastUsedAt
                     ? localDate(a.lastUsedAt).slice(0, 16)

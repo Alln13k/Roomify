@@ -36,6 +36,8 @@ it("navigue en anglais et conserve la taille, la langue et le choix de l’orbe"
   fireEvent.click(screen.getByRole("combobox", { name: "Language" }));
   fireEvent.click(screen.getByRole("option", { name: "English" }));
   expect(localStorage.getItem("roomify.language")).toBe("en");
+  expect(screen.getByText(/manual management/)).toBeTruthy();
+  expect(screen.getByText("16 KiB")).toBeTruthy();
   expect(screen.getByText("Copy diagnostics")).toBeTruthy();
   expect(screen.getByText("Third-party licenses")).toBeTruthy();
 });
