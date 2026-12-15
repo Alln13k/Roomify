@@ -1,5 +1,9 @@
 # Journal des changements
 
+## Développement 0.7 · non publié
+
+Bibliothèque Codex, revue des fichiers et empreinte avant installation, choix du compte et désactivation. Voir docs/skills.md pour les formats acceptés.
+
 ## 0.6.0-rc.1 · candidate Windows
 
 Export et restauration des discussions sans liens de comptes ni chemins de projets. Les fichiers .roomify en clair restent privés. Réaffecter les dossiers et comptes à la restauration.

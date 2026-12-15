@@ -19,6 +19,8 @@ pub mod process;
 #[cfg(any(windows, test))]
 pub mod providers;
 #[cfg(any(windows, test))]
+mod skills;
+#[cfg(any(windows, test))]
 pub mod workspace;
 #[cfg(any(windows, test))]
 pub mod workspace_error;
@@ -72,6 +74,7 @@ fn main() -> anyhow::Result<()> {
             commands::list_providers,
             workspace::workspace,
             archive::portable_archive,
+            skills::native::manage_skills,
             conversation::ask,
             activity::project_image,
             conversation::full_access,

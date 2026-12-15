@@ -21,6 +21,7 @@ base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["png","jpeg","webp","gif"] }
 walkdir = "2"
 tempfile = "3"
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [target.'cfg(windows)'.dependencies]
 reqwest = { version = "0.13", default-features = false, features = ["json","native-tls"] }

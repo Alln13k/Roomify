@@ -4,6 +4,7 @@ import { toolApproved } from "../../Tools";
 import { displayPath } from "../../display";
 import { Glow } from "../../components/uiverse/Glow";
 import { Manager } from "./Manager";
+import { Skills } from "./Skills";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Users, Terminal } from "lucide-react";
@@ -97,6 +98,11 @@ export function AccountsPage() {
           {t("accounts.add")}
         </Glow>
       </header>
+      {accountService.available() && (
+        <div className="wrap">
+          <Skills accounts={accounts} />
+        </div>
+      )}
       {!accountService.available() && (
         <p role="status">{t("accounts.unavailableBrowser")}</p>
       )}

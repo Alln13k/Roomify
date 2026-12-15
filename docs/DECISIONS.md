@@ -1,3 +1,7 @@
+## C · portée de la bibliothèque
+
+Utiliser uniquement la racine skills propre au CODEX_HOME du compte pour l’installation. La racine partagée .agents reste en lecture seule. Pas de transfert entre comptes. Revue de la copie en mémoire avant confirmation, nom et empreinte liés à une opération ponctuelle. Limiter le premier format aux paquets texte vérifiables. [Sources](skills.md).
+
 ## Phase B · travail intermédiaire
 
 Format portable v1 en clair plafonné à 128 Mio et 1 000 projets. Noms, titres, épingles, dates de discussion et messages uniquement. Exclure chemins, instructions, références, réglages, activités, sessions et comptes. Le texte libre peut contenir des informations privées malgré le filtre. Choix des dossiers via le dialogue natif, import additif et atomique. Un conflit annule tout. Ce format ne restaure ni les fichiers du projet ni le fil fournisseur.

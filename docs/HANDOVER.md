@@ -1,3 +1,7 @@
+## C · première intégration sur feat/v0.7.0
+
+Voir [skills](skills.md). Contrat vérifié localement sur deux CLI Linux et profils sans compte. Revue, filtrage, modèles intégrés et commandes natives en développement. Vérifier la CI Windows avant toute conclusion. Aucune publication de C. Le test d’endurance B a été arrêté à la demande d’Allan après 6 176 cycles mesurés sur une heure, pas deux. Vérifier le workflow de publication B 49545732018.
+
 ## B · vérifications du code de la candidate
 
 Au commit 5d0e018, [CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49534754649) et [compilation de contrôle](https://github.com/Alln13k/Roomify/actions/runs/49534760256) réussies. 77 tests Rust Windows et 78 frontend. NSIS signé et installé silencieusement, version relue. [Mesures](performance.md) et [revue](design-review.md). La campagne longue de défilement a dépassé 5 800 cycles, avec pages simulées. Relever son résultat final avant de conclure. Une nouvelle compilation au SHA final est nécessaire même après changement documentaire. Aucune validation humaine de la candidate ni du passage 0.4 vers 0.5.

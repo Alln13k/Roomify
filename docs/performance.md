@@ -8,6 +8,8 @@ Sur le même commit avec Linux x64 et Node 24.22.3, `npm run build` puis `node s
 
 ## Défilement
 
+Seconde exécution avec les mêmes paramètres, arrêt demandé par Allan après environ une heure. Dernier échantillon à 3 602 038 ms, cycle 6 176. Tas JS après collecte de 11 285 336 octets au premier cycle et 12 002 888 au dernier. Au cycle 2 901, 11 965 008 octets. Pas d’erreur observée avant interruption. Fin volontaire par SIGINT, aucun résultat final de deux heures. Le test ne mesure pas la mémoire native ou le GPU.
+
 Sur Linux x64, Chromium 156.0.8078.79, build Vite servi avec `npx vite preview --host 127.0.0.1 --port 4173 --strictPort`. Dans un autre terminal, `CHROMIUM=/usr/bin/chromium SECONDS_TO_TEST=90 node scripts/endurance.mjs`. Deux mille messages et pagination simulés, 1220 × 900, mouvement réduit. Le test atteint réellement les deux extrémités, vérifie moins de 100 articles après stabilisation et relève le tas JS après collecte forcée tous les 25 cycles. Premier essai de 90 152 ms · 132 cycles, maximum échantillonné de 12 articles, tas de 11 291 152 octets au cycle 1 à 11 683 032 au cycle 126. Les conteneurs de mesure restent montés. Ni test SQLite ni certification d’absence de fuite. Durée par défaut du script sans variable · deux heures.
 
 Linux x64, Node 24.22.3, dépendances du verrou de la 0.5.0. Sur 8ffbbf9 puis sur la branche perf/v0.6.0 avec le même journal des changements embarqué, lancer `npm run build` puis `node scripts/bundle-size.mjs`. Le script lit le module référencé par index.html et additionne les fichiers directement dans dist/assets. Pour rejouer la référence, utiliser le script de la branche B sur le build de référence. Un nouveau texte du journal peut modifier les tailles.
