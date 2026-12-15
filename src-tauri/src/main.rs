@@ -31,6 +31,7 @@ mod build_assistant;
 mod commands;
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod conversation;
+mod room;
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub mod secrets;
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
@@ -84,6 +85,8 @@ fn main() -> anyhow::Result<()> {
             workspace::workspace,
             archive::portable_archive,
             conversation::ask,
+            room::start_room,
+            room::stop_room,
             activity::project_image,
             #[cfg(windows)]
             conversation::full_access,
@@ -108,6 +111,7 @@ fn main() -> anyhow::Result<()> {
             let previous = app.path().app_local_data_dir()?.join("roomify.sqlite3");
             let root = app.path().local_data_dir()?.join("Roomify");
             let db = database::open_data(&root, &previous)?;
+            app.manage(room::Room::default());
             app.manage(conversation::Sessions::default());
             app.manage(commands::AppState::new(db, root)?);
             #[cfg(windows)]

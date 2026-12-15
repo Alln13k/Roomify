@@ -1,3 +1,9 @@
+## V1 · moteur de revue en mode Plan
+
+Branche v1/room après c7970d2. Graphe borné à 2–8 membres, un tour chacun. Mission et consignes explicites en JSON, contributions indépendantes après le chef, relecture après toutes les livraisons. Un seul envoi à la fois par compte, jusqu'à trois en parallèle, délai global et arrêt avec attente de destruction des tâches. Pas de projet monté. Dossier temporaire pour Codex Plan, Claude sans outils sur Windows, API texte sans fichiers. Toute demande d'autorisation arrête le parcours. Aucune écriture Build, rotation ou fusion activée.
+
+Quatre tests du moteur et quatre du transport dans un harnais Rust isolé, six tests de présentation de la roue et Clippy Windows croisé réussis. Pas encore d'essai natif ni authentifié. Prochaine action, relier les commandes à la vue et tester le chemin complet.
+
 # Mode Roomify · proposition expérimentale pour 1.1
 
 Étude à mener en F. Aucun agent livré. La [documentation app-server](https://developers.openai.com/codex/app-server/) est le point de départ pour contrôler, version par version, plusieurs fils concurrents sur un même compte, les limites, l’interruption, les approbations et la reprise. Ne pas déduire une garantie de concurrence de la seule existence des fils.

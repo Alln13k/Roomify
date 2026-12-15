@@ -432,6 +432,7 @@ impl Provider for CodexProvider {
                 approvals: self.sessions,
                 sandbox: self.sessions,
                 files: self.sessions,
+                team_plan: self.sessions,
                 startup_check: true,
                 ..Default::default()
             },

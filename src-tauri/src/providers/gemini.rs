@@ -136,6 +136,7 @@ impl Provider for Gemini {
                 api_key: true,
                 model_selection: true,
                 model_required: true,
+                team_plan: true,
                 startup_check: true,
                 cancellation: true,
                 api_notice: Some("Clé Google AI Studio stockée dans le trousseau système. Les clés d’un même projet Google partagent leurs limites. Les messages peuvent être facturés. Texte seul, sans accès aux fichiers.".into()),

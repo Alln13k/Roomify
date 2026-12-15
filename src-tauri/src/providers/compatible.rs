@@ -219,6 +219,7 @@ impl Provider for Endpoint {
                 single_account: self.local,
                 model_selection: true,
                 model_required: true,
+                team_plan: true,
                 startup_check: true,
                 cancellation: true,
                 text_only: true,

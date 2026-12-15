@@ -32,6 +32,7 @@ export interface ProviderDescriptor {
     sandbox?: boolean;
     files?: boolean;
     startupCheck?: boolean;
+    teamPlan?: boolean;
     apiNotice?: string | null;
   };
 }

@@ -302,6 +302,7 @@ impl Provider for Native {
                 model_selection: true,
                 cancellation: true,
                 sandbox: self.google(),
+                team_plan: !self.google(),
                 startup_check: true,
                 streaming: true,
                 text_only: true,

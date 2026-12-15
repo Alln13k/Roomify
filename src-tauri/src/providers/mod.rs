@@ -51,6 +51,8 @@ pub struct Capabilities {
     #[serde(default)]
     pub single_account: bool,
     #[serde(default)]
+    pub team_plan: bool,
+    #[serde(default)]
     pub model_selection: bool,
     #[serde(default)]
     pub model_required: bool,

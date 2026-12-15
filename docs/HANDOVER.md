@@ -1,3 +1,9 @@
+## V1 · moteur de revue en mode Plan
+
+Branche v1/room après c7970d2. Graphe borné à 2–8 membres, un tour chacun. Mission et consignes explicites en JSON, contributions indépendantes après le chef, relecture après toutes les livraisons. Un seul envoi à la fois par compte, jusqu'à trois en parallèle, délai global et arrêt avec attente de destruction des tâches. Pas de projet monté. Dossier temporaire pour Codex Plan, Claude sans outils sur Windows, API texte sans fichiers. Toute demande d'autorisation arrête le parcours. Aucune écriture Build, rotation ou fusion activée.
+
+Quatre tests du moteur et quatre du transport dans un harnais Rust isolé, six tests de présentation de la roue et Clippy Windows croisé réussis. Pas encore d'essai natif ni authentifié. Prochaine action, relier les commandes à la vue et tester le chemin complet.
+
 ## 1.0 · phase B partielle, refonte globale reportée
 
 Composant de visualisation des agents sur v1/interface, sans activation dans l'application à cette étape. Roue, grille, liste, navigation clavier et indication du quota partagé. Les écrans historiques ne sont pas reconstruits. Pas de validation des trois modes ni de captures exhaustives. La phase C doit relier le composant à de vrais événements.
