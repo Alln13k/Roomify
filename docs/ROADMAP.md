@@ -1,3 +1,7 @@
+## V1 · audit initial
+
+[Plan et preuves](V1_PLAN.md). Base main 1566639, stable publiée 0.8.1. Phase A à suivre. Aucune candidate 1.0 publiée. L'ancienne proposition de décaler la Room après la 1.0 est remplacée par la phase C.
+
 ## 0.8.0 · quatre plateformes
 
 Contrôler la même révision sur Windows, Linux et les deux architectures macOS. Report de Cursor (identité du binaire Windows incertaine), OpenCode (statut non discriminant), du mode agent Gemini, de la reprise native et des installateurs non vérifiés. Essais de comptes réels à effectuer selon le [guide](test-0.8.0.md).

@@ -1,25 +1,36 @@
-# Trajectoire de Roomify vers la 1.0
+# Roomify 1.0 · audit de départ
 
-## Point de départ vérifié avant développement
+## Base observée sur GitHub
 
-Au départ de la mission, GitHub désigne v0.4.0 comme Latest. La [candidate Windows](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0-rc.1) correspond à 35bcdcc. Les quatre fichiers modifiés dans main à 3ce70e3 depuis ce tag sont documentaires. Allan déclare oralement « tout passe » sur son PC Windows pour cette candidate. Aucun détail par scénario ni essai de mise à niveau de la stable ne peut en être déduit.
+La base de travail est main à 1566639, après intégration du travail de feat/providers (83a1049), feat/mac-intel (78c9d7a) et feat/desktop-updater-081 (f9177f8). La branche providers n'est plus la base. Aucun tag 1.0 au départ.
 
-- Disponible dans la candidate · application Tauri 2 x64, comptes Codex isolés, projets et historique SQLite 007, sessions, streaming, contexte, reprise manuelle avec aperçu, modes Plan et Build, préférences et interface 0.4 conservée. Voir [architecture](ARCHITECTURE.md) et [protocole](providers.md). Le profil local Codex ne vaut pas prise en charge d’un autre fournisseur.
-- Risques connus · compatibilité MXC selon le poste, filtrage des résumés non exhaustif, écriture et suppression possibles sans nouvelle confirmation en Accès complet. Dans providers/session.rs, workspace-write et politique never dans ce mode. Contrôler à nouveau les limites du confinement en E. Ne pas modifier ce comportement en A.
-- Dette · animations héritées, traductions natives et de protocole incomplètes, contraste personnalisé, tests de longues conversations et de reprise, mesures sur matériel réel. Les [mesures](design/mesures.md) et captures Chromium simulées ne certifient ni WebView2 sur le PC d’Allan ni les comptes. Aucun nouveau bug précis signalé par Allan sur cette candidate.
-- Divergences · les mentions de refonte dans Vision et Spécifications, les anciennes versions dites actuelles et le report à 0.5.1 sont historiques. Le présent plan conserve le design et répartit les reports entre B et E. Le mode expérimental proposé en F est distinct de la 1.0.
+- [26 publications](https://github.com/Alln13k/Roomify/releases), dont 9 stables et 17 pré-releases. Aucun brouillon retourné. Les 17 pré-releases ont deux fichiers chacune et aucun latest.json. [0.8.0-rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2) existe déjà.
+- [Stable 0.8.1](https://github.com/Alln13k/Roomify/releases/tag/v0.8.1), 13 fichiers. Le [manifeste public](https://github.com/Alln13k/Roomify/releases/latest/download/latest.json) renvoie 0.8.1 pour Windows x64, macOS Intel et ARM, Linux AppImage et DEB x64. Ne jamais le rétrograder à 0.5.0. Allan rapporte un essai 0.4 → 0.5 uniquement.
+- [CI de main](https://github.com/Alln13k/Roomify/actions/runs/49650200446) verte. Le dernier [build-test manuel](https://github.com/Alln13k/Roomify/actions/runs/49590221594) concerne f61b84e, artefact 16905431805. Ce workflow existe dans preview.yml et vérifie déjà installation silencieuse, version, signature et SHA-256 sans publier.
+- Recontrôler avec `gh api 'repos/Alln13k/Roomify/releases?per_page=100' --paginate`, `git ls-remote --heads --tags origin` et le manifeste public avant tout tag.
 
-## Ordre et conditions de sortie
+## Écart fonctionnel
 
-Une branche par phase. Tester et documenter les résultats et les échecs. Exiger une CI Windows verte au SHA exact avant avance rapide de main. Publier depuis main ou tag seulement. Après A, une candidate complète par phase puis corrections si nécessaire, NSIS et .sig sans manifeste. Aucun vrai compte en CI. Ne jamais modifier les protections pour faire passer un contrôle.
+| Outil                      | Code à 1566639                                                     | Limite de validation                                              |
+| -------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Codex                      | App-server, comptes isolés, modèles, efforts, fenêtres de quota    | Revoir la rétrogradation Build sur chaque poste                   |
+| Antigravity                | CLI Windows 1.5.31, un compte, modèles et flux                     | Session système partagée, tours indépendants, pas de quota validé |
+| Gemini                     | API officielle texte, clés distinctes au trousseau, modèles, usage | Aucune session CLI ni accès aux fichiers                          |
+| OpenCode                   | Sonde ACP 1.19.6                                                   | auth list réussit même à vide                                     |
+| Cursor                     | Détection expérimentale                                            | Le binaire Windows sondé annonce Grok                             |
+| Claude Code                | Terminal Windows 2.1.347, consentement, dossiers distincts         | Isolation réelle à deux comptes à valider                         |
+| Freebuff                   | CLI publiée                                                        | Contrat de statut et confinement à vérifier                       |
+| API compatibles et locales | Absentes                                                           | Tester origines fixes, absence de fuite et annulation             |
+| Personnalisé               | roomify-text/1                                                     | Aucun outil projet implicite                                      |
 
-1. **A · 0.5.0 stable**. Versions et documentation uniquement. Comparer à la candidate, contrôler signature Tauri avec la clé déjà installée, URLs, SemVer et Latest. [Essai 0.4 → 0.5](test-0.5.0.md) séparé.
-2. **B · 0.6.0-rc.1**. Mesurer avant et après sur environnement décrit. Viser fenêtre visible sous deux secondes. Profiler bundles différés, listes virtualisées, stabilité du flux, mémoire sur plusieurs heures et fin des processus. Vérifier WAL, index, transactions, pagination, sauvegarde avant migration et IPC borné. Tester interruption, veille, perte réseau, corruption, export sans identifiants, restauration vérifiée et diagnostic expurgé. Contrôles de comptes limités au lancement, action ou erreur ciblée. Quotas par durée, cinq heures par défaut et semaine secondaire. Mesurer les usages officiels à tâche identique avec et sans reprise, références et résumé visible. Publier performance.md, token-efficiency.md et revue des cinq thèmes de 960×600 à 1920×1080 aux trois échelles, FR/EN, notes motivées et lacunes sous 8/10.
-3. **C · 0.7.0-rc.1**. Vérifier le contrat officiel des skills et les portées par version. Isoler les installations, examiner SKILL.md, scripts et empreinte avant accord pour dossier, archive ou GitHub. Aucune exécution à l’installation. Tester refus et isolation. Documenter et mesurer les skills originaux désactivables.
-4. **D · 0.8.0-rc.1**. Import strict et versionné, aperçu, empreinte, environnement minimal, confiance explicite. Réexaminer Gemini et Cursor sur sources officielles. Aucun adaptateur Claude sans accord écrit et isolation. Aucune rotation automatique de comptes.
-5. **E · 1.0.0-rc.N**. Audit sécurité, dépendances, licences, secrets et confidentialité. Revoir Accès complet et diagnostic Windows. Vérifier clavier, axe, lecteur d’écran, contraste AA, réduction des effets et langues. Tester installation, migrations depuis 0.4 à 0.7, désinstallation et retour arrière. Préparer rotation et Authenticode. Guides FR/EN et captures réelles fournies par Allan.
-6. **F · 1.1.0-rc.N**. [Proposition expérimentale](roomify-mode.md). Concurrence et confinement à prouver avant activation. Aucune fusion automatique.
+Voir [sources et conditions](providers.md). Le plafond Antigravity est imposé dans accounts.rs et AccountsPage.tsx. Le dossier courant distinct ne démontre pas une isolation du trousseau Windows. Le préfixe provenait du rendu du mode interne text. La version actuelle le masque et appelle déjà agy models. Le quota n'est pas déduit de l'usage. La vérification lance encore la découverte des modèles après un statut déconnecté. Ne jamais assimiler une liste de modèles à une preuve d'authentification.
 
-## Critères de fin de la 1.0
+## Définition de terminé
 
-Exiger les preuves de stabilité et de non-régression, installateur et mises à jour signées testés depuis les versions précédentes, audits sécurité et accessibilité clos, FR/EN complets, documentation utilisateur, budgets mesurés et aucune commande factice. Archiver par phase tests, lint, compilation, artefacts et validation humaine séparément. La stable 1.0.0 exige encore le test puis l’ordre explicite d’Allan.
+1. **A · Fournisseurs**. Vérifier séparément statut, isolation, déconnexion, modèles, usage, annulation et fin de processus. Accepter uniquement des capacités effectives, des méthodes d'installation fermées et des origines officielles. Aucun compte réel en CI.
+2. **B · Interface**. Nouveau système sombre, sélection clavier unique, trois modes, français et anglais. Contrôler contrastes, lecteur d'écran, libellés longs, cinq comptes et états aux largeurs 840, 1220 et 2000 dans chaque thème, avec captures et revue par écran ≥ 8/10.
+3. **C · Room**. Priorité au parcours de trois agents indépendants, événements réels, roue et liste, détail, arrêt global. Ensuite équipes, plafonds, file par compte, coordination, reprise, rotation tracée, branches isolées et fusion sur accord final. Tester concurrence, blocages, nettoyage et charge à huit. Aucune activité inventée.
+4. **D · Fonctions annexes**. Vérifier restauration, reprise, diagnostic, export, recherche, raccourcis, usage, notifications et mise à jour consentie. Skills en dernier uniquement.
+5. **E · Livraison**. Audit de sécurité, migration 0.5 et 0.8.1, signatures, performances mesurées et essais natifs. Une branche par phase. Aucun test retiré. Toute phase incomplète reste hors livraison et figure comme reportée dans la passation, la roadmap et le journal.
+
+Avant avance rapide de main, exiger les quatre CI natives vertes au même SHA. Depuis le tag de main, produire v1.0.0-rc.1 sous Windows avec NSIS et .sig uniquement. Vérifier les fichiers téléchargés et la signature, le classement SemVer et le manifeste stable inchangé. Une rc.2 au plus pour les corrections. Test d'Allan puis ordre distinct obligatoire pour une stable dont seules les versions et la documentation diffèrent. Aucune génération ni modification de clé.
