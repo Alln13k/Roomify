@@ -1,5 +1,11 @@
 # Mesures intermédiaires · phase B
 
+## Candidate Windows
+
+Sur [GitHub Actions Windows, commit 5d0e018](https://github.com/Alln13k/Roomify/actions/runs/49534760256), après installation NSIS silencieuse, scripts/measure.ps1 relève la fenêtre principale au bout de 162 ms par scrutation toutes les 25 ms. Au repos après dix secondes, sept processus et 388 321 280 octets de working sets cumulés (pages partagées potentiellement comptées plusieurs fois). Aucun des sept PID encore présent trois secondes après fermeture normale. Un lancement sur runner sans compte. Mesurer séparément la disponibilité de la saisie et le matériel d’Allan.
+
+Sur le même commit avec Linux x64 et Node 24.22.3, `npm run build` puis `node scripts/bundle-size.mjs` donnent une entrée de 736 121 octets (241 714 gzip) et 6 185 930 octets pour les ressources. L’avertissement Vite au-dessus de 500 ko subsiste.
+
 ## Défilement
 
 Sur Linux x64, Chromium 156.0.8078.79, build Vite servi avec `npx vite preview --host 127.0.0.1 --port 4173 --strictPort`. Dans un autre terminal, `CHROMIUM=/usr/bin/chromium SECONDS_TO_TEST=90 node scripts/endurance.mjs`. Deux mille messages et pagination simulés, 1220 × 900, mouvement réduit. Le test atteint réellement les deux extrémités, vérifie moins de 100 articles après stabilisation et relève le tas JS après collecte forcée tous les 25 cycles. Premier essai de 90 152 ms · 132 cycles, maximum échantillonné de 12 articles, tas de 11 291 152 octets au cycle 1 à 11 683 032 au cycle 126. Les conteneurs de mesure restent montés. Ni test SQLite ni certification d’absence de fuite. Durée par défaut du script sans variable · deux heures.

@@ -1,3 +1,19 @@
+# Phase B · revue de 0.6.0-rc.1
+
+Linux x64, Chromium 156.0.8078.79, données et appels Tauri simulés, mouvement réduit. Après `npm run build`, lancer `npx vite preview --host 127.0.0.1 --port 4173 --strictPort`. Définir CHROMIUM et un dossier CAPTURES temporaire hors dépôt. Rejouer avec Node les trois scripts suivants.
+
+- `scripts/layout-audit.mjs` sur les sources applicatives e91ea56 avant changement de numéro. 270 contrôles réussis, trois onglets, cinq thèmes, FR et EN, 960 × 600, 1220 × 900 et 1920 × 1080, densités Chromium 1, 1,25 et 1,5. Aucun dépassement horizontal supérieur à 2 px dans les conteneurs surveillés. Ce contrôle géométrique ne détecte pas toute superposition. L’onglet initial affiche l’état vide.
+- `scripts/studio.mjs` sur 5d0e018. Douze combinaisons de quatre thèmes et trois largeurs (840, 1220, 2000). Conversation active, autorisations, inspecteur, reprise, comptes, erreurs, paramètres et catalogue. Contraste minimal des paires testées de 6,81 sur Ciel. Pas de certification AA de toutes les surfaces.
+- `scripts/menus.mjs` sur 5d0e018. Neuf combinaisons de trois thèmes et trois largeurs. Vérification des listes, jauges et fermeture au clavier. Inspection manuelle des captures Nuit 840 des trois écrans principaux.
+
+| Écran        | Appréciation provisoire | Point à revoir sur poste réel                                                                                           |
+| ------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Conversation | 8/10                    | Champ et commandes séparés, titres longs abrégés. Vérifier la stabilité aux changements de hauteur pendant le flux.     |
+| Comptes      | 8/10                    | Actions sur une seconde ligne en vue étroite. Vérifier le détail des quotas et des noms tronqués avec lecteurs d’écran. |
+| Paramètres   | 8/10                    | Sections alignées, certains liens passent sur deux lignes. Vérifier les dialogues natifs de sauvegarde et le zoom.      |
+
+Notes de lisibilité éditoriales et limitées à l’échantillon. WebView2, mise à l’échelle réelle Windows, thèmes personnalisés arbitraires, GPU, sons et lecteur d’écran restent à valider. Les captures de test ne constituent pas des captures utilisateur.
+
 # Revue visuelle · 0.4.0-rc.3
 
 **Chromium Linux, commandes et données simulées.** Les captures ne prouvent ni le rendu Windows dans WebView2, ni une authentification, ni un taux de rafraîchissement matériel. La référence Cirrus a été décrite par écrit. Aucune ressource de cette application n’est utilisée. [Revue précédente](design-review-rc2.md).

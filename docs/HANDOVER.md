@@ -1,3 +1,7 @@
+## B · vérifications du code de la candidate
+
+Au commit 5d0e018, [CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49534754649) et [compilation de contrôle](https://github.com/Alln13k/Roomify/actions/runs/49534760256) réussies. 77 tests Rust Windows et 78 frontend. NSIS signé et installé silencieusement, version relue. [Mesures](performance.md) et [revue](design-review.md). La campagne longue de défilement a dépassé 5 800 cycles, avec pages simulées. Relever son résultat final avant de conclure. Une nouvelle compilation au SHA final est nécessaire même après changement documentaire. Aucune validation humaine de la candidate ni du passage 0.4 vers 0.5.
+
 ## Préparation de la candidate 0.6.0-rc.1
 
 Workflow preview.yml limité à main et perf/v0.6.0. Publication preview-release.yml uniquement sur main après validation Windows du même SHA. Contrôler les deux fichiers publics, la signature et le maintien de la stable 0.5.0. Ne pas publier sur le seul résultat des tests locaux. Vérifier la dernière CI et la fin des campagnes d’endurance et de géométrie.

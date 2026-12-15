@@ -1,6 +1,6 @@
 # Journal des changements
 
-## En développement · phase B, non publiée
+## 0.6.0-rc.1 · candidate Windows
 
 Export et restauration des discussions sans liens de comptes ni chemins de projets. Les fichiers .roomify en clair restent privés. Réaffecter les dossiers et comptes à la restauration.
 

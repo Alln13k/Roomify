@@ -2,7 +2,7 @@
 
 Préparation de 0.6.0-rc.1 sur perf/v0.6.0. [Procédure Windows](test-0.6.0.md), [performances](performance.md), [revue](design-review.md). La 0.5.0 conserve le canal stable.
 
-Phase B partielle sur perf/v0.6.0. [Mesures initiales](performance.md) et [protocole](token-efficiency.md). Aucune 0.6 publiée.
+Mesure des gains de consommation sur comptes réels encore à faire selon le [protocole](token-efficiency.md). Ne pas déduire d’économie de jetons des mesures de défilement.
 
 [0.5.0 stable publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) · [prochaine étape B](V1_PLAN.md)
 
