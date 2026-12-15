@@ -1,3 +1,7 @@
+## OpenCode · statut
+
+Trois profils vides Linux renvoient 0 pour auth list. Sonde Windows ajoutée. Aucune inférence de connexion à partir de ce code.
+
 ## Reprise fournisseurs · Cursor
 
 Sonde de la distribution Windows actuelle en cours. Voir la fin de providers.md. Vérifier le résultat avant de conclure sur agent.exe. Aucun nouveau compte activé.

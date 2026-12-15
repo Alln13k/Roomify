@@ -54,6 +54,9 @@ jobs:
       - name: OpenCode ACP initialize only, three empty homes
         shell: pwsh
         run: node scripts/gemini-probe.mjs "$env:RUNNER_TEMP/node_modules/opencode-windows-x64/bin/opencode.exe" opencode
+      - name: Check OpenCode status semantics without credentials
+        shell: pwsh
+        run: node scripts/opencode-status.mjs "$env:RUNNER_TEMP/node_modules/opencode-windows-x64/bin/opencode.exe"
   cursor-distribution:
     runs-on: windows-latest
     timeout-minutes: 5
