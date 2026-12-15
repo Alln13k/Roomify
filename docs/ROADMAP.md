@@ -1,3 +1,7 @@
+## 1.0 · phase B partielle, refonte globale reportée
+
+Composant de visualisation des agents sur v1/interface, sans activation dans l'application à cette étape. Roue, grille, liste, navigation clavier et indication du quota partagé. Les écrans historiques ne sont pas reconstruits. Pas de validation des trois modes ni de captures exhaustives. La phase C doit relier le composant à de vrais événements.
+
 ## 1.0 en développement · phase A partielle, livraison reportée
 
 Recherche et filtres du catalogue, capacités, contrôle des modèles, explications de quota, API compatibles et locales sur v1/providers. 84 tests frontend, lint, formatage, build web et Clippy Windows croisé réussis. Quatre tests isolés du transport Rust avec serveur local réussis. La CI native et les essais avec comptes réels restent distincts.

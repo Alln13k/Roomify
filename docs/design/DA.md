@@ -1,3 +1,13 @@
+# V1 · salle de travail
+
+Le fond sombre Black #080808, les surfaces fumées, le texte blanc cassé et les gris de tokens.css restent la base. Les couleurs good, warn et bad doublent un libellé et une icône. Les badges de fournisseur restent neutres sans source graphique officielle. Aucune animation de travail en l'absence d'événement.
+
+Inter locale 14 à 18 px et JetBrains Mono pour les données techniques. Espacements 4, 8, 12, 16, 24 et 32 px. Cartes 16 px, panneau 24 px, bord de 1 px, ombre var(--shadow). Verre limité aux panneaux, flou 16 px maximum. Transition 240 ms cubic-bezier(.2,.8,.2,1) sur transform et opacity uniquement, désactivée en mode minimal ou réduit. Lucide, focus 2 px. Noms longs ellipsés avec texte accessible complet au clavier. Commandes essentielles visibles sans survol.
+
+La roue emploie la grille si les nœuds ne tiennent pas ou si une équipe dépasse huit membres. Vue liste équivalente. Navigation fléchée, début et fin, activation par Entrée. Les impulsions suivent les livraisons réelles. Une demande de validation n'est jamais présentée comme une activité.
+
+Les écrans historiques ci-dessous n'ont pas encore été reconstruits ni notés selon ces critères.
+
 # Continuité visuelle de la stable 0.4.0
 
 Allan a demandé pendant le développement de garder l’interface de la release 0.4. Le prototype de refonte a été écarté avant publication. Aucun visuel externe fourni. Conserver la navigation centrée, le ciel, les panneaux arrondis, l’orbe de réflexion et les thèmes, y compris Windows et Personnalisé. La priorité est de pouvoir lire les libellés, vérifier les modes et agir au clavier.
