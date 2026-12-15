@@ -2206,3 +2206,211 @@ main > .toastStack:empty {
 .catalog .tile h3 svg {
   flex: none;
 }
+.catalog .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(232px, 100%), 1fr));
+  gap: 14px;
+}
+.catalog .tile {
+  background: linear-gradient(145deg, var(--veil), var(--base));
+  border-radius: var(--surface-radius);
+  gap: 10px;
+}
+.catalog .tile h3 {
+  margin: 0;
+  font-size: 1.03rem;
+}
+.catalog .tile h3 svg {
+  padding: 7px;
+  width: 34px;
+  height: 34px;
+  background: var(--subtle-accent);
+  border-radius: 11px;
+}
+.catalog .tile .wrap {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: var(--surface-border);
+}
+.catalog .tile p {
+  font-size: 0.91rem;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0;
+}
+.catalog .tile .btn {
+  height: auto;
+  min-height: 32px;
+}
+.providerState {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--muted);
+}
+.providerState::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.providerState[data-ready="true"]::before {
+  background: var(--good);
+  border-color: var(--good);
+}
+.providerSpecs summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.quotaWindows {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+}
+.quotaWindow {
+  display: grid;
+  gap: 10px;
+  background: var(--raised);
+  border: var(--surface-border);
+  padding: var(--surface-inset);
+  border-radius: var(--surface-radius);
+}
+.quotaScale {
+  height: 6px;
+  background: var(--edge);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.quotaScale span {
+  display: block;
+  height: 100%;
+  transform-origin: left center;
+  background: var(--accent);
+  border-radius: 8px;
+}
+.app .choices [role="option"] {
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 9px;
+}
+.app .choices [role="option"] .grow {
+  min-width: 0;
+  white-space: nowrap;
+}
+.app .choices [role="option"] .optionName {
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.app .choices [role="option"][aria-selected="true"] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+@keyframes enterSurface {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app[data-still="false"]
+    :is(.catalog .tile, .account, .page, .messages article.user, .quotaWindow) {
+    animation: enterSurface 175ms ease-out backwards;
+  }
+  .app[data-still="false"] :is(.catalog .tile, .account):nth-child(2) {
+    animation-delay: 30ms;
+  }
+  .app[data-still="false"] :is(.catalog .tile, .account):nth-child(n + 3) {
+    animation-delay: 60ms;
+  }
+}
+.orbFallback {
+  display: block;
+  width: 88px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--raised);
+}
+.orbFallback[data-small="true"] {
+  width: 24px;
+}
+.app[data-orb="false"] .orbFallback {
+  display: none;
+}
+.app .startup {
+  background: transparent;
+}
+.app[data-still="false"] .startup {
+  animation: enterSurface 240ms ease-out;
+}
+.app .composer {
+  border-radius: 22px;
+  border: var(--surface-border);
+  background: var(--raised);
+}
+.app .composer:focus-within {
+  border-color: var(--accent);
+}
+.app .messages article.user {
+  border-radius: 18px 18px 4px 18px;
+  background: var(--subtle-accent);
+  border: var(--surface-border);
+}
+.app .account {
+  border-radius: var(--surface-radius);
+  background: var(--veil);
+}
+.app .preferences > section {
+  border-radius: var(--surface-radius);
+  background: var(--veil);
+}
+.app .inspect {
+  border-radius: var(--surface-radius);
+  background: var(--raised);
+}
+.app .dialogBody {
+  overscroll-behavior: contain;
+}
+.app .dialogBody :is(pre, blockquote) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.app .messages article h3.row {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.app .messages article h3.row small {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.app .messages article h3.row .messageActions {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.app .composer .chips > .btn:first-child {
+  min-width: min(128px, 100%);
+  max-width: 100%;
+}
+.dialogBody progress {
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--edge);
+}
+.dialogBody progress::-webkit-progress-bar {
+  background: var(--edge);
+}
+.dialogBody progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 8px;
+}

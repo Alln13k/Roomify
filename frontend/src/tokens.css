@@ -66,3 +66,9 @@
   --pad: 16px;
   --h: 32px;
 }
+.app {
+  --surface-border: 1px solid var(--edge);
+  --surface-radius: 16px;
+  --surface-inset: 16px;
+  --subtle-accent: color-mix(in srgb, var(--accent) 10%, transparent);
+}

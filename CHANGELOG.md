@@ -1,3 +1,8 @@
+## 0.8.0-rc.2 · développement, sans publication
+
+- Clarification du catalogue, états et profils, jauges détaillées et orbe en CSS 3D. Correction de la présentation des métadonnées à largeur réduite.
+- Tests Vitest séquentiels et contrôle de trois profils texte de test.
+
 ## 0.8.0-rc.1 · pré-release publiée
 
 - Recherche insensible à la casse Unicode des titres et messages.

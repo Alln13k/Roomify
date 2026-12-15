@@ -533,6 +533,7 @@ export const english = {
     featuresUnavailable: "Information unavailable for this provider.",
   },
   labels: {
+    provider_specs: "Capabilities",
     import_text: "Import a text provider…",
     text_only: "Text only · no tools or attachments",
     text_prompt: "Message to the text provider",

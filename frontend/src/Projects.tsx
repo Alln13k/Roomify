@@ -1,3 +1,4 @@
+import { AI } from "./Orb";
 import { labelText } from "./i18n";
 import { uiText } from "./i18n";
 import { motion } from "motion/react";
@@ -744,7 +745,7 @@ export function useProjects(
       )}
       {!project || !chat ? (
         <div className="empty">
-          <span className="welcomeMark">{uiText("r")}</span>
+          <AI plain />
           <h1>
             {project
               ? uiText("commencer_une_conversation")

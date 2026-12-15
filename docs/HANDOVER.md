@@ -1,3 +1,7 @@
+## Travail en cours · 0.8.0-rc.2 non publiée
+
+feat/providers uniquement. Version de test pour artefact Windows. Catalogue, jauges, orbe CSS et validation des débordements en cours. Les quatre clients supplémentaires restent indisponibles. Lire les compléments Gemini et OpenCode dans providers.md. Conserver main et la rc.1 jusqu’à clôture.
+
 ## Préparation rc.2 · audit
 
 Comparaison Linux sur cd8344c avec npm test -- --maxWorkers=4 puis 1 (80/80 deux fois). Préférences 3799 puis 656 ms, parcours Comptes 1565 puis 1055 ms. Le quota CPU du conteneur a limité 217 périodes sur 300 pendant le premier passage. La charge amplifie la latence. Les anciens journaux indiquent un délai de 5000 ms dépassé et une attente du texte de la page différée expirée. Cause historique exacte non isolée. Fichiers Vitest séquentiels, délais et assertions conservés. Catalogue sans promesse de disponibilité et cartes adaptées aux noms longs. Travail sur feat/providers sans publication.

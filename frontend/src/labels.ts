@@ -1,4 +1,5 @@
 export const labels = {
+  provider_specs: "Capacités",
   import_text: "Importer un fournisseur texte…",
   text_only: "Texte uniquement · aucun outil, aucune pièce jointe",
   text_prompt: "Message au fournisseur texte",

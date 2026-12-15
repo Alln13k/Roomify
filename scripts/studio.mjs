@@ -6,7 +6,7 @@ const root = process.env.CAPTURES || "docs/design/captures";
 await mkdir(root, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
-  for (const theme of ["Nuit", "Black", "Ciel", "Personnalisé"])
+  for (const theme of ["Nuit", "Black", "Ciel", "Personnalisé", "Windows"])
     for (const width of [840, 1220, 2000]) {
       const page = await browser.newPage({
         viewport: { width, height: 900 },
@@ -46,6 +46,29 @@ try {
             return;
           }
           const data = await base(cmd, args);
+          if (cmd === "list_providers")
+            data.push(
+              ...[
+                "Claude Code",
+                "Gemini",
+                "OpenCode",
+                "Cursor",
+                "Personnalisé",
+              ].map((name, i) => ({
+                id: [
+                  "anthropic.claude-code",
+                  "google.gemini",
+                  "opencode.cli",
+                  "cursor.agent",
+                  "custom.provider",
+                ][i],
+                name,
+                description: "Fournisseur externe · " + "LongNom".repeat(12),
+                available: false,
+                availability: "unavailable",
+                capabilities: {},
+              })),
+            );
           if (cmd === "workspace" && data?.chats) data.chats[0].owner = "0";
           if (cmd === "workspace" && args.action.kind === "history") {
             for (const m of data)
@@ -87,11 +110,32 @@ try {
         const faults = await page.evaluate(() =>
           [
             ...document.querySelectorAll(
-              "body,.title,.app,.page,.account,.messages,.composer,.chat,.stage,.desk,.dialogBody,.rail,.row,.filters,.preferences,.themePick,.treeScroll",
+              "body,.title,.app,.page,.account,.messages,.composer,.chat,.stage,.desk,.dialogBody,.rail,.row,.filters,.preferences,.themePick,.treeScroll,.catalog .tile,.catalog .tile p,.choices [role=option]",
             ),
           ]
             .filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 2)
-            .map((e) => [e.className, e.scrollWidth - e.clientWidth]),
+            .map((e) => [
+              e.className,
+              e.parentElement.className,
+              e.textContent.slice(0, 40),
+              e.scrollWidth - e.clientWidth,
+            ]),
+        );
+        assert.ok(
+          await page.evaluate(() =>
+            [...document.querySelectorAll(".choices:popover-open")].every(
+              (e) => {
+                const r = e.getBoundingClientRect();
+                return (
+                  r.left >= 0 &&
+                  r.top >= 0 &&
+                  r.right <= innerWidth + 1 &&
+                  r.bottom <= innerHeight + 1
+                );
+              },
+            ),
+          ),
+          name + " menu",
         );
         await page.screenshot({
           path: root + "/" + theme + "-" + width + "-" + name + ".png",
@@ -111,7 +155,7 @@ try {
       }
       const click = (name) =>
         page.getByRole("button", { name, exact: true }).first().click();
-      await page.goto("http://127.0.0.1:4173");
+      await page.goto(process.env.STUDIO_URL ?? "http://127.0.0.1:4173");
       await click("Compris");
       await page.getByText("Aucun projet ouvert").waitFor();
       const ratios = await page.locator(".app").evaluate((el) => {

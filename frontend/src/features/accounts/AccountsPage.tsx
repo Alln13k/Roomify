@@ -6,11 +6,27 @@ import { Glow } from "../../components/uiverse/Glow";
 import { Manager } from "./Manager";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Users, Terminal } from "lucide-react";
+import {
+  Plus,
+  Users,
+  Terminal,
+  Box,
+  Sparkles,
+  Command,
+  MousePointer2,
+  CodeXml,
+} from "lucide-react";
 import { Button, Modal } from "../../ui";
 import { accountService, type ProviderDescriptor } from "./service";
 import { useAccounts } from "./store";
 
+const marks: Record<string, typeof Terminal> = {
+  "openai.codex": Command,
+  "anthropic.claude-code": Sparkles,
+  "cursor.agent": MousePointer2,
+  "google.gemini": Box,
+  "opencode.cli": CodeXml,
+};
 function Details({ text }: { text: string }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -252,31 +268,37 @@ export function AccountsPage() {
               const count = accounts.filter(
                 (a) => a.providerId === p.id,
               ).length;
+              const Mark = marks[p.id] ?? Terminal;
               return (
                 <section className="tile stack rmx-glasscard" key={p.id}>
                   <h3 className="row">
-                    <Terminal />
-                    {p.name}
+                    <Mark aria-hidden />
+                    <span>{p.name}</span>
                   </h3>
-                  <small>
+                  <small className="providerState" data-ready={p.available}>
                     {p.capabilities.toolDetection && !p.available
                       ? uiText("installation_ou_verification_requise")
                       : t("accounts." + p.availability, {
                           defaultValue: t("accounts.unavailable"),
                         })}
                   </small>
-                  <small>
-                    {[
-                      p.capabilities.accountLogin && uiText("compte"),
-                      p.capabilities.apiKey && labelText("api_key"),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || labelText("unavailable")}{" "}
-                    ·{" "}
-                    {p.capabilities.quota
-                      ? labelText("quota_depends_on_account")
-                      : labelText("quota_unavailable")}
-                  </small>
+                  {(p.available || p.capabilities.toolDetection) && (
+                    <details className="providerSpecs">
+                      <summary>{labelText("provider_specs")}</summary>{" "}
+                      <small>
+                        {[
+                          p.capabilities.accountLogin && uiText("compte"),
+                          p.capabilities.apiKey && labelText("api_key"),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || labelText("unavailable")}{" "}
+                        ·{" "}
+                        {p.capabilities.quota
+                          ? labelText("quota_depends_on_account")
+                          : labelText("quota_unavailable")}
+                      </small>
+                    </details>
+                  )}
                   {p.capabilities.toolDetection ? (
                     <Details text={displayPath(p.description)} />
                   ) : (

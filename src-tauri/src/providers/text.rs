@@ -583,7 +583,14 @@ mod tests {
         assert!(matches!(p.login(&a).await?, ConnectionState::Connected));
         assert!(matches!(p.status(&b).await?, ConnectionState::Disconnected));
         p.login(&b).await?;
+        let c = uuid::Uuid::new_v4().to_string();
+        assert!(matches!(p.status(&c).await?, ConnectionState::Disconnected));
+        p.login(&c).await?;
         p.logout(&a).await?;
+        assert!(matches!(p.status(&a).await?, ConnectionState::Disconnected));
+        assert!(matches!(p.status(&c).await?, ConnectionState::Connected));
+        p.logout(&c).await?;
+        assert!(matches!(p.status(&c).await?, ConnectionState::Disconnected));
         assert!(matches!(
             p.verify(&b).await?.state,
             ConnectionState::Connected

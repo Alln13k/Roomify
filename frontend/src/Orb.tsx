@@ -1,10 +1,16 @@
 import { lazy, Suspense } from "react";
-const Loader = lazy(() =>
-  import("./components/uiverse/AI").then((module) => ({ default: module.AI })),
-);
-export function AI(props: React.ComponentProps<typeof Loader>) {
+const Loader = lazy(() => import("./GlassOrb"));
+export function AI(props: {
+  small?: boolean;
+  calm?: boolean;
+  plain?: boolean;
+}) {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <span aria-hidden className="orbFallback" data-small={!!props.small} />
+      }
+    >
       <Loader {...props} />
     </Suspense>
   );

@@ -153,7 +153,12 @@ export function Choice({
                 (k === "Home" || k === "End"))
             )
               return;
-            if (k === "Enter" && list[index]) pick(list[index]);
+            if (
+              (k === "Enter" ||
+                (k === " " && !(e.target instanceof HTMLInputElement))) &&
+              list[index]
+            )
+              pick(list[index]);
             else if (k === "Home") move(0);
             else if (k === "End") move(list.length - 1);
             else if (k === "ArrowDown" || k === "ArrowUp")

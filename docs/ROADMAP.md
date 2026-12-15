@@ -1,3 +1,7 @@
+## Préparation de la rc.2
+
+Priorité aux parcours de comptes officiels et à la lisibilité. Aucune promotion avant intégrations vérifiées et audit de tous les écrans.
+
 ## Priorité actuelle · 0.8.0-rc.1 publiée en pré-release
 
 Fournisseurs avant la reprise des skills 0.7. Étude et contrat texte indépendant de Codex. Reportés de 0.6 hors de cette candidate, la récupération après corruption de base, la passe animations et les mesures comparatives de jetons réels. Pas de nouvelle stable sans ordre d’Allan.

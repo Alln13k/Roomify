@@ -287,3 +287,5 @@ La [CLI](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/web/src/con
 ## Cursor · vérification rc.2
 
 Le contrôle HTTP de [l'adresse officielle](https://cursor.com/docs/cli/overview) aboutit encore à [Grok Build](https://docs.grok.com/build/overview). Aucun support de compte Cursor par cette autre CLI déduit de la redirection. Version Windows et mécanisme de séparation des profils non établis. Ne pas lancer un binaire au nom approchant.
+
+OpenCode propose également un [gestionnaire de comptes Console](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/cli/cmd/account.ts) par navigateur. La commande est marquée describe false et absente du --help 1.19.6 observé. L'accès à la Console ne démontre pas une authentification des modèles via ce compte. Ne pas invoquer cette commande non documentée dans l'adaptateur.

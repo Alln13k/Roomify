@@ -21,7 +21,7 @@ export const quotaSettings = create(
 export function Quota({ id }: { id?: string }) {
   const meta = useMetadata((s) => (id ? s[id] : undefined)),
     [open, set] = useState(false);
-  const { n, label, warning } = quotaView(
+  const { n, label, warning, short, week } = quotaView(
     meta,
     quotaSettings((s) => s.period),
   );
@@ -96,6 +96,39 @@ export function Quota({ id }: { id?: string }) {
       </button>
       {open && (
         <Modal title={uiText("quota_du_compte")} onClose={() => set(false)}>
+          <div className="quotaWindows">
+            {[short, week].map((w, i) => {
+              const time = new Date((w?.reset ?? 0) * 1000);
+              return (
+                <section className="quotaWindow" key={i}>
+                  <div className="row">
+                    <strong className="grow">
+                      {i ? uiText("week") : "5 h"}
+                    </strong>
+                    <b>{w ? w.remaining + " %" : uiText("unavailable")}</b>
+                  </div>
+                  {w && (
+                    <div className="quotaScale" aria-hidden>
+                      <span
+                        style={{
+                          transform: "scaleX(" + w.remaining / 100 + ")",
+                        }}
+                      />
+                    </div>
+                  )}
+                  {w?.reset && Number.isFinite(time.getTime()) ? (
+                    <small>
+                      ↻{" "}
+                      {time.toLocaleString(locale, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </small>
+                  ) : null}
+                </section>
+              );
+            })}
+          </div>
           <p>{detail}</p>
         </Modal>
       )}
