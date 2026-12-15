@@ -1,18 +1,12 @@
-## Détection npm commune
+## Portage expérimental vérifié en CI · après v0.8.0-rc.2
 
-La CI 49614398657 a détecté une erreur Rust E0382 sur Windows et Linux avant les tests. La recherche emprunte maintenant le nom du paquet pour vérifier les deux sous-dossiers. Test ajouté pour les deux variantes Linux et le filtrage par système. Relancer les trois jobs.
+[Contrat permanent des trois plateformes](PLATFORMS.md) · [CI du code 2de088d](https://github.com/Alln13k/Roomify/actions/runs/49615630376) · [Essai Mac Intel](test-mac-intel.md) · [Essai Linux](test-linux.md)
 
-## Compatibilité permanente · Windows x64, Mac Intel et Linux x64
+Windows x64, Mac Intel et Linux x64 compilés. Tests réussis sur le même commit (82 frontend, 90 Rust Windows, 99 Rust sur chaque cible Unix). Test de version Codex CLI 0.173.0 sur les trois systèmes sans compte. Mac et Linux ont créé la base SQLite et sont restés ouverts lors du test de démarrage. Contrôle du DMG et des deux SHA-256 réussi. Le premier contrôle après compilation Mac ne localisait pas la commande en échec. La cause exacte reste inconnue. Le contrôle final lit le nom du binaire dans Info.plist, vérifie x86_64 et attend la base avec un délai borné.
 
-[Contrat obligatoire](PLATFORMS.md) demandé par Allan. Première compilation macOS Intel obtenue à 20b0123 avec 98 tests Rust réussis, contrôle post-compilation en échec avant le DMG. Relance avec contrôle du démarrage et ajout du client Linux Ubuntu 24.04 amd64. Vérifier les trois jobs du même commit et les artefacts avant toute diffusion. Aucun essai humain ni publication de ces ports.
+Ces deux artefacts CI reprennent le numéro interne 0.8.0-rc.2 mais proviennent du commit indiqué, postérieur au tag Windows. Aucune nouvelle publication. Stable 0.5.0 inchangée. À valider sur machines réelles avant diffusion : installation, interface, trousseau, connexion et échanges Codex, isolation, autorisations, arrêt, réouverture et conservation des données. Pas de notarisation Apple. Pas de mise à jour automatique Mac ou Linux.
 
-## Mac Intel · intégration du client
-
-[Procédure et limites](test-mac-intel.md). Détection des binaires Intel et contrôle des réponses du bac à sable testés sur jeux de données locaux. CI native requise pour le DMG et le test de version de la CLI officielle sans compte.
-
-## Portage Mac Intel en cours · feat/mac-intel
-
-Base Windows [v0.8.0-rc.2 publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2). Client macOS Intel expérimental, Codex uniquement. Vérifier la CI Mac Intel et Windows avant diffusion. Aucun changement de stable, aucune validation utilisateur Mac. Les notes plus anciennes ci-dessous sont historiques.
+### Historique antérieur au portage
 
 ## Sauvegarde · test Windows f61b84e · rc.2 non publiée
 

@@ -2,7 +2,7 @@
 
 **Règle permanente dès le portage de v0.8.0-rc.2** — Maintenir et compiler Windows x64, macOS Intel x86_64 et Linux x86_64 à chaque évolution. Lire le [contrat des plateformes](docs/PLATFORMS.md). Exiger les trois CI vertes sur le même commit avant fusion ou livraison. Les ports Mac et Linux restent expérimentaux jusqu’à validation réelle.
 
-[Build Windows de travail](https://github.com/Alln13k/Roomify/actions/runs/49573818471/artifacts/16897871080) · [Test de l’interface](docs/test-0.8.0.md) · [Captures avec données simulées](docs/design/captures/rc2/). La rc.2 reste en développement. Seul Codex permet de connecter un compte directement dans Roomify.
+[Pré-release Windows v0.8.0-rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2) · [Essai Mac Intel](docs/test-mac-intel.md) · [Essai Linux x64](docs/test-linux.md) · [Test de l’interface](docs/test-0.8.0.md) · [Captures avec données simulées](docs/design/captures/rc2/). Les ports expérimentaux Mac et Linux prennent en charge Codex uniquement.
 
 [Stable Windows 0.5.0](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) · [Test de mise à jour](docs/test-0.5.0.md) · [Compatibilité](docs/providers.md)
 [Guide de la candidate 0.8.0-rc.1](docs/test-0.8.0.md) · Import de clients texte compatibles. Aucun service supplémentaire fourni. Voir les [fiches des fournisseurs](docs/providers.md).

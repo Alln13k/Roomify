@@ -1,4 +1,9 @@
-## 0.8.0-rc.2 · développement, sans publication
+## Après 0.8.0-rc.2 · artefacts de test
+
+- Client Tauri sur macOS Intel et Linux amd64 avec Codex. Builds natifs DMG et DEB, tests de démarrage et contrôles SHA-256.
+- Compatibilité Windows, Mac Intel et Linux inscrite dans le cahier des charges, les instructions de reprise et la CI.
+
+## 0.8.0-rc.2 · pré-release Windows publiée
 
 - Adaptateurs de travail Claude Code et Antigravity CLI avec terminal officiel, consentement et flux sans reprise. Aucune validation de compte réel.
 - Clarification du catalogue, états et profils, jauges détaillées et orbe en CSS 3D. Correction de la présentation des métadonnées à largeur réduite.

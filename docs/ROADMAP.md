@@ -1,6 +1,6 @@
 ## Compatibilité permanente · Windows x64, Mac Intel et Linux x64
 
-[Contrat obligatoire](PLATFORMS.md) demandé par Allan. Première compilation macOS Intel obtenue à 20b0123 avec 98 tests Rust réussis, contrôle post-compilation en échec avant le DMG. Relance avec contrôle du démarrage et ajout du client Linux Ubuntu 24.04 amd64. Vérifier les trois jobs du même commit et les artefacts avant toute diffusion. Aucun essai humain ni publication de ces ports.
+[Contrat permanent](PLATFORMS.md). Les trois constructions natives sont obligatoires pour les versions à venir. Première CI commune réussie. Prochaine validation sur machines réelles avec comptes, avant diffusion des ports expérimentaux.
 
 ## Validation des adaptateurs natifs
 
