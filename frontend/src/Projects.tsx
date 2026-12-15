@@ -1,5 +1,5 @@
 import { AI } from "./Orb";
-import { labelText } from "./i18n";
+import { labelText, locale } from "./i18n";
 import { uiText } from "./i18n";
 import { motion } from "motion/react";
 import { useInspection } from "./features/accounts/store";
@@ -217,6 +217,23 @@ export function useProjects(
     navigate("accounts");
   };
   const help = () => show(uiText("raccourcis"));
+  async function exportChat() {
+    if (!chat || busy) return;
+    const english = locale === "en-US";
+    actionFail("");
+    wait(true);
+    try {
+      await invoke("export_markdown", { id: chat.id, english });
+    } catch {
+      actionFail(
+        english
+          ? "Export refused. Check for sensitive content, empty history, size (16 MiB) or an existing file."
+          : "Export refusé. Vérifiez le contenu sensible, l’historique vide, la taille (16 Mio) ou l’existence du fichier.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
   const commands = [
     ["k", uiText("commandes"), () => show(uiText("commandes"))],
     ["o", uiText("ouvrir_un_dossier"), () => void run("create")],
@@ -300,11 +317,18 @@ export function useProjects(
       uiText("retirer_le_projet"),
       () => show(uiText("retirer_le_projet")),
     ],
+    [
+      "m",
+      locale === "en-US"
+        ? "Export conversation as Markdown"
+        : "Exporter la conversation en Markdown",
+      () => void exportChat(),
+    ],
   ] as const;
   function disabled(k: string) {
     return (
       (["n", "e", "Delete"].includes(k) && !project) ||
-      (["i", "r", "j", "d", "Backspace"].includes(k) && !chat)
+      (["i", "r", "j", "d", "m", "Backspace"].includes(k) && !chat)
     );
   }
 
@@ -513,7 +537,7 @@ export function useProjects(
         >
           <CardMenu>
             {(menu === "chat"
-              ? [commands[11], commands[12], commands[15]]
+              ? [commands[11], commands[12], commands[17], commands[15]]
               : [commands[2], commands[10]]
             )
               .filter(Boolean)

@@ -120,3 +120,26 @@ it("ouvre le sélecteur, lit le cache et change de compte sans vérifier", async
   expect(call.mock.calls.every((c) => c[0] === "workspace")).toBe(true);
   cleanup();
 });
+
+it("exporte seulement le fil sélectionné et garde le chemin côté natif", async () => {
+  const data = {
+    projects: [{ id: "p", name: "Exemple" }],
+    chats: [{ project: "p", id: "t", title: "Sujet", context: [] }],
+  };
+  call.mockReset().mockImplementation(async (cmd, payload) => {
+    if (cmd === "export_markdown") return false;
+    if (payload?.action?.kind === "history") return [];
+    return { ...data, selected: "p" };
+  });
+  render(<View />);
+  fireEvent.click(await screen.findByText("Exemple"));
+  fireEvent.click(await screen.findByText("Sujet"));
+  fireEvent.keyDown(window, { ctrlKey: true, key: "m" });
+  await vi.waitFor(() =>
+    expect(call).toHaveBeenCalledWith("export_markdown", {
+      id: "t",
+      english: false,
+    }),
+  );
+  cleanup();
+});

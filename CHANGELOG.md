@@ -1,3 +1,7 @@
+## 1.0 · phase D partielle, livraison reportée
+
+Export Markdown d'une conversation avec Ctrl+M, via la palette ou le menu du fil. Lecture SQLite ordonnée hors pagination, corps en blocs de texte inertes, refus des marqueurs sensibles connus, limite de 16 Mio et création sans écrasement par dialogue natif. Aucune métadonnée de compte, référence ou journal ajouté. Le contenu saisi reste à vérifier avant partage. Tests ciblés UI et rendu SQLite isolé réussis, dialogue natif à valider. Impression, raccourcis personnalisés, notifications, tableau d'usage et skills reportés.
+
 ## 1.0 · phase C expérimentale, livraison reportée
 
 Sur v1/room, interface de revue Plan reliée au moteur 95f1660. Équipe, compte, rôle, modèle, effort, consignes, journal en mémoire, roue, liste et arrêt global. 91 tests web passés. 120 captures Chromium avec données de test, cinq thèmes et trois largeurs. Pas de compte réel. La livraison reste bloquée par les scénarios non réalisés de coordination autonome, rotation, approbations non bloquantes, reprise, Build isolé et fusion. Aucun tag et aucune modification du canal stable.

@@ -36,6 +36,7 @@ mod room;
 pub mod secrets;
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod tool_update;
+mod transcript;
 mod update_diagnostics;
 #[cfg(any(windows, target_os = "macos", target_os = "linux", test))]
 pub mod update_manifest;
@@ -84,6 +85,7 @@ fn main() -> anyhow::Result<()> {
             commands::revoke_terminal,
             workspace::workspace,
             archive::portable_archive,
+            transcript::export_markdown,
             conversation::ask,
             room::start_room,
             room::stop_room,
