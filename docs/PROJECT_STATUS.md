@@ -1,3 +1,7 @@
+## V1 · API texte en développement
+
+OpenRouter et Ollama utilisent un adaptateur commun sur v1/providers. Tests réseau locaux ajoutés, CI native en attente. Aucun accès utilisateur testé. OpenCode, Cursor et Freebuff restent indisponibles. L'interface générale et la Room ne font pas partie de cette étape.
+
 ## V1 · phase A en cours
 
 v1/providers hérite des correctifs b7bfd70. Capacités de session et limite de compte partagé déclarées par les adaptateurs. Pas de second profil Antigravity sans isolation démontrée. Pas de tag. Suite prévue sur les catalogues et la protection des clés.

@@ -1,3 +1,10 @@
+## V1 · transport compatible Chat Completions
+
+Texte uniquement, réponse finale sans flux, sans outils ni historique distant. Origines dans compatible.rs, aucune URL fournie par le frontend. GET models filtre les noms, sans garantie que chaque référence accepte le chat. POST chat/completions restitue le modèle annoncé et usage.total_tokens si disponible. Refus des réponses partielles, appels d'outils et redirections. Seules les erreurs catégorisées remontent. Vérification avec serveurs de test en boucle locale. Aucun compte réel validé.
+
+- [OpenRouter](https://openrouter.ai/docs/api/reference/overview) · [conditions](https://openrouter.ai/terms). GET /api/v1/key en plus du catalogue public. La clé reste dans le trousseau entre deux requêtes HTTPS. Envoi à des opérateurs tiers selon le routage OpenRouter.
+- [Ollama](https://docs.ollama.com/api/openai-compatibility) · [conditions](https://ollama.com/terms). Serveur personnel sans authentification sur la boucle locale IPv4, port 11434, sans proxy. Un profil de connexion par serveur. Le serveur choisi peut relayer des demandes à distance, vérifier les modèles et le service qui écoute avant l'envoi. La déconnexion ne ferme pas le serveur.
+
 ## V1 · Freebuff reporté
 
 La [CLI de Freebuff](https://freebuff.com) existe. Le [paquet npm 0.2.39](https://www.npmjs.com/package/freebuff/v/0.2.39) documente npm install -g freebuff et le lancement interactif. Les [publications du distributeur](https://github.com/CodebuffAI/codebuff-community/releases?q=freebuff-v) fournissent les binaires. Aucune preuve suffisante dans la notice consultée d'un statut authentifié automatisable, d'une isolation de comptes Windows et d'un protocole de contrôle des écritures. Pas d'intégration ni d'exécution. Consulter la [confidentialité](https://freebuff.com/privacy-policy).

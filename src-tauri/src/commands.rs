@@ -29,6 +29,7 @@ impl AppState {
     pub fn new(db: Connection, root: PathBuf) -> Result<Self, providers::RegistryError> {
         let mut registry = providers::builtins()?;
         registry.replace(Box::new(providers::gemini::Gemini))?;
+        providers::compatible::register(&mut registry)?;
         #[cfg(windows)]
         providers::text::restore(&db, &root, &mut registry);
         #[cfg(windows)]
@@ -452,6 +453,10 @@ pub async fn authenticate_account(
         return Err(error("disabled", "Ce compte est désactivé."));
     }
 
+    if provider.text_api().is_some() {
+        crate::environment::account_home(&state.root, &account.provider_id, &account.id)
+            .map_err(|_| error("storage", "Dossier de compte indisponible."))?;
+    }
     let provided = api_key.map(zeroize::Zeroizing::new);
     if provider.text_api().is_some() && account.auth_method == "api_key" {
         state
@@ -574,6 +579,12 @@ pub async fn check_account_status(
         .lock()
         .map_err(|_| error("busy", "Cache indisponible."))?
         .remove(&account.id);
+    if provider.text_api().is_some() && account.lifecycle != "active" {
+        return Err(error(
+            "disconnected",
+            "Reconnectez ce profil avant vérification.",
+        ));
+    }
     let status = provider.verify(&account.id).await.map_err(provider_error)?;
     let db = state
         .db
@@ -626,6 +637,10 @@ pub async fn disconnect_account(
         .db
         .lock()
         .map_err(|_| error("storage", "Stockage indisponible."))?;
+    if provider.text_api().is_some() {
+        accounts::set_lifecycle(&db, &account.id, "pending")
+            .map_err(|_| error("storage", "Impossible d’enregistrer la déconnexion."))?;
+    }
     accounts::mark_checked(&db, &account.id)
         .map_err(|_| error("storage", "Impossible d’enregistrer la déconnexion."))?;
     Ok(())

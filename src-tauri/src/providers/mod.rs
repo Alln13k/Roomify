@@ -2,6 +2,7 @@ pub mod build_profile;
 pub mod codex;
 pub mod codex_discovery;
 pub mod codex_rpc;
+pub mod compatible;
 pub mod custom;
 pub mod gemini;
 pub mod session;
@@ -160,6 +161,7 @@ pub type ProviderFuture<'a, T> =
 #[derive(Clone, Copy)]
 pub enum TextApi {
     Gemini,
+    Compatible(compatible::Endpoint),
 }
 impl TextApi {
     pub async fn turn(
@@ -170,6 +172,7 @@ impl TextApi {
         emit: impl FnMut(serde_json::Value) -> Result<(), &'static str>,
     ) -> Result<String, &'static str> {
         match self {
+            Self::Compatible(api) => api.turn(account, req, rx, emit).await,
             Self::Gemini => gemini::turn(account, req, rx, emit).await,
         }
     }

@@ -502,11 +502,15 @@ export function Manager({
                           ? [
                               {
                                 value: "account",
-                                label: label(
-                                  chosen.id === "openai.codex"
-                                    ? "chatgpt"
-                                    : "accountMethod",
-                                ),
+                                label:
+                                  chosen.capabilities.singleAccount &&
+                                  !chosen.capabilities.toolDetection
+                                    ? "Serveur local"
+                                    : label(
+                                        chosen.id === "openai.codex"
+                                          ? "chatgpt"
+                                          : "accountMethod",
+                                      ),
                               },
                             ]
                           : []),
@@ -521,7 +525,9 @@ export function Manager({
                   <p>{current.provider.capabilities.apiNotice}</p>
                 )}
                 {auth === "account" ? (
-                  <p>{label("signInInfo")}</p>
+                  current?.provider?.capabilities.apiNotice ? null : (
+                    <p>{label("signInInfo")}</p>
+                  )
                 ) : (
                   <div className="row">
                     <label className="grow">
