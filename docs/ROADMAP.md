@@ -1,5 +1,7 @@
 # Roadmap
 
+Phase B partielle sur perf/v0.6.0. [Mesures initiales](performance.md) et [protocole](token-efficiency.md). Aucune 0.6 publiée.
+
 [0.5.0 stable publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) · [prochaine étape B](V1_PLAN.md)
 
 | Jalon  | Version cible | Objectif et critère principal                                                                                                                                                                  |

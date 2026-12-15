@@ -1,7 +1,5 @@
 import { Choice } from "./Choice";
 import { glossary } from "./strings";
-import changes from "../../CHANGELOG.md?raw";
-import licenses from "../../THIRD_PARTY_NOTICES.md?raw";
 import { labelText } from "./i18n";
 import { uiText } from "./i18n";
 import { Sky } from "./Sky";
@@ -23,7 +21,7 @@ import { Quota } from "./Quota";
 import { Appearance, appearance, tone } from "./Appearance";
 import { Tools, ToolMonitor } from "./Tools";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { create } from "zustand";
@@ -51,7 +49,6 @@ import {
   remaining,
   footerQuota,
 } from "./features/accounts/metadata";
-import { AccountsPage } from "./features/accounts/AccountsPage";
 import { Updates } from "./Update";
 import { Protection, ContextSettings, useMode } from "./Conversation";
 import { useProjects } from "./Projects";
@@ -59,6 +56,39 @@ import { Button, Clip, Modal, Toast } from "./ui";
 import { mix, sound, unlock, tones, type Cue } from "./sound";
 import { channel } from "./display";
 declare const __VERSION__: string;
+const AccountsPage = lazy(async () => ({
+  default: (await import("./features/accounts/AccountsPage")).AccountsPage,
+}));
+
+export function AboutDocument({ kind }: { kind: "changes" | "licenses" }) {
+  const [text, setText] = useState<string>();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    const doc =
+      kind === "changes"
+        ? import("../../CHANGELOG.md?raw")
+        : import("../../THIRD_PARTY_NOTICES.md?raw");
+    void doc.then(
+      (module) => {
+        if (active) setText(module.default);
+      },
+      () => {
+        if (active) setText(uiText("unavailable"));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [open, kind]);
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>{uiText(kind)}</summary>
+      {open && <pre className="document">{text ?? uiText("chargement")}</pre>}
+    </details>
+  );
+}
 const display = create(
   persist(() => ({ level: glossary.automatique as string, reduce: false }), {
     name: "roomify.display.v1",
@@ -623,7 +653,11 @@ export function App() {
           <div className="workspace" hidden={page !== "chat"}>
             {projects.body}
           </div>
-          {page === "accounts" && <AccountsPage />}
+          {page === "accounts" && (
+            <Suspense fallback={<p role="status">{uiText("chargement")}</p>}>
+              <AccountsPage />
+            </Suspense>
+          )}
           {(about || settings) && (
             <div className="settingsLayout" data-about={about}>
               {settings && (
@@ -693,14 +727,8 @@ export function App() {
                       </div>
                     </div>
                     <Star />
-                    <details>
-                      <summary>{uiText("changes")}</summary>
-                      <pre className="document">{changes}</pre>
-                    </details>
-                    <details>
-                      <summary>{uiText("licenses")}</summary>
-                      <pre className="document">{licenses}</pre>
-                    </details>
+                    <AboutDocument kind="changes" />
+                    <AboutDocument kind="licenses" />
                     <details>
                       <summary>{labelText("advanced_settings")}</summary>
                       <Button

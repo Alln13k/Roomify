@@ -1,5 +1,9 @@
 # Journal des changements
 
+## En développement · phase B, non publiée
+
+Chargement différé des comptes et des documents intégrés. Conservation du retour à la ligne pendant le flux et nettoyage de la coloration syntaxique. Mesures du JavaScript dans docs/performance.md.
+
 ## 0.5.0 — stable
 
 Promotion de la 0.5.0-rc.1 après le retour global d’Allan sous Windows. Même interface, sélecteurs, réglages de texte et de mouvement, français et anglais sur les écrans principaux. Aucun changement de comportement, de schéma ni de clé de mise à jour. Les animations héritées et traductions restantes suivent le plan v1.

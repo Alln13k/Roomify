@@ -1,3 +1,7 @@
+## Phase B · travail intermédiaire
+
+Différer les écrans et textes secondaires sans toucher aux contrôles de lancement. Conserver les préférences et la version de base tant qu’aucune candidate n’est prête. Distinguer taille du module initial et taille totale. Utiliser uniquement les compteurs officiels pour une future comparaison authentifiée, soumise à accord sur le budget. Aucune estimation convertie en consommation.
+
 ## Phase A · promotion autorisée
 
 Allan déclare oralement « tout passe » sur 0.5.0-rc.1 sous Windows. Conserver les sources et la clé. L’essai de mise à niveau reste distinct. Le [plan](V1_PLAN.md) remplace les anciennes mentions de refonte et de 0.5.1. Répartir les animations en B et la traduction exhaustive en E. Conserver les anciens rapports comme historique.

@@ -15,7 +15,7 @@ import { RefreshCw } from "lucide-react";
 import { useAttachments } from "./Attachments";
 import { refreshCatalog } from "./features/accounts/service";
 import { recheck, useAccounts } from "./features/accounts/store";
-import { Fragment } from "react";
+import { Fragment, memo } from "react";
 import { WrapText, RotateCcw } from "lucide-react";
 import { Inspector } from "./Inspector";
 
@@ -53,7 +53,7 @@ import { displayPath, failure } from "./display";
 import { useTranslation } from "react-i18next";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
-import Markdown from "react-markdown";
+import Markdown, { type Components } from "react-markdown";
 import gfm from "remark-gfm";
 import { Button, Modal } from "./ui";
 
@@ -100,28 +100,42 @@ type Frame = {
   thread?: string;
 };
 function Code({ source, language }: { source: string; language: string }) {
-  const [lines, set] = useState<{ content: string; color?: string }[][]>();
+  const [highlight, set] = useState<{
+    source: string;
+    language: string;
+    lines: { content: string; color?: string }[][];
+  }>();
+  const lines =
+    highlight?.source === source && highlight.language === language
+      ? highlight.lines
+      : undefined;
   const [wrap, wrapLines] = useState(false);
-  const [copied, copy] = useState(false);
+  const [copied, copy] = useState<string>();
   useEffect(() => {
     let active = true;
     if (source.length < 65536 && language)
       void import("shiki/bundle/web")
         .then(async (shiki) => {
-          if (!Object.hasOwn(shiki.bundledLanguages, language)) return;
+          if (!active || !Object.hasOwn(shiki.bundledLanguages, language))
+            return;
           const { createJavaScriptRegexEngine } =
             await import("shiki/engine/javascript");
+          if (!active) return;
           const highlighter = await shiki.createHighlighter({
             langs: [language as keyof typeof shiki.bundledLanguages],
             themes: ["github-dark"],
             engine: createJavaScriptRegexEngine(),
           });
-          const tokens = highlighter.codeToTokens(source, {
-            lang: language as keyof typeof shiki.bundledLanguages,
-            theme: "github-dark",
-          });
-          highlighter.dispose();
-          if (active) set(tokens.tokens);
+          try {
+            if (!active) return;
+            const tokens = highlighter.codeToTokens(source, {
+              lang: language as keyof typeof shiki.bundledLanguages,
+              theme: "github-dark",
+            });
+            set({ source, language, lines: tokens.tokens });
+          } finally {
+            highlighter.dispose();
+          }
         })
         .catch(() => {});
     return () => {
@@ -144,12 +158,12 @@ function Code({ source, language }: { source: string; language: string }) {
           onClick={() =>
             void navigator.clipboard
               .writeText(source)
-              .then(() => copy(true))
-              .catch(() => copy(false))
+              .then(() => copy(source))
+              .catch(() => copy(undefined))
           }
         >
           <Copy />
-          {copied ? uiText("copie") : uiText("copier")}
+          {copied === source ? uiText("copie") : uiText("copier")}
         </Button>
       </div>
       <pre className={wrap ? "wrapCode" : ""}>
@@ -172,30 +186,27 @@ function Code({ source, language }: { source: string; language: string }) {
     </section>
   );
 }
-export function Answer({ body }: { body: string }) {
+const markdownComponents: Components = {
+  img: () => null,
+  a: ({ children }) => <span>{children}</span>,
+  pre: ({ node }) => {
+    const child = node?.children[0];
+    if (child?.type !== "element" || child.children[0]?.type !== "text")
+      return null;
+    const language = String(child.properties.className ?? "").replace(
+      "language-",
+      "",
+    );
+    return <Code source={child.children[0].value} language={language} />;
+  },
+};
+export const Answer = memo(function Answer({ body }: { body: string }) {
   return (
-    <Markdown
-      skipHtml
-      remarkPlugins={[gfm]}
-      components={{
-        img: () => null,
-        a: ({ children }) => <span>{children}</span>,
-        pre: ({ node }) => {
-          const child = node?.children[0];
-          if (child?.type !== "element" || child.children[0]?.type !== "text")
-            return null;
-          const language = String(child.properties.className ?? "").replace(
-            "language-",
-            "",
-          );
-          return <Code source={child.children[0].value} language={language} />;
-        },
-      }}
-    >
+    <Markdown skipHtml remarkPlugins={[gfm]} components={markdownComponents}>
       {body}
     </Markdown>
   );
-}
+});
 function readable(v: unknown): string {
   if (Array.isArray(v)) return v.map(readable).join("\n");
   if (v && typeof v === "object")

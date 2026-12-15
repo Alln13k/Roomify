@@ -1,3 +1,11 @@
+# Phase B · sauvegarde sur perf/v0.6.0
+
+Base main 8ffbbf9. Seule la phase A est publiée. Aucune fusion ni publication de B. Version de travail encore 0.5.0. Découpage Comptes et À propos, composants Markdown stables, coloration nettoyée, script de tailles. 76 tests frontend locaux, lint et build réussis. [Mesures](performance.md), [protocole](token-efficiency.md), [test provisoire](test-0.6.0.md). Vérifier la CI du dernier SHA de branche avant reprise.
+
+Blocage des mesures réelles de consommation · aucun poste Windows connecté d’Allan dans cet environnement et aucun compte autorisé en CI. Obtenir l’accord d’Allan pour un essai local borné et son budget de tours. Ne demander ni identifiants ni journaux. Avant cet essai, instrumenter les compteurs officiels par fil, sans confondre capacité et consommation.
+
+Travail restant en B · virtualisation et pagination, profils et animations, endurance, SQLite et sauvegardes, IPC, reprise et restauration, diagnostics, audit des vérifications de comptes, mesures de consommation et matrice visuelle. Ne pas publier ce travail partiel. C à F non développées. [Proposition F uniquement](roomify-mode.md).
+
 # Phase A · 0.5.0
 
 La [stable 0.5.0](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) est Latest, publiée le 15 décembre 2026 à b3722ce. Allan déclare oralement « tout passe » sur la candidate Windows. [Mise à niveau depuis 0.4.0](test-0.5.0.md) non validée. Le code est identique à la rc.1 après normalisation des six lignes de version. Lint, format, 72 tests frontend et 79 Rust Linux réussis. [CI de branche](https://github.com/Alln13k/Roomify/actions/runs/49511288052) dont 72 tests Rust Windows, [main](https://github.com/Alln13k/Roomify/actions/runs/49512645526), [tag](https://github.com/Alln13k/Roomify/actions/runs/49512654342) et [publication Windows](https://github.com/Alln13k/Roomify/actions/runs/49512654398) réussies.
