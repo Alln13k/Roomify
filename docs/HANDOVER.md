@@ -1,3 +1,7 @@
+## Contrôle des imports 0.8.0-rc.1
+
+Les définitions et programmes passent par les contrôles de chemins. Le registre conserve les approbations sans lancer les clients externes. Test supplémentaire de réouverture et de refus de substitution. [Procédure Windows](test-0.8.0.md). Régression en cours. Aucun compte réel utilisé.
+
 ## Interface 0.8.0-rc.1 sur feat/providers
 
 Import par sélecteurs natifs, vérification manuelle et reprise texte sans références. Tests ciblés du catalogue et du basculement réussis avec simulations. CI complète, artefact et publication encore à contrôler. Les skills restent isolés.

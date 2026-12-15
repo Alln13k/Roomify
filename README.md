@@ -1,6 +1,7 @@
 # Roomify
 
 [Stable Windows 0.5.0](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) · [Test de mise à jour](docs/test-0.5.0.md) · [Compatibilité](docs/providers.md)
+[Guide de la candidate 0.8.0-rc.1](docs/test-0.8.0.md) · Import de clients texte compatibles. Aucun service supplémentaire fourni. Voir les [fiches des fournisseurs](docs/providers.md).
 
 Roomify organise les projets, comptes et discussions Codex sous Windows. Vérifiez le résumé avant tout changement de compte. Aucun renvoi automatique. Les autres services restent indisponibles. **Accès complet peut modifier ou supprimer les fichiers du projet sans nouvelle confirmation.** Utilisez un dossier jetable.
 

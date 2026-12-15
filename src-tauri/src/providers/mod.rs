@@ -174,9 +174,13 @@ pub async fn prepare_turn(
     if text_only && write {
         return Err("Écriture indisponible pour ce fournisseur.".into());
     }
-    let (mut cmd,guard,version)=provider.session_command(account).await.map_err(|e| {
- if text_only {e.to_string()} else {"Vérifiez le binaire approuvé et sa version (Codex 0.173.0 minimum pour les conversations).".into()}
- })?;
+    let (mut cmd, guard, version) = provider.session_command(account).await.map_err(|error| {
+        if text_only {
+            return error.to_string();
+        }
+        "Vérifiez le binaire approuvé et sa version (Codex 0.173.0 minimum pour les conversations)."
+            .to_owned()
+    })?;
     if !text_only {
         cmd.current_dir(cwd);
     }

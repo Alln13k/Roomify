@@ -31,6 +31,23 @@ pub struct Definition {
     protocol: String,
 }
 impl Definition {
+    pub fn read(path: &Path, app: &Path) -> Result<Self> {
+        use std::io::Read;
+        if path.extension().and_then(|v| v.to_str()) != Some("json")
+            || crate::attachments::sensitive(path)
+        {
+            return Err(BAD);
+        }
+        crate::attachments::validate(path, app).map_err(|_| BAD)?;
+        let mut bytes = Vec::new();
+        crate::attachments::open(path)
+            .map_err(|_| BAD)?
+            .take(4097)
+            .read_to_end(&mut bytes)
+            .map_err(|_| BAD)?;
+        Self::parse(&bytes)
+    }
+
     pub fn parse(bytes: &[u8]) -> Result<Self> {
         if bytes.len() > 4096 {
             return Err(BAD);
@@ -64,6 +81,7 @@ pub struct Trust {
 }
 fn lock(path: &Path) -> Result<(std::fs::File, String)> {
     if !path.is_absolute()
+        || !crate::workspace::clean(&path.to_string_lossy())
         || !path.is_file()
         || path.extension().and_then(|v| v.to_str()) != Some("exe")
         || path.to_str().is_none_or(|s| {
@@ -85,7 +103,56 @@ fn lock(path: &Path) -> Result<(std::fs::File, String)> {
     let (file, hash) = super::codex::locked_fingerprint(path)?;
     Ok((file, hash.iter().map(|b| format!("{b:02x}")).collect()))
 }
+pub fn restore(db: &rusqlite::Connection, root: &Path, registry: &mut super::Registry) {
+    let Ok(mut query) = db.prepare("SELECT name,value FROM settings WHERE name GLOB 'text_tool:*'")
+    else {
+        return;
+    };
+    let Ok(rows) = query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+    else {
+        return;
+    };
+    for (key, value) in rows.flatten() {
+        let Ok(trust) = serde_json::from_str::<Trust>(&value) else {
+            continue;
+        };
+        if key != format!("text_tool:{}", trust.id()) {
+            continue;
+        }
+        if let Ok(p) = trust.provider(root.to_owned()) {
+            let _ = registry.register(p);
+        }
+    }
+}
 impl Trust {
+    pub fn install(
+        self,
+        db: &rusqlite::Connection,
+        root: &Path,
+        registry: &mut super::Registry,
+    ) -> std::result::Result<(), &'static str> {
+        const INVALID: &str = "Enregistrement impossible.";
+        let id = self.id().to_owned();
+        let value = serde_json::to_string(&self).map_err(|_| INVALID)?;
+        let provider = self.provider(root.to_owned()).map_err(|_| INVALID)?;
+        let occupied: bool = db
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM accounts WHERE provider_id=?)",
+                [&id],
+                |r| r.get(0),
+            )
+            .map_err(|_| INVALID)?;
+        if occupied || registry.get(&id).is_ok() {
+            return Err("Identifiant déjà utilisé. Choisissez un nouvel identifiant.");
+        }
+        db.execute(
+            "INSERT INTO settings (name,value) VALUES (?,?)",
+            rusqlite::params![format!("text_tool:{id}"), value],
+        )
+        .map_err(|_| INVALID)?;
+        registry.register(provider).map_err(|_| INVALID)
+    }
+
     pub fn new(definition: Definition, path: &Path) -> Result<Self> {
         let path = path.canonicalize().map_err(|_| BAD)?;
         let (_, digest) = lock(&path)?;
@@ -384,6 +451,36 @@ mod tests {
             effort: None,
             images: vec![],
         }
+    }
+    #[test]
+    fn trust_reopens_without_execution_or_account_reassignment() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir_in(std::env::current_dir()?)?;
+        let root = dir.path().join("app");
+        let files = dir.path().join("imports");
+        std::fs::create_dir(&root)?;
+        std::fs::create_dir(&files)?;
+        let file = files.join("provider.json");
+        std::fs::write(&file, DOC)?;
+        let sensitive = files.join("credentials.json");
+        std::fs::write(&sensitive, DOC)?;
+        assert!(Definition::read(&sensitive, &root).is_err());
+        let exe = files.join("program.exe");
+        std::fs::write(&exe, b"inert test file")?;
+        let trust = Trust::new(Definition::read(&file, &root)?, &exe)?;
+        let mut db = rusqlite::Connection::open_in_memory()?;
+        crate::database::migrate(&mut db)?;
+        let mut registry = super::super::builtins()?;
+        trust
+            .clone()
+            .install(&db, &root, &mut registry)
+            .map_err(anyhow::Error::msg)?;
+        crate::accounts::create(&db, &registry, trust.id(), "Compte A", "account")?;
+        let mut reopened = super::super::builtins()?;
+        restore(&db, &root, &mut reopened);
+        let caps = reopened.get(trust.id())?.descriptor().capabilities;
+        assert!(caps.text_only && caps.streaming && !caps.quota && !caps.api_key);
+        assert!(trust.install(&db, &root, &mut reopened).is_err());
+        Ok(())
     }
     #[test]
     fn strict_text_declaration() {

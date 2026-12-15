@@ -28,25 +28,11 @@ pub struct AppState {
 impl AppState {
     pub fn new(db: Connection, root: PathBuf) -> Result<Self, providers::RegistryError> {
         let mut registry = providers::builtins()?;
-        if let Ok(mut query) =
-            db.prepare("SELECT name,value FROM settings WHERE name LIKE 'text_tool:%'")
-        {
-            if let Ok(rows) =
-                query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
-            {
-                for (key, value) in rows.flatten() {
-                    if let Ok(trust) = serde_json::from_str::<providers::text::Trust>(&value) {
-                        if key == format!("text_tool:{}", trust.id()) {
-                            if let Ok(p) = trust.provider(root.clone()) {
-                                let _ = registry.register(p);
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        providers::text::restore(&db, &root, &mut registry);
         if let Some(p) = providers::custom::Profile::load(&root) {
-            p.register(&mut registry)?
+            if registry.get(&p.id).is_err() {
+                p.register(&mut registry)?
+            }
         }
         Ok(Self {
             db: Mutex::new(db),
@@ -677,7 +663,7 @@ pub(crate) async fn probe_catalog(
 #[tauri::command]
 pub async fn import_text_provider(state: tauri::State<'_, AppState>) -> Result<bool, String> {
     use providers::text::{Definition, Trust};
-    use std::io::Read;
+    let app = state.root.clone();
     const INVALID: &str = "Définition v3 ou exécutable local invalide.";
     let picked =
         tauri::async_runtime::spawn_blocking(move || -> Result<Option<Trust>, &'static str> {
@@ -688,16 +674,7 @@ pub async fn import_text_provider(state: tauri::State<'_, AppState>) -> Result<b
             else {
                 return Ok(None);
             };
-            if !path.is_file() || path.extension().and_then(|v| v.to_str()) != Some("json") {
-                return Err(INVALID);
-            }
-            let mut bytes = Vec::new();
-            std::fs::File::open(path)
-                .map_err(|_| INVALID)?
-                .take(4097)
-                .read_to_end(&mut bytes)
-                .map_err(|_| INVALID)?;
-            let definition = Definition::parse(&bytes).map_err(|_| INVALID)?;
+            let definition = Definition::read(&path, &app).map_err(|_| INVALID)?;
             let Some(path) = rfd::FileDialog::new()
                 .set_title("Programme compatible roomify-text/1")
                 .add_filter("Application", &["exe"])
@@ -705,6 +682,7 @@ pub async fn import_text_provider(state: tauri::State<'_, AppState>) -> Result<b
             else {
                 return Ok(None);
             };
+            crate::attachments::validate(&path, &app).map_err(|_| INVALID)?;
             let trust = Trust::new(definition, &path).map_err(|_| INVALID)?;
             if !crate::attachments::confirm(
                 "Faire confiance à ce programme ?",
@@ -719,28 +697,8 @@ pub async fn import_text_provider(state: tauri::State<'_, AppState>) -> Result<b
     let Some(trust) = picked else {
         return Ok(false);
     };
-    let id = trust.id().to_owned();
-    let value = serde_json::to_string(&trust).map_err(|_| INVALID)?;
-    let provider = trust.provider(state.root.clone()).map_err(|_| INVALID)?;
     let mut registry = state.providers.write().map_err(|_| INVALID)?;
     let db = state.db.lock().map_err(|_| INVALID)?;
-    // Never let a different executable access an existing account's home or threads.
-    let key = format!("text_tool:{id}");
-    let occupied: bool = db
-        .query_row(
-            "SELECT EXISTS(SELECT 1 FROM accounts WHERE provider_id=?)",
-            [&id],
-            |r| r.get(0),
-        )
-        .map_err(|_| INVALID)?;
-    if occupied || registry.get(&id).is_ok() {
-        return Err("Identifiant déjà utilisé. Choisissez un nouvel identifiant.".into());
-    }
-    db.execute(
-        "INSERT INTO settings (name,value) VALUES (?,?)",
-        params![key, value],
-    )
-    .map_err(|_| INVALID)?;
-    registry.register(provider).map_err(|_| INVALID)?;
+    trust.install(&db, &state.root, &mut registry)?;
     Ok(true)
 }
