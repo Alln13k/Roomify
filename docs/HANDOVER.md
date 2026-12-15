@@ -1,6 +1,6 @@
-## 0.8.1 · intégration
+## [Stable 0.8.1 publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.8.1)
 
-Première installation manuelle sur Mac et Linux depuis la 0.8.0. Vérifier les deux DMG et leurs archives .app.tar.gz, le DEB et l’AppImage, les signatures et le manifeste avant diffusion. Ne jamais substituer le format d’une autre cible.
+[CI native](https://github.com/Alln13k/Roomify/actions/runs/49637382078) verte sur f9177f8. Après deux annulations de runner Apple Silicon sur le tag, la [publication Windows](https://github.com/Alln13k/Roomify/actions/runs/49648147196) a repris les artefacts Unix de la CI verte du même commit. Contrôle public des 13 SHA-256 et des cinq signatures Tauri liées à la version 0.8.1 réussi. Le manifeste propose Windows, macOS Intel et Apple Silicon, Linux DEB et AppImage. Première installation manuelle depuis 0.8.0 sur Mac et Linux. Le remplacement réel et le redémarrage restent à tester avec une stable ultérieure selon [la procédure](releasing.md).
 
 ## Stable 0.8.0 publiée
 
