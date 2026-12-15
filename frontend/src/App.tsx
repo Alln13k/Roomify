@@ -13,7 +13,8 @@ import { Star } from "./components/uiverse/Star";
 import { credits } from "./components/uiverse/credits";
 import { CardMenu } from "./components/uiverse/CardMenu";
 import { useTheme } from "./Appearance";
-import { Search, Users } from "lucide-react";
+import { Room, RoomStop } from "./Room";
+import { Search, Users, Network } from "lucide-react";
 import { OutputLimit } from "./Activity";
 import { ContinuitySettings } from "./Continuity";
 import { tools } from "./Tools";
@@ -376,9 +377,9 @@ export function App() {
   const useLoaded = useAccounts((s) => s.loaded);
   const theme = useTheme();
   const { accent, compact: dense, customBase, customAccent } = appearance();
-  const [page, go] = useState<"chat" | "accounts" | "settings" | "about">(
-    "chat",
-  );
+  const [page, go] = useState<
+    "chat" | "accounts" | "room" | "settings" | "about"
+  >("chat");
   const [mini, fold] = useState(() => innerWidth < 1100),
     [menu, toggle] = useState(false),
     [error, fail] = useState(false),
@@ -612,12 +613,21 @@ export function App() {
             items={[
               { name: uiText("conversation"), icon: <MessageSquare /> },
               { name: uiText("comptes"), count, icon: <Users /> },
+              { name: "Roomify", icon: <Network /> },
               { name: uiText("parametres"), icon: <Settings /> },
             ]}
-            index={page === "chat" ? 0 : page === "accounts" ? 1 : 2}
+            index={
+              page === "chat"
+                ? 0
+                : page === "accounts"
+                  ? 1
+                  : page === "room"
+                    ? 2
+                    : 3
+            }
             onChange={(i) => {
               filter("");
-              go((["chat", "accounts", "settings"] as const)[i]);
+              go((["chat", "accounts", "room", "settings"] as const)[i]);
             }}
           />
           <div className="row actionsTop">
@@ -729,6 +739,7 @@ export function App() {
           </div>
         </aside>
         <main>
+          <RoomStop />
           <div className="stack toastStack" id="notices" />
           {error && <Toast>{uiText("commande_de_fenetre_indisponible")}</Toast>}
           {!useLoaded && (
@@ -739,6 +750,7 @@ export function App() {
           <div className="workspace" hidden={page !== "chat"}>
             {projects.body}
           </div>
+          {page === "room" && <Room />}
           {page === "accounts" && (
             <Suspense fallback={<p role="status">{uiText("chargement")}</p>}>
               <AccountsPage />

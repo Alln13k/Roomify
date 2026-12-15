@@ -1,3 +1,7 @@
+# Développement 1.0
+
+Aucun lien de distribution V1 à ce stade. [Essais des fournisseurs](test-1.0.0.md) et [revue en équipe](test-room.md). Les captures de la Room utilisent des données fictives et un transport IPC de test dans Chromium. Elles ne constituent pas une démonstration de compte authentifié. Ne pas coller de secret dans les consignes, le journal ou un rapport. Les notes suivantes sont historiques.
+
 # Test Windows 0.5.0-rc.1
 
 Réservé à Allan avant [rotation de clé](rotation-cle.md). Windows x64, WebView2, [protocole détaillé](test-0.5.0.md), [captures simulées](design/captures). La version stable reste 0.4.0. Télécharger uniquement le NSIS de la publication officielle après vérification de son empreinte. SmartScreen peut avertir en l’absence de signature Authenticode. Au moindre doute, arrêter.

@@ -1,3 +1,9 @@
+# V1 · Room en développement
+
+[Captures de test](design/captures/room) sous Chromium Linux. Profil de mouvement réduit, données de test et IPC simulé. Le pied de page reprend le numéro de la base de travail 0.8.1. La Room n'est pas distribuée dans cette stable. Contrôler les largeurs de la barre supérieure, du panneau et des cartes ainsi que les intersections entre nœuds avec `scripts/test-room.mjs` après compilation web et prévisualisation Vite sur localhost:4215.
+
+La première revue du thème Black à 1220 px a montré un nom tronqué pour le chef de projet. La largeur des nœuds à trois membres a été augmentée. Les noms très longs restent abrégés, disponibles par infobulle et dans le panneau. Le choix de la grille dépend de la largeur réelle du panneau. La validation de la note par écran, du lecteur d'écran et du contraste AA reste ouverte.
+
 # Phase B · revue de 0.6.0-rc.1
 
 Linux x64, Chromium 156.0.8078.79, données et appels Tauri simulés, mouvement réduit. Après `npm run build`, lancer `npx vite preview --host 127.0.0.1 --port 4173 --strictPort`. Définir CHROMIUM et un dossier CAPTURES temporaire hors dépôt. Rejouer avec Node les trois scripts suivants.

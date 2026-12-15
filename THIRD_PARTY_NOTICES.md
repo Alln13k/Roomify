@@ -1,3 +1,7 @@
+## V1 · développement
+
+Les nouveaux écrans réutilisent les dépendances existantes, notamment Lucide et les polices embarquées. Aucun logo tiers ajouté à ce stade. Les noms de services appartiennent à leurs titulaires et n'impliquent aucune affiliation.
+
 ## 0.5.0
 
 Aucune dépendance ni création tierce ajoutée. Les adaptations de 0.4 restent attribuées ci-dessous. Les polices sont locales. Le journal et ces licences sont consultables hors ligne dans À propos.

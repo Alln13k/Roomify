@@ -1,3 +1,7 @@
+# V1 · point intermédiaire sur v1/room
+
+Après intégration de la Room, build Vite Linux x64, Node 24.22.3, `node scripts/bundle-size.mjs`. Entrée index-BKWX8WBP.js de 755 539 octets, 248 626 sous gzip. Ressources totales 6 219 829 octets. L'avertissement de taille Vite reste présent. Les essais de géométrie à huit agents ne mesurent ni les images par seconde ni la consommation native. Démarrage, mémoire, longues conversations et charge soutenue restent à mesurer.
+
 # Mesures intermédiaires · phase B
 
 ## Candidate Windows

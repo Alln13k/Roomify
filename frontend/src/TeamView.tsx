@@ -30,7 +30,7 @@ export type Member = {
   model: string;
   phase: Phase;
 };
-export type Link = { from: number; to: number; seq: number };
+export type Link = { from: number; to: number; seq: number; live?: boolean };
 export function point(i: number, n: number) {
   const a = (2 * Math.PI * i) / n - Math.PI / 2;
   return { x: 50 + 36 * Math.cos(a), y: 50 + 38 * Math.sin(a) };
@@ -93,7 +93,7 @@ export function TeamView({
               strokeDasharray=".6 1.4"
               strokeWidth=".2"
             />
-            {links.map(({ from, to, seq }) => {
+            {links.map(({ from, to, seq, live = true }) => {
               if (from >= n || to >= n || from < 0 || to < 0) return null;
               const a = point(from, n),
                 b = point(to, n);
@@ -107,19 +107,21 @@ export function TeamView({
                     stroke="currentColor"
                     strokeWidth=".32"
                   />
-                  <g transform={`translate(${a.x} ${a.y})`}>
-                    <circle
-                      className="teamPulse"
-                      r=".75"
-                      fill="currentColor"
-                      style={
-                        {
-                          "--dx": b.x - a.x + "px",
-                          "--dy": b.y - a.y + "px",
-                        } as React.CSSProperties
-                      }
-                    />
-                  </g>
+                  {live && (
+                    <g transform={`translate(${a.x} ${a.y})`}>
+                      <circle
+                        className="teamPulse"
+                        r=".75"
+                        fill="currentColor"
+                        style={
+                          {
+                            "--dx": b.x - a.x + "px",
+                            "--dy": b.y - a.y + "px",
+                          } as React.CSSProperties
+                        }
+                      />
+                    </g>
+                  )}
                 </g>
               );
             })}

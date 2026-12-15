@@ -1,3 +1,5 @@
+> **Branche de développement 1.0** · [Plan](docs/V1_PLAN.md) · [Test des fournisseurs](docs/test-1.0.0.md) · [Room en Plan](docs/test-room.md). Les nouveautés de cette branche ne font pas partie de la [stable 0.8.1](https://github.com/Alln13k/Roomify/releases/tag/v0.8.1). La Room expérimente une revue textuelle de deux à huit agents. Les contributions circulent entre les comptes sélectionnés et peuvent être facturées. Aucun projet n'est transmis à la Room. Les captures Chromium utilisent des données de test.
+
 # Roomify
 
 [Dernière version stable](https://github.com/Alln13k/Roomify/releases/latest) · [Compatibilité](docs/providers.md) · [Essais](docs/test-0.8.0.md) · [Plateformes](docs/PLATFORMS.md)

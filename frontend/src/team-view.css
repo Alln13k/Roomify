@@ -161,3 +161,12 @@
     animation: teamDelivery 400ms ease-out;
   }
 }
+
+@container (min-width:560px) {
+  .teamView[data-size="3"] .teamNode {
+    width: min(33%, 205px);
+  }
+  .teamView[data-size="3"] .teamWheel {
+    height: max(41rem, min(88cqw, 750px));
+  }
+}

@@ -1,3 +1,7 @@
+## 1.0 · phase C expérimentale, livraison reportée
+
+Sur v1/room, interface de revue Plan reliée au moteur 95f1660. Équipe, compte, rôle, modèle, effort, consignes, journal en mémoire, roue, liste et arrêt global. 91 tests web passés. 120 captures Chromium avec données de test, cinq thèmes et trois largeurs. Pas de compte réel. La livraison reste bloquée par les scénarios non réalisés de coordination autonome, rotation, approbations non bloquantes, reprise, Build isolé et fusion. Aucun tag et aucune modification du canal stable.
+
 ## 1.0 · phase B partielle, refonte globale reportée
 
 Composant de visualisation des agents sur v1/interface, sans activation dans l'application à cette étape. Roue, grille, liste, navigation clavier et indication du quota partagé. Les écrans historiques ne sont pas reconstruits. Pas de validation des trois modes ni de captures exhaustives. La phase C doit relier le composant à de vrais événements.
