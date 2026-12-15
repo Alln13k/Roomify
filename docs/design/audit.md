@@ -9,3 +9,11 @@ Défaut reproduit dans Choice.test, Fin intercepté même dans une recherche san
 Pour 0.5, workflow manuel build-test (preview.yml) sur feat/v0.5 ou main. Artefact Roomify-test- suivi du SHA, vérification de signature puis installation silencieuse et lecture de version. Aucune publication dans ce workflow.
 
 Avant promotion, le workflow manuel de publication sur main exige la CI main du même SHA et récupère uniquement le build-test Windows réussi du même commit (branche de travail ou main). Il revérifie les deux noms et la signature avec la clé embarquée, puis publie les deux fichiers uniquement. La mesure facultative du démarrage sur le runner après dépôt de l’artefact ne déclenche aucune connexion.
+
+## Build de travail 1669090
+
+[195 captures](captures/rc2/) du frontend de production dans Chromium Linux. Les données, cinq comptes aux noms longs et les interactions Tauri sont simulées dans le test. Le thème Windows utilise les préférences du navigateur. Les captures ne valident ni le rendu Windows ni les fournisseurs.
+
+Avec le serveur de [mesures](mesures.md) lancé, exécuter `STUDIO_URL=http://127.0.0.1:4174 CHROMIUM=/usr/bin/chromium CAPTURES=/tmp/room080final node scripts/studio.mjs`. La matrice croise 840, 1220 et 2000 px de large sur 900 px de haut avec Nuit, Ciel, Black, Personnalisé et Windows. États contrôlés pour chaque combinaison — assistant, autorisation, bascule, catalogue, chargement, comptes, conversation, erreur, inspecteur, menu, palette, paramètres et écran vide.
+
+Le premier contrôle a repéré un débordement de 3 px à 840 px avec inspecteur. Après correction du retour à la ligne, les contrôles de largeur des éléments ciblés (tolérance de 2 px) et de position des menus passent. Minimum de contraste des paires mesurées de 6,81 pour 1. Les captures restent à examiner individuellement. Les contrastes sur fonds translucides, les lecteurs d’écran, les échelles Windows et la couverture anglaise restent à vérifier.
