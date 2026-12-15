@@ -21,6 +21,19 @@ fn client(key: &[u8]) -> Result<Client, &'static str> {
         .build()
         .map_err(|_| BAD)
 }
+fn safe_model(s: &str, key: &[u8]) -> bool {
+    valid(s)
+        && crate::workspace::clean(s)
+        && !s.as_bytes().windows(key.len().max(1)).any(|w| w == key)
+}
+
+#[test]
+fn echoed_secrets_are_never_model_labels() {
+    let key = b"synthetic-reflection";
+    assert!(!safe_model("gemini-synthetic-reflection", key));
+    assert!(safe_model("gemini-2.5-flash", key));
+}
+
 fn valid(s: &str) -> bool {
     s.starts_with("gemini-")
         && s.len() < 128
@@ -86,7 +99,11 @@ fn classify(status: u16, chat: bool, body: &Value) -> Result<(), &'static str> {
 async fn check(key: &[u8]) -> Result<Verification, ProviderError> {
     let result = async {
         let v = send(client(key)?.get(format!("{ROOT}?pageSize=1000")), false).await?;
-        Ok::<_, &str>(models(&v))
+        let mut list = models(&v);
+        list.retain(|m| safe_model(m, key));
+        list.sort();
+        list.dedup();
+        Ok::<_, &str>(list)
     }
     .await;
     let (state, list) = match result {
@@ -102,6 +119,9 @@ async fn check(key: &[u8]) -> Result<Verification, ProviderError> {
     })
 }
 impl Provider for Gemini {
+    fn text_api(&self) -> Option<TextApi> {
+        Some(TextApi::Gemini)
+    }
     fn descriptor(&self) -> Descriptor {
         Descriptor {
             id: ID.into(),
@@ -192,7 +212,7 @@ pub async fn turn(
     }
     let actual = v["modelVersion"]
         .as_str()
-        .filter(|m| valid(m))
+        .filter(|m| safe_model(m, &key))
         .unwrap_or_default();
     emit(
         json!({"thread":r.thread.unwrap_or_else(||uuid::Uuid::new_v4().to_string()),"effectiveMode":"text","model":actual,"usageTokens":v["usageMetadata"]["totalTokenCount"].as_u64()}),

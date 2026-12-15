@@ -1,3 +1,7 @@
+## V1 · Gemini
+
+[Liste des modèles](https://ai.google.dev/api/models) pour la vérification sans génération, [generateContent](https://ai.google.dev/api/generate-content) pour le texte. Le transport direct existant est réservé aux adaptateurs intégrés. Refus des redirections et des identifiants de modèle contenant la clé, y compris dans modelVersion. Une erreur HTTP ne doit pas transmettre son corps aux diagnostics. Le [mode clé de Gemini CLI](https://geminicli.com/docs/get-started/authentication/) et ACP ne sont pas activés, faute d'essai de confinement complet.
+
 # Contrat V1 en développement
 
 La déclaration Rust distingue sélection et obligation d'un modèle, raisonnement, reprise, annulation, diff, approbations, bac à sable, fichiers et vérification au démarrage. La limite singleAccount est appliquée lors de la création en Rust et dans le catalogue. Une option déclarée reste soumise au statut et au catalogue effectifs du compte. Les entrées historiques ci-dessous décrivent des étapes successives.

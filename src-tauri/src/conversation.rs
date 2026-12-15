@@ -296,7 +296,7 @@ pub async fn ask(
         log.push(json!({"kind":"Effort demandé","state":level}))
     }
 
-    let prepared = if account.provider_id == crate::providers::gemini::ID {
+    let prepared = if provider.text_api().is_some() {
         None
     } else {
         Some(crate::providers::prepare_turn(provider.as_ref(), &owner, cwd, write).await?)
@@ -421,7 +421,11 @@ pub async fn ask(
         let _ = child.wait().await;
         result
     } else {
-        crate::providers::gemini::turn(&owner, req, rx, record).await
+        provider
+            .text_api()
+            .ok_or(CLI)?
+            .turn(&owner, req, rx, record)
+            .await
     };
     if let Ok(mut reports) = state.reports.lock() {
         if result.as_ref().is_err_and(|e| {

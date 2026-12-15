@@ -158,7 +158,9 @@ pub async fn list_providers(state: tauri::State<'_, AppState>) -> Result<Vec<Des
         .map(|registry| {
             let mut list = registry.list();
             #[cfg(any(target_os = "macos", target_os = "linux"))]
-            list.retain(|p| p.id == "openai.codex" || p.id == providers::gemini::ID);
+            list.retain(|p| {
+                p.id == "openai.codex" || registry.get(&p.id).is_ok_and(|p| p.text_api().is_some())
+            });
             for (id, present) in detected {
                 if let Some(item) = list.iter_mut().find(|p| p.id == id && !p.available) {
                     item.availability = if present { "installed" } else { "toolMissing" }.into();
@@ -451,7 +453,7 @@ pub async fn authenticate_account(
     }
 
     let provided = api_key.map(zeroize::Zeroizing::new);
-    if account.provider_id == providers::gemini::ID {
+    if provider.text_api().is_some() && account.auth_method == "api_key" {
         state
             .reports
             .lock()
@@ -466,12 +468,12 @@ pub async fn authenticate_account(
             {
                 return Err(error(
                     "verificationFailed",
-                    "Clé refusée ou projet Google non autorisé.",
+                    "Clé refusée ou accès non autorisé.",
                 ));
             }
         }
     }
-    let validated = account.provider_id == providers::gemini::ID && provided.is_some();
+    let validated = provider.text_api().is_some() && provided.is_some();
     let result = if account.auth_method == "api_key" {
         let secret_account = account.id.clone();
         let secret = tokio::task::spawn_blocking(move || {
@@ -767,8 +769,8 @@ pub(crate) async fn probe_catalog(
 ) -> Result<(Vec<String>, providers::Features), CommandError> {
     use std::process::Stdio;
     let unavailable = || error("models", "Catalogue indisponible.");
-    if provider.descriptor().id == providers::gemini::ID
-        || providers::terminal::supported(&provider.descriptor().id)
+    if provider.descriptor().capabilities.text_only
+        && provider.descriptor().capabilities.model_selection
     {
         let report = provider.verify(id).await.map_err(provider_error)?;
         if report.state != providers::ConnectionState::Connected {

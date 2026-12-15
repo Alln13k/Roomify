@@ -155,7 +155,30 @@ pub struct QuotaWindow {
 pub type ProviderFuture<'a, T> =
     std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, ProviderError>> + Send + 'a>>;
 
+/// Only built-in adapters can select a network transport. Imported definitions
+/// cannot supply an endpoint or opt in to access the keyring.
+#[derive(Clone, Copy)]
+pub enum TextApi {
+    Gemini,
+}
+impl TextApi {
+    pub async fn turn(
+        self,
+        account: &str,
+        req: session::Request,
+        rx: tokio::sync::mpsc::Receiver<session::Control>,
+        emit: impl FnMut(serde_json::Value) -> Result<(), &'static str>,
+    ) -> Result<String, &'static str> {
+        match self {
+            Self::Gemini => gemini::turn(account, req, rx, emit).await,
+        }
+    }
+}
+
 pub trait Provider: Send + Sync {
+    fn text_api(&self) -> Option<TextApi> {
+        None
+    }
     fn descriptor(&self) -> Descriptor;
     fn session_command<'a>(
         &'a self,
