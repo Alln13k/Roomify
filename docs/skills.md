@@ -2,6 +2,8 @@
 
 ## Contrat et limites
 
+Une seconde sonde sur ces deux versions a vérifié la réactivation (effectiveEnabled vrai puis nouvelle lecture de la liste) et l’absence persistante du skill dans B. Aucun de ces profils temporaires n’était authentifié.
+
 Un [skill Codex](https://developers.openai.com/codex/skills/) décrit une procédure dans SKILL.md, avec nom et description en en-tête YAML. Il peut inclure ressources et scripts. Codex peut le sélectionner par description ou sur demande. Vérifier tout le contenu avant de l’activer. Un skill ne reçoit aucun droit supplémentaire de Roomify. Les demandes d’outils restent soumises aux protections Codex et aux décisions de l’utilisateur. Refuser toute demande inattendue.
 
 Vérifications Linux en profils temporaires sans connexion, CLI officielles 0.173.0 et 0.177.4. Un skill témoin dans le dossier skills du CODEX_HOME A apparaît dans skills/list (scope user, enabled true), puis skills/config/write avec le chemin du SKILL.md et enabled false le désactive. Une seconde lecture forceReload le confirme. Le profil B ne le voit pas. Aucun tour de modèle. Aucune conclusion sur le coût en jetons ou les comptes réels.

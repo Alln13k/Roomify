@@ -1,3 +1,15 @@
+## Arrêt de la reprise · phase C partielle
+
+Branche feat/v0.7.0. Code testé à 16b97f2, [CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49547786953) et [build de contrôle](https://github.com/Alln13k/Roomify/actions/runs/49547787234) réussis. 80 tests frontend, 88 Rust Linux et 82 Rust Windows. [Artefact temporaire pour Allan](https://github.com/Alln13k/Roomify/actions/runs/49547787234/artifacts/16882374766). NSIS signé et installé silencieusement. SHA-256 de l’installateur `8f70a946711ce457fd87718ac8f9e0eeb037e5660e5ef5b72e0cff318fbf880a`. Aucune release ni fusion de C. Le commit documentaire qui suit ne change pas le binaire.
+
+Blocage précis · le plan C exige de mesurer les skills originaux. Les CLI 0.173.0 et 0.177.4 ont confirmé découverte, désactivation, réactivation et isolation entre profils temporaires. Elles ne fournissent aucune consommation de modèle sans tour réel. Pour la suite, Allan doit pouvoir essayer le build Windows et décider du budget de comparaison sur son poste. [Protocole](test-0.7.0.md). Ne jamais demander les identifiants. Tester également sur Windows l’installation depuis un dossier, ZIP et GitHub, les refus et les comptes. Aucune validation utilisateur inférée.
+
+B reste partielle, [bilan détaillé](bilan-0.6.0.md). Ne pas confondre 0.6.0-rc.1 disponible et achèvement du plan initial. Stable 0.5.0 inchangée. Autres fournisseurs inactifs. D et E non entamées sur cette reprise.
+
+## Périmètre à reprendre
+
+Allan signale que les autres comptes restent indisponibles. Le code confirme que seul Codex est opérationnel. [Écart au plan initial de la 0.6](bilan-0.6.0.md). La publication d’une candidate ne clôt pas B. Ne pas déduire une autorisation d’intégration de Claude Code ni de rotation automatique des comptes. D et E non commencées dans cette reprise. La clé reste inchangée.
+
 ## C · contrôle avant essai réel
 
 Préparer un build-test 0.7.0-rc.1 sur feat/v0.7.0 uniquement pour Allan. Ne pas déclencher preview-release.yml qui cible encore la 0.6 et ne doit être adapté qu’après validation des conditions de sortie. L’essai des compteurs officiels nécessite un poste avec compte réel et l’accord d’Allan pour les tours de comparaison. Aucun accès aux comptes de son PC ici. Conserver la branche sans fusion dans l’intervalle.
