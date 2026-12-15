@@ -1,3 +1,18 @@
+## Vérification de la version 0.8.0
+
+1. Sauvegarder les données, comparer le SHA-256 du paquet et installer sur un profil de test. Vérifier démarrage et conservation des projets.
+2. Sous Windows sans agy ou Claude, ouvrir Installer. Annuler puis vérifier l’absence de fichier. Relancer, contrôler commande, liens et destination avant accord. Vérifier version, terminal et redétection.
+3. Codex, créer deux comptes, choisir modèle et effort, comparer les fenêtres officielles. Déconnecter A et vérifier B.
+4. Gemini, essayer une clé invalide puis deux clés AI Studio autorisées dans deux comptes nommés. Vérifier les modèles et la persistance après redémarrage. Ne communiquer aucune clé.
+5. Si le coût est accepté, générer un message court avec chaque clé, contrôler modèle annoncé et jetons, puis déconnecter A et revérifier B. Les limites peuvent être communes.
+6. Antigravity 1.5.31, utiliser un profil Windows jetable. Vérifier le refus du deuxième ajout, la liste agy models, le flux sans préfixe et les jetons. La déconnexion affecte aussi agy.
+7. Claude Code 2.1.347, lire et accepter les conditions si éligible. Connecter deux profils officiels, tester les alias, déconnecter A, vérifier B. Révoquer le consentement dans Paramètres.
+8. Sur les terminaux, interrompre une réponse et vérifier la fermeture des seuls processus Roomify. Comparer à une CLI indépendante laissée ouverte.
+9. Tester le changement manuel de fournisseur avec résumé relu. Vérifier qu’aucun message ne part avant envoi.
+10. Vérifier qu’une limite ou un modèle refusé ne provoque aucun renvoi et que le brouillon reste disponible.
+11. Vérifier l’absence de jauge inventée et les motifs de report de Cursor et OpenCode.
+12. Sur les deux Mac et Linux, vérifier le démarrage du paquet natif, Codex, Gemini, le trousseau et la déconnexion ciblée.
+
 # Test des fournisseurs · build de travail postérieur à 4c50eaf
 
 [Artefact Windows f61b84e](https://github.com/Alln13k/Roomify/actions/runs/49590221594/artifacts/16905431805) · [SHA-256 et signature](https://github.com/Alln13k/Roomify/actions/runs/49590221594).

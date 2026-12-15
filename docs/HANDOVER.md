@@ -1,3 +1,7 @@
+## 0.8.0 · validation en cours
+
+Version synchronisée. Quatre jobs natifs requis. Vérifier la branche distante feat/mac-intel avant avance rapide. Les tests de clés utilisent des données synthétiques. Aucun essai humain des nouveaux parcours, aucune preuve d’isolation OAuth supplémentaire. Le guide de test liste les reports. Ne pas déplacer le tag rc.2.
+
 ## Détection npm commune
 
 La CI 49614398657 a détecté une erreur Rust E0382 sur Windows et Linux avant les tests. La recherche emprunte maintenant le nom du paquet pour vérifier les deux sous-dossiers. Test ajouté pour les deux variantes Linux et le filtrage par système. Relancer les trois jobs.

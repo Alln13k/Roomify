@@ -451,6 +451,27 @@ pub async fn authenticate_account(
     }
 
     let provided = api_key.map(zeroize::Zeroizing::new);
+    if account.provider_id == providers::gemini::ID {
+        state
+            .reports
+            .lock()
+            .map_err(|_| error("busy", "Cache indisponible."))?
+            .remove(&account.id);
+        if let Some(key) = &provided {
+            if provider
+                .login_with_api_key(&account.id, key.as_bytes())
+                .await
+                .map_err(provider_error)?
+                != providers::ConnectionState::Connected
+            {
+                return Err(error(
+                    "verificationFailed",
+                    "Clé refusée ou projet Google non autorisé.",
+                ));
+            }
+        }
+    }
+    let validated = account.provider_id == providers::gemini::ID && provided.is_some();
     let result = if account.auth_method == "api_key" {
         let secret_account = account.id.clone();
         let secret = tokio::task::spawn_blocking(move || {
@@ -469,7 +490,11 @@ pub async fn authenticate_account(
                 "Clé indisponible ou trousseau système inaccessible.",
             )
         })?;
-        provider.login_with_api_key(&account.id, &secret).await
+        if validated {
+            Ok(providers::ConnectionState::Connected)
+        } else {
+            provider.login_with_api_key(&account.id, &secret).await
+        }
     } else {
         if provided.is_some() {
             return Err(error(

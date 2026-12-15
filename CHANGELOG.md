@@ -1,4 +1,10 @@
-## 0.8.0-rc.2 · développement, sans publication
+## 0.8.0
+
+- Comptes Gemini par clé AI Studio, liste des modèles et usage réel en texte seul.
+- Windows, installation contrôlée de deux terminaux, sélection de modèle et correction du préfixe de mode texte.
+- Paquets natifs macOS Intel, Apple Silicon et Linux amd64 expérimentaux en complément de Windows x64.
+
+## 0.8.0-rc.2 · pré-release Windows publiée
 
 - Adaptateurs de travail Claude Code et Antigravity CLI avec terminal officiel, consentement et flux sans reprise. Aucune validation de compte réel.
 - Clarification du catalogue, états et profils, jauges détaillées et orbe en CSS 3D. Correction de la présentation des métadonnées à largeur réduite.

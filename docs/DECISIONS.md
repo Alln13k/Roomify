@@ -1,3 +1,7 @@
+## 0.8.0 · distribution
+
+La demande finale d’Allan autorise la stable après les contrôles des quatre architectures. Conserver la rc.2 existante sans manifeste. Gemini utilise le repli texte REST sans CLI ni accès aux fichiers. Les consentements Windows pour les terminaux restent obligatoires.
+
 ## Compatibilité permanente · Windows x64, Mac Intel et Linux x64
 
 [Contrat obligatoire](PLATFORMS.md) demandé par Allan. Première compilation macOS Intel obtenue à 20b0123 avec 98 tests Rust réussis, contrôle post-compilation en échec avant le DMG. Relance avec contrôle du démarrage et ajout du client Linux Ubuntu 24.04 amd64. Vérifier les trois jobs du même commit et les artefacts avant toute diffusion. Aucun essai humain ni publication de ces ports.

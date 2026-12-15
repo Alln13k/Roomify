@@ -1,13 +1,12 @@
 # Roomify
 
-**Règle permanente dès le portage de v0.8.0-rc.2** — Maintenir et compiler Windows x64, macOS Intel x86_64 et Linux x86_64 à chaque évolution. Lire le [contrat des plateformes](docs/PLATFORMS.md). Exiger les trois CI vertes sur le même commit avant fusion ou livraison. Les ports Mac et Linux restent expérimentaux jusqu’à validation réelle.
+[Dernière version stable](https://github.com/Alln13k/Roomify/releases/latest) · [Compatibilité](docs/providers.md) · [Essais](docs/test-0.8.0.md) · [Plateformes](docs/PLATFORMS.md)
 
-[Build Windows de travail](https://github.com/Alln13k/Roomify/actions/runs/49573818471/artifacts/16897871080) · [Test de l’interface](docs/test-0.8.0.md) · [Captures avec données simulées](docs/design/captures/rc2/). La rc.2 reste en développement. Seul Codex permet de connecter un compte directement dans Roomify.
+Roomify regroupe vos projets et vos comptes IA. Vérifiez le résumé avant tout changement de compte. Aucun renvoi automatique. **Accès complet peut modifier ou supprimer les fichiers du projet sans nouvelle confirmation.**
 
-[Stable Windows 0.5.0](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) · [Test de mise à jour](docs/test-0.5.0.md) · [Compatibilité](docs/providers.md)
-[Guide de la candidate 0.8.0-rc.1](docs/test-0.8.0.md) · Import de clients texte compatibles. Aucun service supplémentaire fourni. Voir les [fiches des fournisseurs](docs/providers.md).
+La série 0.8 propose Codex et Gemini par clé AI Studio en texte seul. Sous Windows x64, les terminaux Claude Code et Antigravity sont limités aux versions vérifiées. Cursor et OpenCode restent reportés. Les ports macOS Intel, Apple Silicon et Linux amd64 sont expérimentaux. Les DMG portent une signature ad hoc sans notarisation Apple. La mise à jour intégrée concerne Windows.
 
-Roomify organise les projets, comptes et discussions Codex sous Windows. Vérifiez le résumé avant tout changement de compte. Aucun renvoi automatique. Les autres services restent indisponibles. **Accès complet peut modifier ou supprimer les fichiers du projet sans nouvelle confirmation.** Utilisez un dossier jetable.
+[Pré-release Windows rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2) · [Captures de démonstration](docs/design/captures/rc2/)
 
 ## Aperçu
 

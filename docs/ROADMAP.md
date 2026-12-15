@@ -1,3 +1,7 @@
+## 0.8.0 · quatre plateformes
+
+Contrôler la même révision sur Windows, Linux et les deux architectures macOS. Report de Cursor (identité du binaire Windows incertaine), OpenCode (statut non discriminant), du mode agent Gemini, de la reprise native et des installateurs non vérifiés. Essais de comptes réels à effectuer selon le [guide](test-0.8.0.md).
+
 ## Compatibilité permanente · Windows x64, Mac Intel et Linux x64
 
 [Contrat obligatoire](PLATFORMS.md) demandé par Allan. Première compilation macOS Intel obtenue à 20b0123 avec 98 tests Rust réussis, contrôle post-compilation en échec avant le DMG. Relance avec contrôle du démarrage et ajout du client Linux Ubuntu 24.04 amd64. Vérifier les trois jobs du même commit et les artefacts avant toute diffusion. Aucun essai humain ni publication de ces ports.

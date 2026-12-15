@@ -44,12 +44,9 @@ fn models(v: &Value) -> Vec<String> {
 }
 async fn send(r: reqwest::RequestBuilder, chat: bool) -> Result<Value, &'static str> {
     let mut response = r.send().await.map_err(|_| BAD)?;
-    match response.status().as_u16() {
-        200 => {}
-        429 => return Err(LIMIT),
-        400 | 403 | 404 if chat => return Err(REFUSED),
-        400 | 401 | 403 => return Err(OFFLINE),
-        _ => return Err(BAD),
+    let status = response.status().as_u16();
+    if status == 429 {
+        return Err(LIMIT);
     }
     let mut data = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|_| BAD)? {
@@ -58,7 +55,33 @@ async fn send(r: reqwest::RequestBuilder, chat: bool) -> Result<Value, &'static 
         }
         data.extend_from_slice(&chunk);
     }
-    serde_json::from_slice(&data).map_err(|_| BAD)
+    let value: Value = serde_json::from_slice(&data).map_err(|_| BAD)?;
+    classify(status, chat, &value)?;
+    Ok(value)
+}
+fn classify(status: u16, chat: bool, body: &Value) -> Result<(), &'static str> {
+    if status == 200 {
+        return Ok(());
+    }
+    if status == 401
+        || body["error"]["details"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|v| v["reason"] == "API_KEY_INVALID"))
+    {
+        return Err(OFFLINE);
+    }
+    match status {
+        404 if chat => Err(REFUSED),
+        400 | 403 if !chat => Err(OFFLINE),
+        400 | 403
+            if body["error"]["message"]
+                .as_str()
+                .is_some_and(|s| s.to_ascii_lowercase().contains("model")) =>
+        {
+            Err(REFUSED)
+        }
+        _ => Err(BAD),
+    }
 }
 async fn check(key: &[u8]) -> Result<Verification, ProviderError> {
     let result = async {
@@ -173,6 +196,18 @@ pub async fn turn(
     Ok(text)
 }
 #[test]
+fn rejected_keys_and_models_have_distinct_safe_errors() {
+    let key = "synthetic-key-do-not-persist";
+    let body = json!({"error":{"details":[{"reason":"API_KEY_INVALID"}],"message":key}});
+    for chat in [true, false] {
+        let error = classify(400, chat, &body).unwrap_err();
+        assert_eq!(error, OFFLINE);
+        assert!(!error.contains(key));
+    }
+    assert_eq!(classify(404, true, &json!({})), Err(REFUSED));
+    assert_eq!(classify(500, true, &body["error"]), Err(BAD));
+}
+#[test]
 fn three_independent_profiles() -> anyhow::Result<()> {
     let mut db = rusqlite::Connection::open_in_memory()?;
     crate::database::migrate(&mut db)?;
@@ -198,4 +233,36 @@ fn filters_catalog_and_redacts_header() {
         ),
         ["gemini-1"]
     );
+}
+#[tokio::test]
+async fn mock_server_returns_only_safe_errors() -> anyhow::Result<()> {
+    use std::io::{Read, Write};
+    for (status, chat, expected) in [
+        (401, false, OFFLINE),
+        (429, true, LIMIT),
+        (404, true, REFUSED),
+        (500, true, BAD),
+    ] {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+        let address = listener.local_addr()?;
+        let server = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            let mut buf = [0; 4096];
+            let _count = socket.read(&mut buf).unwrap();
+            let body = r#"{"error":{"message":"synthetic-test-secret"}}"#;
+            write!(
+                socket,
+                "HTTP/1.1 {status} Error\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            )
+            .unwrap();
+        });
+        let request = Client::builder()
+            .no_proxy()
+            .build()?
+            .get(format!("http://{address}"));
+        assert_eq!(send(request, chat).await, Err(expected));
+        server.join().unwrap();
+    }
+    Ok(())
 }

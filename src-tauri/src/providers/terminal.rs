@@ -596,6 +596,34 @@ mod tests {
         Ok(())
     }
     #[tokio::test]
+    async fn reported_usage_and_refused_model() {
+        let (_tx, rx) = mpsc::channel(1);
+        let mut events = vec![];
+        let result = json!({"event":"result","result":{"status":"SUCCESS","response":"ok","usage":{"total_tokens":12}}});
+        let data = format!("{result}\n");
+        assert_eq!(
+            exchange(true, data.as_bytes(), tokio::io::sink(), req(), rx, |v| {
+                events.push(v);
+                Ok(())
+            })
+            .await,
+            Ok("ok".into())
+        );
+        assert!(events.iter().any(|v| v["usageTokens"] == 12));
+        let (_tx, rx) = mpsc::channel(1);
+        let data = format!(
+            "{}\n",
+            json!({"event":"result","result":{"status":"ERROR","error":"invalid model selection (--model)"}})
+        );
+        assert_eq!(
+            exchange(true, data.as_bytes(), tokio::io::sink(), req(), rx, |_| Ok(
+                ()
+            ))
+            .await,
+            Err("Modèle refusé ou indisponible pour ce compte.")
+        );
+    }
+    #[tokio::test]
     async fn native_streams_only_visible_text() {
         for (google, frame, end) in [
             (
