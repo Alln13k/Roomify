@@ -1,3 +1,7 @@
+## Détection et statut des outils
+
+Recherche passive des exécutables, état du catalogue et libellé de mode effectif, statut au démarrage pour les comptes officiels activés. Les thèmes, animations et skills restent inchangés. Voir la procédure en tête de test-0.8.0.md.
+
 ## Contrôle Windows des adaptateurs
 
 Code 4c50eaf, 82 tests frontend et 91 Rust Linux réussis. Test supplémentaire de limite et révocation passé séparément. La CI de feat/providers prépare les deux binaires pour windows_official_disconnected_status avec trois profils Claude vides et un Google. Voir test-0.8.0.md. Contrôler le résultat avant build de test.

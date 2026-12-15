@@ -58,8 +58,16 @@ export const useAccounts = create<AccountsState>((set, get) => ({
             a.enabled &&
             a.lifecycle === "active" &&
             startup &&
-            !providers.find((p) => p.id === a.providerId)?.capabilities
-              ?.textOnly,
+            (!providers.find((p) => p.id === a.providerId)?.capabilities
+              ?.textOnly ||
+              providers.some(
+                (p) =>
+                  p.id === a.providerId &&
+                  p.available &&
+                  ["anthropic.claude-code", "google.antigravity"].includes(
+                    p.id,
+                  ),
+              )),
         )) {
           set((s) => ({ checking: { ...s.checking, [a.id]: true } }));
           void Promise.resolve()

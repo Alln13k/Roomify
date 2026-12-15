@@ -97,14 +97,53 @@ impl AppState {
             .await;
     }
 }
+fn installation_dirs(provider_id: &str) -> Vec<PathBuf> {
+    let mut directories: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|value| std::env::split_paths(&value).collect())
+        .unwrap_or_default();
+    if let Some(appdata) = std::env::var_os("APPDATA") {
+        let npm = PathBuf::from(appdata).join("npm");
+        if provider_id == providers::terminal::CLAUDE {
+            directories.push(npm.join("node_modules/@anthropic-ai/claude-code-win32-x64"));
+            directories.push(npm.join("node_modules/@anthropic-ai/claude-code/node_modules/@anthropic-ai/claude-code-win32-x64"));
+        }
+        directories.push(npm);
+    }
+    if provider_id == providers::terminal::GOOGLE {
+        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            directories.push(PathBuf::from(local).join("agy/bin"));
+        }
+    }
+    if provider_id == providers::terminal::CLAUDE {
+        if let Some(home) = std::env::var_os("USERPROFILE") {
+            directories.push(PathBuf::from(home).join(".local/bin"));
+        }
+    }
+    directories
+}
 #[tauri::command]
 pub async fn list_providers(state: tauri::State<'_, AppState>) -> Result<Vec<Descriptor>, String> {
     state.restore_tools().await;
+    let detected = tokio::task::spawn_blocking(|| {
+        [providers::terminal::GOOGLE, providers::terminal::CLAUDE].map(|id| {
+            (
+                id,
+                !providers::terminal::discover(id, &installation_dirs(id)).is_empty(),
+            )
+        })
+    })
+    .await
+    .map_err(|_| "Détection indisponible.")?;
     state
         .providers
         .read()
         .map(|registry| {
             let mut list = registry.list();
+            for (id, present) in detected {
+                if let Some(item) = list.iter_mut().find(|p| p.id == id && !p.available) {
+                    item.availability = if present { "installed" } else { "toolMissing" }.into();
+                }
+            }
             if let Ok(errors) = state.restore_errors.lock() {
                 for item in &mut list {
                     if !item.available {
@@ -140,22 +179,7 @@ pub async fn discover_provider_tools(
     {
         return Err("Fournisseur invalide.".into());
     }
-    let mut directories: Vec<PathBuf> = std::env::var_os("PATH")
-        .map(|value| std::env::split_paths(&value).collect())
-        .unwrap_or_default();
-    if let Some(appdata) = std::env::var_os("APPDATA") {
-        directories.push(PathBuf::from(appdata).join("npm"));
-    }
-    if provider_id == providers::terminal::GOOGLE {
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            directories.push(PathBuf::from(local).join("agy/bin"));
-        }
-    }
-    if provider_id == providers::terminal::CLAUDE {
-        if let Some(home) = std::env::var_os("USERPROFILE") {
-            directories.push(PathBuf::from(home).join(".local/bin"));
-        }
-    }
+    let mut directories = installation_dirs(&provider_id);
     let provider = provider_id.clone();
     let discovered = tokio::task::spawn_blocking(move || {
         if let Some(profile) = std::env::var_os("USERPROFILE") {

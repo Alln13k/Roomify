@@ -354,6 +354,15 @@ export function Conversation({
   context?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const terminalId = useAccounts(
+    (s) => s.accounts.find((a) => a.id === accountId)?.providerId,
+  );
+  const textMode =
+    terminalId === "google.antigravity"
+      ? "Antigravity · Plan avec bac à sable · tours indépendants"
+      : terminalId === "anthropic.claude-code"
+        ? "Claude Code · texte sans outils · tours indépendants"
+        : labelText("text_only");
   const textOnly = useAccounts(
     (s) =>
       !!s.providers.find(
@@ -598,7 +607,7 @@ export function Conversation({
     }
   }
   const current = textOnly
-    ? labelText("text_only")
+    ? textMode
     : choice ||
       frame.model ||
       model ||
@@ -1151,7 +1160,7 @@ export function Conversation({
               </Button>
             </div>
           )}
-          {textOnly && <small>{labelText("text_only")}</small>}
+          {textOnly && <small>{textMode}</small>}
           {!textOnly && !full && (
             <small>
               {write

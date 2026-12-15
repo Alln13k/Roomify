@@ -306,6 +306,10 @@ export function AccountsPage() {
               const count = accounts.filter(
                 (a) => a.providerId === p.id,
               ).length;
+              const native = [
+                "anthropic.claude-code",
+                "google.antigravity",
+              ].includes(p.id);
               const Mark = marks[p.id] ?? Terminal;
               return (
                 <section className="tile stack rmx-glasscard" key={p.id}>
@@ -314,11 +318,19 @@ export function AccountsPage() {
                     <span>{p.name}</span>
                   </h3>
                   <small className="providerState" data-ready={p.available}>
-                    {p.capabilities.toolDetection && !p.available
-                      ? uiText("installation_ou_verification_requise")
-                      : t("accounts." + p.availability, {
-                          defaultValue: t("accounts.unavailable"),
-                        })}
+                    {native
+                      ? p.available
+                        ? count
+                          ? "Installé"
+                          : "À connecter"
+                        : p.availability === "installed"
+                          ? "Installé · à vérifier"
+                          : "Outil non détecté"
+                      : p.capabilities.toolDetection && !p.available
+                        ? uiText("installation_ou_verification_requise")
+                        : t("accounts." + p.availability, {
+                            defaultValue: t("accounts.unavailable"),
+                          })}
                   </small>
                   {(p.available || p.capabilities.toolDetection) && (
                     <details className="providerSpecs">
