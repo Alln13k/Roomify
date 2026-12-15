@@ -1,3 +1,7 @@
+## Google · CLI grand public
+
+Antigravity CLI 1.5.31, statut sans compte confirmé sur Linux. Vérification du binaire Windows ajoutée. Accolade PowerShell manquante corrigée dans la sonde Cursor.
+
 ## OpenCode · statut
 
 Trois profils vides Linux renvoient 0 pour auth list. Sonde Windows ajoutée. Aucune inférence de connexion à partir de ce code.

@@ -48,6 +48,9 @@ jobs:
           Test-ProviderCli 'node_modules/@anthropic-ai/claude-code-win32-x64/claude.exe' '2.1.347'
           Test-ProviderCli 'node_modules/opencode-windows-x64/bin/opencode.exe' '1.19.6'
           Test-ProviderCli (Get-Command node.exe).Source '0.73.0' 'node_modules/@google/gemini-cli/bundle/gemini.js'
+          Invoke-WebRequest 'https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.31-6688508300099584/windows-x64/cli_windows_x64.exe' -OutFile agy.exe
+          if ((Get-FileHash agy.exe -Algorithm SHA512).Hash -ne '3908c615d207cade5a119d94c91dfd00de7e23013fffa5fc7892911991de0fe9a24bd4b0a68a191fdf0cc510d44eb03dfd1ddd801973ee62bc5218986782a65f') { throw 'Invalid Antigravity hash' }
+          Test-ProviderCli 'agy.exe' '1.5.31'
       - name: Gemini ACP initialize only, three empty homes
         shell: pwsh
         run: node scripts/gemini-probe.mjs "$env:RUNNER_TEMP/node_modules/@google/gemini-cli/bundle/gemini.js"
@@ -89,3 +92,4 @@ jobs:
             foreach ($term in 'Grok','Cursor','2.0.21','login','status','logout','acp','stream-json','sandbox') {
               Write-Output "$arg $term = $($result.Contains($term,[StringComparison]::OrdinalIgnoreCase))"
             }
+          }
