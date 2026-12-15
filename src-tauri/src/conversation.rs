@@ -286,27 +286,6 @@ pub async fn ask(
         model,
         write,
     };
-    let (mut cmd, _guard, version) =
-        crate::providers::prepare_turn(provider.as_ref(), &owner, cwd, write).await?;
-    if rx.try_recv().is_ok() {
-        return Err(crate::providers::session::STOP.into());
-    }
-    #[cfg(windows)]
-    cmd.creation_flags(0x08000000);
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    cmd.process_group(0);
-    let mut child = cmd
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .kill_on_drop(true)
-        .spawn()
-        .map_err(|_| CLI)?;
-    #[cfg(windows)]
-    let _job = contain(&child)?;
-    let _registration = crate::process::owned::track(&child).ok_or(CLI)?;
-    let out = child.stdout.take().ok_or(CLI)?;
-    let stdin = child.stdin.take().ok_or(CLI)?;
     let max_output = options.output_limit.unwrap_or(16384).clamp(1024, 65536);
     let mut actual_model = String::new();
     let mut log = crate::activity::Activity::default();
@@ -317,6 +296,12 @@ pub async fn ask(
         log.push(json!({"kind":"Effort demandé","state":level}))
     }
 
+    let prepared = if account.provider_id == crate::providers::gemini::ID {
+        None
+    } else {
+        Some(crate::providers::prepare_turn(provider.as_ref(), &owner, cwd, write).await?)
+    };
+    let version = prepared.as_ref().map(|p| p.2.clone()).unwrap_or_default();
     let record = |mut event: Value| {
         if options.summarize {
             if event.get("approval").is_some() || event.get("questions").is_some() {
@@ -367,6 +352,9 @@ pub async fn ask(
                 }
             }
         }
+        if let Some(tokens) = event["usageTokens"].as_u64() {
+            log.push(json!({"kind":"Usage de la réponse","state":format!("{tokens} jetons")}));
+        }
         if let Some(model) = event["model"].as_str() {
             if model.len() > 256 || !clean(model) {
                 return Err(DB);
@@ -402,10 +390,34 @@ pub async fn ask(
         }
         events.send(event).map_err(|_| "Conversation fermée.")
     };
-    let result =
-        crate::providers::stream_turn(provider.as_ref(), out, stdin, req, rx, record).await;
-    let _ = child.kill().await;
-    let _ = child.wait().await;
+    let result = if let Some((mut cmd, _guard, _)) = prepared {
+        if rx.try_recv().is_ok() {
+            return Err(crate::providers::session::STOP.into());
+        }
+        #[cfg(windows)]
+        cmd.creation_flags(0x08000000);
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        cmd.process_group(0);
+        let mut child = cmd
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .kill_on_drop(true)
+            .spawn()
+            .map_err(|_| CLI)?;
+        #[cfg(windows)]
+        let _job = contain(&child)?;
+        let _registration = crate::process::owned::track(&child).ok_or(CLI)?;
+        let out = child.stdout.take().ok_or(CLI)?;
+        let stdin = child.stdin.take().ok_or(CLI)?;
+        let result =
+            crate::providers::stream_turn(provider.as_ref(), out, stdin, req, rx, record).await;
+        let _ = child.kill().await;
+        let _ = child.wait().await;
+        result
+    } else {
+        crate::providers::gemini::turn(&owner, req, rx, record).await
+    };
     if let Ok(mut reports) = state.reports.lock() {
         if result.as_ref().is_err_and(|e| {
             *e == crate::providers::session::LIMIT || *e == crate::providers::session::OFFLINE

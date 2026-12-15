@@ -359,11 +359,13 @@ export function Conversation({
     (s) => s.accounts.find((a) => a.id === accountId)?.providerId,
   );
   const textMode =
-    terminalId === "google.antigravity"
-      ? "Antigravity · Plan avec bac à sable · tours indépendants"
-      : terminalId === "anthropic.claude-code"
-        ? "Claude Code · texte sans outils · tours indépendants"
-        : labelText("text_only");
+    terminalId === "google.gemini"
+      ? "Gemini · texte seul, sans accès aux fichiers · tours indépendants"
+      : terminalId === "google.antigravity"
+        ? "Antigravity · Plan avec bac à sable · tours indépendants"
+        : terminalId === "anthropic.claude-code"
+          ? "Claude Code · texte sans outils · tours indépendants"
+          : labelText("text_only");
   const textOnly = useAccounts(
     (s) =>
       !!s.providers.find(
@@ -685,6 +687,10 @@ export function Conversation({
       request(accountId ?? "");
       return;
     }
+    if (terminalId === "google.gemini" && !choice) {
+      fail("Choisissez un modèle Gemini avant l’envoi.");
+      return;
+    }
     const sent = message;
     let proposed = "";
     let received = "";
@@ -770,12 +776,22 @@ export function Conversation({
         },
       });
       setPlan(proposed);
+      if (choice) localStorage.setItem(preference + ".accepted", choice);
       files.clear();
       if (accountId) localStorage.setItem("roomify.recent", accountId);
 
       sound("fin");
       edit("");
     } catch (e) {
+      if (typeof e === "string" && /^Modèle (refusé|indisponible)/.test(e)) {
+        const previous = localStorage.getItem(preference + ".accepted");
+        save(
+          preference,
+          previous && previous !== choice && models?.includes(previous)
+            ? previous
+            : "",
+        );
+      }
       if (build) {
         authorize(undefined);
         enable(false);
@@ -1174,6 +1190,25 @@ export function Conversation({
           <div className="chips">
             {accountPicker?.(selectDestination)}
             <Quota id={accountId} />
+            {textOnly &&
+              (models?.length ? (
+                <Choice
+                  label={uiText("modele_de_cette_conversation")}
+                  disabled={!!pending || checking}
+                  value={choice}
+                  onChange={(v) => save(preference, v)}
+                  items={[
+                    { value: "", label: "Choisir un modèle" },
+                    ...models.map((value) => ({ value, label: value })),
+                  ]}
+                />
+              ) : (
+                <small>
+                  {terminalId === "google.gemini"
+                    ? "Catalogue indisponible · vérifiez le compte"
+                    : "Modèle géré par l’outil"}
+                </small>
+              ))}
             {!textOnly && (
               <>
                 {" "}

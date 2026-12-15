@@ -1,5 +1,7 @@
 # Diagnostic 0.8.0
 
+Gemini via [Google AI Studio](https://ai.google.dev/gemini-api/docs/api-key), [conditions](https://ai.google.dev/gemini-api/terms). La [CLI 0.73.0](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/docs/get-started/authentication.mdx) accepte GEMINI_API_KEY mais la sélection de méthode et l’isolation ACP avec clé restent non validées. Repli HTTPS direct, clé dans l’en-tête sensible x-goog-api-key sans redirection, trousseau par UUID. [models.list](https://ai.google.dev/api/models) vérifie sans génération. [generateContent](https://ai.google.dev/api/generate-content) en texte seul, sans outils ni reprise, une réponse par appel. [Limites partagées par projet](https://ai.google.dev/gemini-api/docs/rate-limits).
+
 Antigravity 1.5.31 sous Windows. La limite est appliquée dans accounts::add et le catalogue car le profil de connexion est partagé. Aucune isolation de deux identités confirmée. Les tours indépendants résultent de l’adaptateur Roomify qui démarre un processus par tour sans transmettre d’identifiant de reprise. Le [flux structuré](https://antigravity.google/docs/cli/headless/) et [ACP](https://antigravity.google/docs/cli/acp/) existent. La reprise authentifiée reste à vérifier. Le marqueur interne de mode text est masqué dans les messages.
 
 # Réexamen 0.8.0-rc.2

@@ -3,6 +3,7 @@ pub mod codex;
 pub mod codex_discovery;
 pub mod codex_rpc;
 pub mod custom;
+pub mod gemini;
 pub mod session;
 pub mod terminal;
 pub mod text;

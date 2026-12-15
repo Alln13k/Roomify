@@ -27,7 +27,8 @@ export function Quota({ id }: { id?: string }) {
   );
   const detail =
     (!meta?.windows?.length
-      ? uiText("quota_non_disponible")
+      ? uiText("quota_non_disponible") +
+        " · aucune fenêtre de quota transmise par le fournisseur"
       : remaining(meta)) +
     (meta?.updated
       ? uiText("actualise_le") + new Date(meta.updated).toLocaleString(locale)

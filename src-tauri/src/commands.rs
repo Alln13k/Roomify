@@ -27,9 +27,8 @@ pub struct AppState {
 }
 impl AppState {
     pub fn new(db: Connection, root: PathBuf) -> Result<Self, providers::RegistryError> {
-        let registry = providers::builtins()?;
-        #[cfg(windows)]
-        let mut registry = registry;
+        let mut registry = providers::builtins()?;
+        registry.replace(Box::new(providers::gemini::Gemini))?;
         #[cfg(windows)]
         providers::text::restore(&db, &root, &mut registry);
         #[cfg(windows)]
@@ -153,7 +152,7 @@ pub async fn list_providers(state: tauri::State<'_, AppState>) -> Result<Vec<Des
         .map(|registry| {
             let mut list = registry.list();
             #[cfg(any(target_os = "macos", target_os = "linux"))]
-            list.retain(|p| p.id == "openai.codex");
+            list.retain(|p| p.id == "openai.codex" || p.id == providers::gemini::ID);
             for (id, present) in detected {
                 if let Some(item) = list.iter_mut().find(|p| p.id == id && !p.available) {
                     item.availability = if present { "installed" } else { "toolMissing" }.into();
@@ -737,6 +736,10 @@ pub(crate) async fn probe_catalog(
 ) -> Result<(Vec<String>, providers::Features), CommandError> {
     use std::process::Stdio;
     let unavailable = || error("models", "Catalogue indisponible.");
+    if provider.descriptor().id == providers::gemini::ID {
+        let report = provider.verify(id).await.map_err(provider_error)?;
+        return Ok((report.models, report.features));
+    }
     if provider.descriptor().capabilities.text_only {
         return Err(unavailable());
     }

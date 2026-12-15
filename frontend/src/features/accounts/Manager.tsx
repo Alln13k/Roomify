@@ -517,6 +517,14 @@ export function Manager({
                     />
                   </label>
                 )}
+                {current?.provider?.id === "google.gemini" && (
+                  <p>
+                    Clé Google AI Studio stockée dans le trousseau système. Les
+                    clés d’un même projet Google partagent leurs limites. Les
+                    messages peuvent être facturés. Texte seul, sans accès aux
+                    fichiers.
+                  </p>
+                )}
                 {auth === "account" ? (
                   <p>{label("signInInfo")}</p>
                 ) : (

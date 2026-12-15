@@ -2,6 +2,10 @@
 
 La CI 49614398657 a détecté une erreur Rust E0382 sur Windows et Linux avant les tests. La recherche emprunte maintenant le nom du paquet pour vérifier les deux sous-dossiers. Test ajouté pour les deux variantes Linux et le filtrage par système. Relancer les trois jobs.
 
+## Préparation stable 0.8.0 sur release/desktop-080
+
+Branche dérivée du portage et de feat/providers. La rc.2 existe, ne pas la republier. Gemini par API en cours de validation, aucune clé réelle testée. Antigravity reste limité à une identité Windows partagée. Attendre la validation de toutes les architectures avant publication.
+
 ## Compatibilité permanente · Windows x64, Mac Intel et Linux x64
 
 [Contrat obligatoire](PLATFORMS.md) demandé par Allan. Première compilation macOS Intel obtenue à 20b0123 avec 98 tests Rust réussis, contrôle post-compilation en échec avant le DMG. Relance avec contrôle du démarrage et ajout du client Linux Ubuntu 24.04 amd64. Vérifier les trois jobs du même commit et les artefacts avant toute diffusion. Aucun essai humain ni publication de ces ports.
