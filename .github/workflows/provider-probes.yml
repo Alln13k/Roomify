@@ -1,0 +1,49 @@
+name: Provider CLI checks without accounts
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/providers]
+    paths: [.github/workflows/provider-probes.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - shell: pwsh
+        run: |
+          Set-Location $env:RUNNER_TEMP
+          npm install --ignore-scripts --no-audit --no-fund @anthropic-ai/claude-code-win32-x64@2.1.347 @google/gemini-cli@0.73.0 opencode-windows-x64@1.19.6
+          if ($LASTEXITCODE) { throw "Installation failed" }
+          function Test-ProviderCli($path, $version, $script) {
+            $cmd = (Resolve-Path $path).Path
+            $dir = (New-Item -ItemType Directory -Path $version).FullName
+            foreach ($arg in '--version','--help') {
+              $psi = [Diagnostics.ProcessStartInfo]::new($cmd)
+              $psi.UseShellExecute = $false
+              $psi.Environment.Clear()
+              foreach ($key in 'SystemRoot','WINDIR','ComSpec','PATH','PATHEXT') {
+                $psi.Environment[$key] = [Environment]::GetEnvironmentVariable($key)
+              }
+              foreach ($key in 'APPDATA','LOCALAPPDATA','USERPROFILE','HOME','TEMP','TMP') { $psi.Environment[$key] = $dir }
+              $psi.WorkingDirectory = $dir
+              if ($script) { $psi.ArgumentList.Add((Resolve-Path $script).Path) }
+              $psi.ArgumentList.Add($arg)
+              $psi.RedirectStandardOutput = $true
+              $psi.RedirectStandardError = $true
+              $p = [Diagnostics.Process]::Start($psi)
+              $out = $p.StandardOutput.ReadToEndAsync()
+              $err = $p.StandardError.ReadToEndAsync()
+              if (!$p.WaitForExit(60000)) { $p.Kill($true); throw "Timeout $version" }
+              $result = $out.Result + $err.Result
+              if ($p.ExitCode -ne 0 -or !$result.Trim() -or ($arg -eq '--version' -and !$result.Contains($version))) { throw "Failure $version $arg" }
+              Write-Output "OK $version $arg"
+            }
+          }
+          Test-ProviderCli 'node_modules/@anthropic-ai/claude-code-win32-x64/claude.exe' '2.1.347'
+          Test-ProviderCli 'node_modules/opencode-windows-x64/bin/opencode.exe' '1.19.6'
+          Test-ProviderCli (Get-Command node.exe).Source '0.73.0' 'node_modules/@google/gemini-cli/bundle/gemini.js'

@@ -1,3 +1,7 @@
+## Étude fournisseurs
+
+Recherche corrigée en 937e6c0. Quatre fiches et sources dans providers.md. Sondes Linux sans compte réussies. Contrôle Windows séparé, workflow provider-probes. Le build-test manuel accepte feat/providers pour un artefact sans publication.
+
 ## Priorité fournisseurs
 
 0.6.0-rc.1 publiée depuis main efd1e9b après build sur perf/v0.6.0. 0.5.0 toujours stable. Aucune validation utilisateur déduite. La branche de skills est suspendue. Première correction ciblée sur feat/providers, recherche de titres et messages accentués.

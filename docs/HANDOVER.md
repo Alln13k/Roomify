@@ -1,3 +1,7 @@
+## Étude fournisseurs
+
+Recherche corrigée en 937e6c0. Quatre fiches et sources dans providers.md. Sondes Linux sans compte réussies. Contrôle Windows séparé, workflow provider-probes. Le build-test manuel accepte feat/providers pour un artefact sans publication.
+
 ## Priorité fournisseurs · reprise depuis main efd1e9b
 
 Branche feat/providers indépendante de feat/v0.7.0. Corriger la casse Unicode de la recherche avant les fiches fournisseurs. Garder la 0.5.0 stable. Voir la suite historique ci-dessous.
