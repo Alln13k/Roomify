@@ -18,7 +18,7 @@ use std::{
 use tauri::{ipc::Channel, State};
 use tokio::sync::mpsc;
 const DB: &str = "Conversation ou compte indisponible.";
-const CLI: &str = "Impossible de lancer Codex dans un processus isolé.";
+const CLI: &str = "Impossible de lancer le fournisseur dans un processus isolé.";
 #[derive(Default)]
 pub struct Sessions(Mutex<HashMap<String, mpsc::Sender<Control>>>);
 struct Lease<'a>(&'a Sessions, String);
@@ -205,9 +205,13 @@ pub async fn ask(
         }
     }
     let effort = effort.or_else(|| target.and_then(|m| report.features.defaults.get(m).cloned()));
-    let (mut cmd, _guard, version) = provider.session_command(&owner).await.map_err(|_| {
-        "Vérifiez le binaire approuvé et sa version (Codex 0.173.0 minimum pour les conversations)."
-    })?;
+    let text_only = provider.descriptor().capabilities.text_only;
+    if text_only && (write || !attachments.is_empty() || refs.trim() != "[]" || options.summarize) {
+        return Err(
+            "Ce compte accepte uniquement du texte. Retirez les références et les pièces jointes."
+                .into(),
+        );
+    }
     if rx.try_recv().is_ok() {
         return Err(crate::providers::session::STOP.into());
     }
@@ -285,6 +289,13 @@ pub async fn ask(
         model,
         write,
     };
+    let (mut cmd, _guard, version) = provider.session_command(&owner).await.map_err(|e|if text_only{e.to_string()}else{"Vérifiez le binaire approuvé et sa version (Codex 0.173.0 minimum pour les conversations).".into()})?;
+    if rx.try_recv().is_ok() {
+        return Err(crate::providers::session::STOP.into());
+    }
+    if !text_only {
+        cmd.current_dir(cwd);
+    }
     if write {
         if !crate::providers::session::supports_mxc(&version) {
             return Err(
@@ -294,7 +305,6 @@ pub async fn ask(
         cmd.args(["-c", r#"windows.sandbox="mxc""#]);
     }
     let mut child = cmd
-        .current_dir(cwd)
         .creation_flags(0x08000000)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -401,14 +411,17 @@ pub async fn ask(
         }
         events.send(event).map_err(|_| "Conversation fermée.")
     };
-    let result = exchange(out, stdin, req, rx, record).await;
+    let result = if text_only {
+        crate::providers::text::exchange(out, stdin, req, rx, record).await
+    } else {
+        exchange(out, stdin, req, rx, record).await
+    };
     let _ = child.kill().await;
     let _ = child.wait().await;
     if let Ok(mut reports) = state.reports.lock() {
-        if result
-            .as_ref()
-            .is_err_and(|e| *e == crate::providers::session::LIMIT)
-        {
+        if result.as_ref().is_err_and(|e| {
+            *e == crate::providers::session::LIMIT || *e == crate::providers::text::OFFLINE
+        }) {
             reports.remove(&owner);
         }
     }

@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 3,
+  "id": "custom.text.studio",
+  "name": "Studio",
+  "protocol": "roomify-text/1"
+}

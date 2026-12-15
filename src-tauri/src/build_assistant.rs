@@ -80,6 +80,9 @@ async fn launch(
     cwd: &Path,
     mxc: bool,
 ) -> Result<(Child, fs::File, String)> {
+    if provider.descriptor().capabilities.text_only {
+        return Err(CLI.into());
+    }
     let (mut cmd, file, version) = provider.session_command(id).await.map_err(|_| CLI)?;
     if mxc {
         cmd.args(["-c", r#"windows.sandbox="mxc""#]);

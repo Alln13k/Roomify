@@ -22,7 +22,7 @@ pub struct CodexProvider {
     running: Arc<Mutex<HashMap<String, Option<tokio::sync::watch::Sender<bool>>>>>,
     process_limit: tokio::sync::Semaphore,
 }
-fn locked_fingerprint(path: &Path) -> Result<(std::fs::File, [u8; 32]), ProviderError> {
+pub(super) fn locked_fingerprint(path: &Path) -> Result<(std::fs::File, [u8; 32]), ProviderError> {
     use sha2::{Digest, Sha256};
     use std::io::Read;
     let mut options = std::fs::OpenOptions::new();
@@ -398,6 +398,7 @@ impl Provider for CodexProvider {
                 logout: true,
                 isolated_config: true,
                 streaming: self.sessions,
+                text_only: false,
                 quota: self.sessions,
             },
             install_command: Some("npm install -g @openai/codex".into()),

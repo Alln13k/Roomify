@@ -1,3 +1,7 @@
+## Branche feat/providers · transport texte
+
+Sondes Windows 49558633617 réussies sans compte. Contrat texte v3 documenté et backend développé, trois tests ciblés Linux réussis avec processus de test. Interface et régression à terminer. Aucun fournisseur tiers réel validé, aucune publication.
+
 ## Étude fournisseurs
 
 Recherche corrigée en 937e6c0. Quatre fiches et sources dans providers.md. Sondes Linux sans compte réussies. Contrôle Windows séparé, workflow provider-probes. Le build-test manuel accepte feat/providers pour un artefact sans publication.

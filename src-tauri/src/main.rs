@@ -70,6 +70,7 @@ fn main() -> anyhow::Result<()> {
             commands::open_issues,
             attachments::attachment,
             commands::list_providers,
+            commands::import_text_provider,
             workspace::workspace,
             archive::portable_archive,
             conversation::ask,

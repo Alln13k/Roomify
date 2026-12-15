@@ -1,3 +1,7 @@
+## Fournisseurs avant skills
+
+Phase sur feat/providers issue de main, indépendante de feat/v0.7.0. Contrat texte strict sans chemin ni argument en JSON, confirmation native à chaque lancement, pas de vérification automatique pour ces programmes. Le contrat impose un client de confiance compatible. Les quatre outils étudiés sont reportés pour les motifs détaillés dans providers.md.
+
 ## Phase B · travail intermédiaire
 
 Format portable v1 en clair plafonné à 128 Mio et 1 000 projets. Noms, titres, épingles, dates de discussion et messages uniquement. Exclure chemins, instructions, références, réglages, activités, sessions et comptes. Le texte libre peut contenir des informations privées malgré le filtre. Choix des dossiers via le dialogue natif, import additif et atomique. Un conflit annule tout. Ce format ne restaure ni les fichiers du projet ni le fil fournisseur.

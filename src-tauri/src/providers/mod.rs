@@ -4,6 +4,7 @@ pub mod codex_discovery;
 pub mod codex_rpc;
 pub mod custom;
 pub mod session;
+pub mod text;
 pub mod tooling;
 pub mod updates;
 use serde::{Deserialize, Serialize};
@@ -42,6 +43,8 @@ pub struct Capabilities {
     pub isolated_config: bool,
     pub quota: bool,
     pub streaming: bool,
+    #[serde(default)]
+    pub text_only: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
