@@ -285,6 +285,17 @@ export const glossary = {
   projets_recents: "Projets récents",
   chargement: "Chargement…",
   earlierMessages: "Charger les messages précédents",
+  archiveTitle: "Sauvegarde des conversations",
+  archiveHelp:
+    "Archive locale en clair (128 Mio maximum). Conservez-la en privé. Elle contient les noms de projets, les titres et les messages, sans les liens de comptes, les sessions, les instructions ni les pièces jointes. Choisissez un nouveau fichier .roomify.",
+  importHelp:
+    "Utilisez uniquement une archive de confiance. Choisissez un dossier non enregistré par projet. Les discussions seront ajoutées sans écraser vos projets. Réaffectez vos comptes après restauration.",
+  exportData: "Exporter",
+  importData: "Restaurer",
+  exportDone: "Archive enregistrée.",
+  importDone: "Discussions restaurées.",
+  archiveFailed:
+    "Opération impossible. Vérifiez le format, la taille, les données sensibles et les dossiers. Choisissez une destination inutilisée.",
   projet: "Projet",
   ctrl: "Ctrl +",
   ctrl_entree_pour_envoyer_echap_pour:

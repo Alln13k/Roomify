@@ -2,6 +2,8 @@
 
 ## En développement · phase B, non publiée
 
+Export et restauration des discussions sans liens de comptes ni chemins de projets. Les fichiers .roomify en clair restent privés. Réaffecter les dossiers et comptes à la restauration.
+
 Historique paginé et virtualisé, journal WAL, copie vérifiée avant migration et politique Proposer si le choix de mise à jour de la CLI est absent.
 
 Chargement différé des comptes et des documents intégrés. Conservation du retour à la ligne pendant le flux et nettoyage de la coloration syntaxique. Mesures du JavaScript dans docs/performance.md.

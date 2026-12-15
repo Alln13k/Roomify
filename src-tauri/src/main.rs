@@ -5,6 +5,8 @@ pub mod accounts;
 #[cfg(any(windows, test))]
 pub mod activity;
 #[cfg(any(windows, test))]
+mod archive;
+#[cfg(any(windows, test))]
 pub mod attachments;
 #[cfg(any(windows, test))]
 pub mod continuity;
@@ -69,6 +71,7 @@ fn main() -> anyhow::Result<()> {
             attachments::attachment,
             commands::list_providers,
             workspace::workspace,
+            archive::portable_archive,
             conversation::ask,
             activity::project_image,
             conversation::full_access,

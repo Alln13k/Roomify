@@ -283,6 +283,17 @@ export const english = {
     projets_recents: "Recent projects",
     chargement: "Loading…",
     earlierMessages: "Load earlier messages",
+    archiveTitle: "Conversation backup",
+    archiveHelp:
+      "Unencrypted local archive (128 MiB maximum). Keep it private. Includes project names, titles and messages. Excludes account links, sessions, instructions and attachments. Choose a new .roomify file.",
+    importHelp:
+      "Only use a trusted archive. Select an unregistered folder for each project. Conversations will be added without overwriting existing projects. Reassign your accounts afterwards.",
+    exportData: "Export",
+    importData: "Restore",
+    exportDone: "Archive saved.",
+    importDone: "Conversations restored.",
+    archiveFailed:
+      "Operation failed. Check the format, size, sensitive data and folders. Choose an unused destination.",
     projet: "Project",
     ctrl: "Ctrl +",
     ctrl_entree_pour_envoyer_echap_pour:

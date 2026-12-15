@@ -1,6 +1,6 @@
 import { Choice } from "./Choice";
 import { glossary } from "./strings";
-import { labelText } from "./i18n";
+import { labelText, locale } from "./i18n";
 import { uiText } from "./i18n";
 import { Sky } from "./Sky";
 import { Tabs } from "./components/uiverse/Tabs";
@@ -194,6 +194,44 @@ function Reading() {
     </div>
   );
 }
+export function BackupSettings() {
+  const [busy, wait] = useState(false);
+  const [status, report] = useState("");
+  async function run(importing: boolean) {
+    wait(true);
+    report("");
+    try {
+      if (
+        await invoke<boolean>("portable_archive", {
+          importing,
+          english: locale === "en-US",
+        })
+      ) {
+        report(uiText(importing ? "importDone" : "exportDone"));
+        if (importing) window.dispatchEvent(new Event("roomify-restored"));
+      }
+    } catch {
+      report(uiText("archiveFailed"));
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <>
+      <p>{uiText("archiveHelp")}</p>
+      <p>{uiText("importHelp")}</p>
+      <div className="wrap">
+        <Button disabled={busy} onClick={() => void run(false)}>
+          {uiText("exportData")}
+        </Button>
+        <Button disabled={busy} onClick={() => void run(true)}>
+          {uiText("importData")}
+        </Button>
+      </div>
+      {status && <small role="status">{status}</small>}
+    </>
+  );
+}
 function Preferences({ go, query }: { go: () => void; query: string }) {
   const { level, reduce } = display(),
     { off, lines } = options();
@@ -283,6 +321,7 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
       )}
       {section(uiText("outils_codex"), <Tools />)}
       {section(uiText("projets_et_pieces_jointes"), <ContextSettings />)}
+      {isTauri() && section(uiText("archiveTitle"), <BackupSettings />)}
       {section(uiText("securite_et_autorisations"), <Protection />)}
     </>
   );
@@ -423,6 +462,7 @@ export function App() {
     labelText("continuity"),
     uiText("outils_codex"),
     uiText("projets_et_pieces_jointes"),
+    ...(isTauri() ? [uiText("archiveTitle")] : []),
     uiText("securite_et_autorisations"),
     uiText("mises_a_jour"),
     uiText("about"),

@@ -1,5 +1,7 @@
 ## Phase B · travail intermédiaire
 
+Format portable v1 en clair plafonné à 128 Mio et 1 000 projets. Noms, titres, épingles, dates de discussion et messages uniquement. Exclure chemins, instructions, références, réglages, activités, sessions et comptes. Le texte libre peut contenir des informations privées malgré le filtre. Choix des dossiers via le dialogue natif, import additif et atomique. Un conflit annule tout. Ce format ne restaure ni les fichiers du projet ni le fil fournisseur.
+
 Réutiliser l’index by_conversation et un curseur exclusif sur l’identifiant du message. Garder la hauteur des articles hors champ et les commandes qui ont le focus. Une copie de migration locale conserve les liens de comptes et doit rester privée. Elle ne sert pas de format d’échange. En l’absence de décisions nouvelles explicites, maintenir les restrictions des phases D et F.
 
 Différer les écrans et textes secondaires sans toucher aux contrôles de lancement. Conserver les préférences et la version de base tant qu’aucune candidate n’est prête. Distinguer taille du module initial et taille totale. Utiliser uniquement les compteurs officiels pour une future comparaison authentifiée, soumise à accord sur le budget. Aucune estimation convertie en consommation.

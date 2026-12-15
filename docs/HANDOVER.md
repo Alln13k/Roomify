@@ -1,3 +1,7 @@
+## B · sauvegarde logique et endurance
+
+Archive JSON .roomify v1 via dialogues natifs, import transactionnel avec sélection manuelle de chaque dossier et nouveaux identifiants. Aucun import de SQL, de session, d’instruction ou de permission. Tests Rust Linux 83 réussis. Refaire le test Windows natif. Scripts endurance.mjs et layout-audit.mjs avec le build servi sur 127.0.0.1:4173, CHROMIUM pointant sur Chromium. Contrôler les résultats avant publication. Aucun compte réel en CI.
+
 ## B · point intermédiaire sur perf/v0.6.0
 
 Pagination par curseur (50 messages), virtualisation des articles hors champ, WAL et copie SQLite contrôlée avant migration des bases existantes. La politique de nouvelle installation était déjà Proposer. Le même choix couvre désormais un champ manquant sans modifier les choix explicites. 81 tests Rust Linux réussis. CI Windows à vérifier au SHA de branche. Restent notamment export et restauration sans comptes, endurance et revue visuelle. Aucune publication à ce stade. Le passage 0.4 → 0.5 reste non validé. Claude indisponible, basculement manuel et expérimentation après la 1.0.

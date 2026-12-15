@@ -189,10 +189,14 @@ export function useProjects(
     }
   }
   useEffect(() => {
-    if (isTauri())
+    if (!isTauri()) return;
+    const reloadProjects = () =>
       void workspace<Data>("list")
         .then(setData)
         .catch(() => actionFail(t("projects.failure")));
+    reloadProjects();
+    window.addEventListener("roomify-restored", reloadProjects);
+    return () => window.removeEventListener("roomify-restored", reloadProjects);
   }, [t]);
   useEffect(() => {
     let active = true;
