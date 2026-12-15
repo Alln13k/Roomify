@@ -173,6 +173,20 @@ pub async fn turn(
     Ok(text)
 }
 #[test]
+fn three_independent_profiles() -> anyhow::Result<()> {
+    let mut db = rusqlite::Connection::open_in_memory()?;
+    crate::database::migrate(&mut db)?;
+    let mut registry = builtins()?;
+    registry.replace(Box::new(Gemini))?;
+    let mut ids = std::collections::BTreeSet::new();
+    for label in ["A", "B", "C"] {
+        let account = crate::accounts::create(&db, &registry, ID, label, "api_key")?;
+        assert!(ids.insert(account.id));
+    }
+    assert_eq!(crate::accounts::list(&db)?.len(), 3);
+    Ok(())
+}
+#[test]
 fn filters_catalog_and_redacts_header() {
     let key = "synthetic-key-for-test";
     let req = client(key.as_bytes()).unwrap().get(ROOT).build().unwrap();

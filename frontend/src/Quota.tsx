@@ -27,8 +27,7 @@ export function Quota({ id }: { id?: string }) {
   );
   const detail =
     (!meta?.windows?.length
-      ? uiText("quota_non_disponible") +
-        " · aucune fenêtre de quota transmise par le fournisseur"
+      ? uiText("quota_non_disponible")
       : remaining(meta)) +
     (meta?.updated
       ? uiText("actualise_le") + new Date(meta.updated).toLocaleString(locale)
@@ -88,7 +87,14 @@ export function Quota({ id }: { id?: string }) {
           )}
         </svg>
         <Icon size={14} />
-        <span key={n}>
+        <span
+          key={n}
+          title={
+            n === null && id
+              ? "Aucune fenêtre de quota exploitable pour cette période"
+              : undefined
+          }
+        >
           {n === null
             ? uiText("quota_non_disponible")
             : (label === "7 j" ? uiText("week") : label) + " · " + n + " %"}
@@ -131,6 +137,9 @@ export function Quota({ id }: { id?: string }) {
             })}
           </div>
           <p>{detail}</p>
+          {n === null && (
+            <p>Aucune fenêtre de quota exploitable pour cette période.</p>
+          )}
         </Modal>
       )}
     </>
