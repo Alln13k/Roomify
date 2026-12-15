@@ -1,3 +1,7 @@
+## V1 · Freebuff reporté
+
+La [CLI de Freebuff](https://freebuff.com) existe. Le [paquet npm 0.2.39](https://www.npmjs.com/package/freebuff/v/0.2.39) documente npm install -g freebuff et le lancement interactif. Les [publications du distributeur](https://github.com/CodebuffAI/codebuff-community/releases?q=freebuff-v) fournissent les binaires. Aucune preuve suffisante dans la notice consultée d'un statut authentifié automatisable, d'une isolation de comptes Windows et d'un protocole de contrôle des écritures. Pas d'intégration ni d'exécution. Consulter la [confidentialité](https://freebuff.com/privacy-policy).
+
 ## V1 · Gemini
 
 [Liste des modèles](https://ai.google.dev/api/models) pour la vérification sans génération, [generateContent](https://ai.google.dev/api/generate-content) pour le texte. Le transport direct existant est réservé aux adaptateurs intégrés. Refus des redirections et des identifiants de modèle contenant la clé, y compris dans modelVersion. Une erreur HTTP ne doit pas transmettre son corps aux diagnostics. Le [mode clé de Gemini CLI](https://geminicli.com/docs/get-started/authentication/) et ACP ne sont pas activés, faute d'essai de confinement complet.
