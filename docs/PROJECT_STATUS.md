@@ -318,3 +318,7 @@ Dernière vérification documentaire : 12 décembre 2026. Vérifier Git et GitHu
 - **Validation utilisateur :** test réel 0.2.0 avec deux comptes non confirmé. Pas de release stable 0.2.0 avant ce test. Claude, Gemini, Cursor, projets, conversations réelles et basculement restent planifiés.
 
 [Passation et suite](HANDOVER.md) · [Limites](KNOWN_ISSUES.md) · [Tests](TESTING.md)
+
+## Pré-release v0.8.0-rc.2 publiée
+
+La CI Windows [49598898961](https://github.com/Alln13k/Roomify/actions/runs/49598898961) a réussi. Le build contient 82 tests frontend et 87 tests Rust Windows. La release [v0.8.0-rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2) est une pré-release, sans `latest.json`. La stable v0.5.0 reste la dernière version stable.

@@ -311,3 +311,7 @@ Premier essai CI rc.2 sur 07afaba interrompu par un verrou Windows (erreur 32) a
 ## Publication v0.8.0-rc.2
 
 La publication de la pré-release est préparée depuis le commit applicatif validé `38f1c71`. Le workflow de release accepte désormais les suffixes `-rc`, publie l’installateur et son `.sig`, et refuse `latest.json` pour une pré-release. La stable v0.5.0 reste inchangée.
+
+## Pré-release publiée
+
+La pré-release [v0.8.0-rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2) est publiée comme pré-release GitHub, sans `latest.json`. Assets publiés : `Roomify_0.8.0-rc.2_x64-setup.exe` et son `.sig`. SHA-256 de l’installateur : `511719b17888b790a75150e94dbc422c74cb72e59b3f1af01aa03421d6b71c92`. La signature Tauri a été vérifiée après téléchargement. La stable reste v0.5.0.
