@@ -1,3 +1,13 @@
+# Réexamen 0.8.0-rc.2
+
+Versions et méthodes de la [sonde Windows sans identifiants](https://github.com/Alln13k/Roomify/actions/runs/49558633617) reprises de la rc.1. Les fiches ci-dessous complètent la matrice. Tout comportement de compte réel reste non vérifié.
+
+## Claude Code 2.1.347
+
+Le [paragraphe sur le binaire](https://code.claude.com/docs/en/legal-and-compliance#can-customers-offer-claude-code-in-their-products) envisage son lancement sans modification, avec les conditions commerciales applicables, toutes ses méthodes d'authentification intactes et une facturation individuelle. Le [paragraphe sur l'authentification](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use) exclut toutefois une connexion Claude.ai proposée dans une application tierce et le relais des requêtes d'utilisateurs sur leurs abonnements individuels. Lancer le binaire par un sous-processus ne suffit pas à autoriser ce parcours intégré. Cette limite ne vise pas le lancement autonome de la CLI par son utilisateur. Aucune clé API de substitution. Adaptateur reporté.
+
+Pour une future validation autorisée, [deux répertoires CLAUDE_CONFIG_DIR](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts) distincts, auth login puis auth status sur chaque profil, auth logout sur A puis contrôle de B. Bash confiné exige [WSL2 sur Windows](https://code.claude.com/docs/en/sandboxing). Ne jamais assimiler le mode plan à une preuve de confinement.
+
 # Fournisseurs · décision avant intégration 0.8
 
 Les fiches de cette section remplacent les verdicts historiques. Sondes Linux avec Node 24, répertoire temporaire vierge, environnement minimal, paquets npm épinglés sans scripts, seulement `--version` et `--help`. Aucune connexion. Les trois versions citées ont répondu. Aucun minimum de compatibilité Roomify pour un outil non livré. Les constats contractuels concernent les parcours étudiés et ne constituent pas un avis juridique. Aucun droit de cumuler les quotas n'est présumé.
