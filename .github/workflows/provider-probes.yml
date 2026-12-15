@@ -54,3 +54,35 @@ jobs:
       - name: OpenCode ACP initialize only, three empty homes
         shell: pwsh
         run: node scripts/gemini-probe.mjs "$env:RUNNER_TEMP/node_modules/opencode-windows-x64/bin/opencode.exe" opencode
+  cursor-distribution:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Identify the Windows agent distributed from cursor.com/cli
+        shell: pwsh
+        run: |
+          $dir = (New-Item -ItemType Directory "$env:RUNNER_TEMP/empty-agent").FullName
+          $exe = Join-Path $dir 'agent.exe'
+          Invoke-WebRequest 'https://x.ai/cli/unified/agent-host-2.0.21-windows-x86_64.exe' -OutFile $exe
+          if ((Get-FileHash $exe).Hash -ne 'b0af1411cfe55c6dd3883da299ceb407910fac175f9d49239a82b3f11c0ce2bf') { throw 'Hash mismatch' }
+          $signature = Get-AuthenticodeSignature $exe
+          if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate -or $signature.SignerCertificate.Subject -notmatch '^CN=X Corp\., O=X Corp\., L=Bastrop, S(T)?=Texas, C=US$') { throw 'Unexpected signer or timestamp' }
+          foreach ($arg in '--version','--help') {
+            $s = [Diagnostics.ProcessStartInfo]::new($exe)
+            $s.UseShellExecute = $false
+            $s.Environment.Clear()
+            foreach ($key in 'SystemRoot','WINDIR','ComSpec','PATH','PATHEXT') { $s.Environment[$key] = [Environment]::GetEnvironmentVariable($key) }
+            foreach ($key in 'APPDATA','LOCALAPPDATA','USERPROFILE','HOME','TEMP','TMP','GROK_HOME') { $s.Environment[$key] = $dir }
+            $s.WorkingDirectory = $dir
+            $s.ArgumentList.Add($arg)
+            $s.RedirectStandardOutput = $true
+            $s.RedirectStandardError = $true
+            $p = [Diagnostics.Process]::Start($s)
+            $stdout = $p.StandardOutput.ReadToEndAsync()
+            $stderr = $p.StandardError.ReadToEndAsync()
+            if (!$p.WaitForExit(60000)) { $p.Kill($true); throw 'Timeout' }
+            $result = $stdout.Result + $stderr.Result
+            if ($p.ExitCode -ne 0 -or !$result.Trim()) { throw "Failure $arg" }
+            foreach ($term in 'Grok','Cursor','2.0.21','login','status','logout','acp','stream-json','sandbox') {
+              Write-Output "$arg $term = $($result.Contains($term,[StringComparison]::OrdinalIgnoreCase))"
+            }

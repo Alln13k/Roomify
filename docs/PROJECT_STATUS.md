@@ -1,3 +1,7 @@
+## Reprise fournisseurs · Cursor
+
+Sonde de la distribution Windows actuelle en cours. Voir la fin de providers.md. Vérifier le résultat avant de conclure sur agent.exe. Aucun nouveau compte activé.
+
 ## Point de reprise · feat/providers · rc.2 non publiée
 
 La [stable 0.5.0](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) et la [pré-release rc.1](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.1) restent en place. Vérification du 15 décembre 2026 sur les 17 pré-releases GitHub, aucune avec latest.json. Le manifeste public stable indique 0.5.0. Aucun changement de main.
