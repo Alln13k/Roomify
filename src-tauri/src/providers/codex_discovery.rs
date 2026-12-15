@@ -77,7 +77,7 @@ fn discover_for(directories: &[PathBuf], os: &str) -> Vec<Discovered> {
                     for sub in ["bin", "codex"] {
                         candidates.push(
                             prefix
-                                .join(package)
+                                .join(&package)
                                 .join("vendor")
                                 .join(triple)
                                 .join(sub)
@@ -167,6 +167,23 @@ let path=root.join(dir);std::fs::create_dir_all(&path)?;std::fs::write(path.join
         assert!(found
             .iter()
             .all(|v| v.executable.ends_with("codex") && !v.public.path.contains("aarch64")));
+        Ok(())
+    }
+    #[test]
+    fn linux_detects_both_native_npm_layouts() -> anyhow::Result<()> {
+        let tmp = tempfile::tempdir()?;
+        for sub in ["bin", "codex"] {
+            let dir = tmp
+                .path()
+                .join("node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl")
+                .join(sub);
+            std::fs::create_dir_all(&dir)?;
+            std::fs::write(dir.join("codex"), b"test")?;
+        }
+        let dirs = [tmp.path().to_owned()];
+        assert_eq!(discover_for(&dirs, "linux").len(), 2);
+        assert!(discover_for(&dirs, "macos").is_empty());
+        assert!(discover_for(&dirs, "windows").is_empty());
         Ok(())
     }
     #[cfg(any(target_os = "macos", target_os = "linux"))]

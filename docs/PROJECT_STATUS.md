@@ -1,3 +1,7 @@
+## Détection npm commune
+
+La CI 49614398657 a détecté une erreur Rust E0382 sur Windows et Linux avant les tests. La recherche emprunte maintenant le nom du paquet pour vérifier les deux sous-dossiers. Test ajouté pour les deux variantes Linux et le filtrage par système. Relancer les trois jobs.
+
 ## Compatibilité permanente · Windows x64, Mac Intel et Linux x64
 
 [Contrat obligatoire](PLATFORMS.md) demandé par Allan. Première compilation macOS Intel obtenue à 20b0123 avec 98 tests Rust réussis, contrôle post-compilation en échec avant le DMG. Relance avec contrôle du démarrage et ajout du client Linux Ubuntu 24.04 amd64. Vérifier les trois jobs du même commit et les artefacts avant toute diffusion. Aucun essai humain ni publication de ces ports.

@@ -27,7 +27,9 @@ pub struct AppState {
 }
 impl AppState {
     pub fn new(db: Connection, root: PathBuf) -> Result<Self, providers::RegistryError> {
-        let mut registry = providers::builtins()?;
+        let registry = providers::builtins()?;
+        #[cfg(windows)]
+        let mut registry = registry;
         #[cfg(windows)]
         providers::text::restore(&db, &root, &mut registry);
         #[cfg(windows)]

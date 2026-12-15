@@ -1,18 +1,18 @@
 use crate::{
     accounts,
-    commands::{begin_authentication, probe_catalog, AppState},
-    providers::{
-        tooling::{self, ToolIdentity},
-        updates::*,
-        ConnectionState,
-    },
+    commands::{probe_catalog, AppState},
+    providers::{tooling::ToolIdentity, updates::*},
+};
+#[cfg(windows)]
+use crate::{
+    commands::begin_authentication,
+    providers::{tooling, ConnectionState},
 };
 use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
-use std::{
-    path::{Path, PathBuf},
-    time::Duration,
-};
+use std::path::PathBuf;
+#[cfg(windows)]
+use std::{path::Path, time::Duration};
 type Result<T> = std::result::Result<T, String>;
 const DB: &str = "Stockage des paramètres indisponible.";
 const NETWORK: &str = "Catalogue officiel temporairement indisponible.";
