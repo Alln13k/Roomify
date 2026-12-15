@@ -4,7 +4,13 @@
 
 Roomify regroupe vos projets et vos comptes IA. Vérifiez le résumé avant tout changement de compte. Aucun renvoi automatique. **Accès complet peut modifier ou supprimer les fichiers du projet sans nouvelle confirmation.**
 
-La série 0.8 propose Codex et Gemini par clé AI Studio en texte seul. Sous Windows x64, les terminaux Claude Code et Antigravity sont limités aux versions vérifiées. Cursor et OpenCode restent reportés. Les ports macOS Intel, Apple Silicon et Linux amd64 sont expérimentaux. Les DMG portent une signature ad hoc sans notarisation Apple. La mise à jour intégrée concerne Windows.
+La série 0.8 propose Codex et Gemini par clé AI Studio en texte seul. Sous Windows x64, les terminaux Claude Code et Antigravity sont limités aux versions vérifiées. Cursor et OpenCode restent reportés. Les ports macOS Intel, Apple Silicon et Linux amd64 sont expérimentaux. Les DMG portent une signature ad hoc sans notarisation Apple.
+
+## Mises à jour
+
+Depuis la 0.8.0 sur macOS ou Linux, installer manuellement la 0.8.1 une fois. Sur Mac, copier Roomify dans Applications avant de l’ouvrir. Sous Linux, garder le format DEB ou utiliser l’AppImage dans un dossier accessible en écriture et la rendre exécutable. Le DEB peut demander les droits d’administration lors de l’installation. Windows peut déjà proposer la 0.8.1 depuis la 0.8.0.
+
+À partir de la 0.8.1, Roomify recherche les versions stables au démarrage puis toutes les six heures. Dans Paramètres → Mises à jour, lancer une recherche manuelle ou choisir « Plus tard ». Seul un clic sur « Mettre à jour » déclenche le téléchargement, la vérification de signature, l’installation et la relance. Enregistrer ses travaux avant de confirmer.
 
 [Essai Mac Intel](docs/test-mac-intel.md) · [Essai Linux](docs/test-linux.md) · [Pré-release Windows rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2) · [Captures de démonstration](docs/design/captures/rc2/)
 

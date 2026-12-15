@@ -20,7 +20,7 @@ Décision d’Allan à partir du portage de v0.8.0-rc.2. Ce contrat s’applique
 
 Les Mac Intel, Apple Silicon et Linux utilisent le client Tauri partagé, Codex CLI natif, les profils séparés, Plan et Build avec validation de la politique et du bac à sable. Sur Mac, minimum déclaré macOS 13, essai CI macOS 15. Sous Linux, prévoir WebKitGTK 4.1, un portail de bureau et un trousseau Secret Service fonctionnels. Les méthodes de connexion réelles restent à tester sur chaque système. Les groupes de processus Unix ne garantissent pas la fermeture d’un descendant qui se détache.
 
-Les adaptateurs de terminaux épinglés pour Windows, l’import de programmes Windows, MXC, l’accès complet et les mises à jour intégrées restent réservés à Windows. Ne jamais étendre une fonction en désactivant une protection. Les commandes indisponibles sont masquées et leur accès IPC est bloqué.
+Les adaptateurs de terminaux épinglés pour Windows, l’import de programmes Windows, MXC et l’accès complet restent réservés à Windows. Depuis la 0.8.1 les mises à jour intégrées couvrent aussi macOS Intel et Apple Silicon, Linux DEB et AppImage. Voir la [procédure de publication](releasing.md). Les commandes indisponibles sont masquées et leur accès IPC est bloqué.
 
 ## Reproduire les essais
 
