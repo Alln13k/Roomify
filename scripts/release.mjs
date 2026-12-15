@@ -7,10 +7,12 @@ const run = (bin, ...args) =>
 const git = (...args) => run("git", ...args);
 const gh = (...args) => run("gh", "release", ...args);
 const preview = process.argv.includes("--preview");
-const prerelease = cfg.version.includes("-");
 const repo = process.env.GITHUB_REPOSITORY;
 const cfg = JSON.parse(readFileSync("src-tauri/tauri.conf.json"));
-const tag = preview ? "v" + cfg.version : process.env.GITHUB_REF_NAME;
+const prerelease = cfg.version.includes("-");
+const tag = preview
+  ? "v" + cfg.version
+  : process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME;
 if (!repo || tag !== "v" + cfg.version) throw Error("Tag ou dépôt invalide");
 const dir = "src-tauri/target/release/bundle/nsis";
 const installers = readdirSync(dir).filter((name) => name.endsWith(".exe"));
