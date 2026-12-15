@@ -110,3 +110,94 @@ it("pilote une revue à trois sur un même compte et n'affiche que les événeme
   expect(await screen.findByText("Exécution arrêtée.")).toBeTruthy();
   expect(v.container.querySelector(".teamPulse")).toBeNull();
 });
+
+it("identifie le profil de reprise dans le journal après une limite", async () => {
+  const p = {
+    id: "p.test",
+    name: "Test",
+    available: true,
+    availability: "available",
+    description: "",
+    icon: "",
+    integrationVersion: "1",
+    installationUrl: null,
+    capabilities: {
+      streaming: true,
+      teamPlan: true,
+      status: true,
+      accountLogin: true,
+      apiKey: false,
+      toolDetection: false,
+      quota: false,
+      logout: true,
+      isolatedConfig: true,
+    },
+  };
+  const base = {
+    enabled: true,
+    displayName: "Profil",
+    authMethod: "account",
+    createdAt: "",
+    updatedAt: "",
+    position: 0,
+    lastCheckedAt: null,
+    lastUsedAt: null,
+  };
+  useAccounts.setState({
+    providers: [p],
+    accounts: ["a", "b"].map((id) => ({
+      ...base,
+      providerId: p.id,
+      id,
+      displayName: "Profil " + id,
+      lifecycle: "active",
+    })),
+    statuses: { a: "connected", b: "connected" },
+    checking: {},
+  });
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd !== "start_room") return;
+    const call = args as { events: { onmessage: (e: unknown) => void } };
+    call.events.onmessage({
+      index: 0,
+      phase: "limited",
+      slot: 0,
+      reason: "limited",
+    });
+    call.events.onmessage({
+      index: 0,
+      phase: "running",
+      slot: 1,
+      reason: "limited",
+    });
+    call.events.onmessage({ index: 0, phase: "done", slot: 1, text: "Livré" });
+  });
+  render(<Room />);
+  const reset = screen.queryByText("Modifier l’équipe");
+  if (reset) fireEvent.click(reset);
+  if (screen.queryByText("Petite équipe"))
+    fireEvent.click(screen.getByText("Petite équipe"));
+  fireEvent.change(screen.getByLabelText("Objectif commun"), {
+    target: { value: "Comparer les options" },
+  });
+  fireEvent.click(
+    screen
+      .getAllByRole("button")
+      .find(
+        (b) =>
+          b.classList.contains("teamNode") &&
+          b.getAttribute("aria-label")?.startsWith("Développeur"),
+      )!,
+  );
+  fireEvent.click(screen.getByLabelText("Compte"));
+  fireEvent.click(screen.getByRole("option", { name: /Profil b/ }));
+  fireEvent.click(
+    screen
+      .getAllByRole("button")
+      .find((b) => b.classList.contains("teamNode"))!,
+  );
+  fireEvent.click(screen.getByText("Lancer"));
+  expect(
+    await screen.findByText(/Bascule automatique.*Profil a.*Profil b.*Limite/),
+  ).toBeTruthy();
+});

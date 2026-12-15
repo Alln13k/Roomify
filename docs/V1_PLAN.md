@@ -4,7 +4,7 @@
 
 La base de travail est main à 1566639, après intégration du travail de feat/providers (83a1049), feat/mac-intel (78c9d7a) et feat/desktop-updater-081 (f9177f8). La branche providers n'est plus la base. Aucun tag 1.0 au départ.
 
-- [26 publications](https://github.com/Alln13k/Roomify/releases), dont 9 stables et 17 pré-releases. Aucun brouillon retourné. Les 17 pré-releases ont deux fichiers chacune et aucun latest.json. [0.8.0-rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2) existe déjà.
+- [26 publications](https://github.com/Alln13k/Roomify/releases), dont 8 stables et 18 pré-releases. Aucun brouillon retourné. Les 18 pré-releases ont deux fichiers chacune et aucun latest.json. [0.8.0-rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2) existe déjà.
 - [Stable 0.8.1](https://github.com/Alln13k/Roomify/releases/tag/v0.8.1), 13 fichiers. Le [manifeste public](https://github.com/Alln13k/Roomify/releases/latest/download/latest.json) renvoie 0.8.1 pour Windows x64, macOS Intel et ARM, Linux AppImage et DEB x64. Ne jamais le rétrograder à 0.5.0. Allan rapporte un essai 0.4 → 0.5 uniquement.
 - [CI de main](https://github.com/Alln13k/Roomify/actions/runs/49650200446) verte. Le dernier [build-test manuel](https://github.com/Alln13k/Roomify/actions/runs/49590221594) concerne f61b84e, artefact 16905431805. Ce workflow existe dans preview.yml et vérifie déjà installation silencieuse, version, signature et SHA-256 sans publier.
 - Recontrôler avec `gh api 'repos/Alln13k/Roomify/releases?per_page=100' --paginate`, `git ls-remote --heads --tags origin` et le manifeste public avant tout tag.

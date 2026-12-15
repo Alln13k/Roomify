@@ -33,6 +33,7 @@ type Agent = {
 type Event = {
   index: number;
   phase: Phase;
+  slot?: number;
   prompt?: string;
   from?: number[];
   text?: string;
@@ -200,15 +201,22 @@ export function Room() {
   }));
   const locked = running || log.length > 0;
   const unavailable = tr("Non fourni", "Not provided");
+  const latest = agents.map((_, i) =>
+    [...log].reverse().find((e) => e.index === i),
+  );
+  const profile = (slot: number) =>
+    options.find((o) => o.value === agents[slot]?.account)?.label ??
+    unavailable;
   const members = agents.map((a, i) => {
-    const account = accounts.find((b) => b.id === a.account);
+    const event = latest[i];
+    const used = agents[event?.slot ?? i];
+    const account = accounts.find((b) => b.id === used.account);
     const p = providers.find((b) => b.id === account?.providerId);
-    const event = [...log].reverse().find((e) => e.index === i);
     const phase = event?.phase ?? "idle";
     return {
       name: a.name,
       role: a.role,
-      accountId: a.account,
+      accountId: used.account,
       account:
         account?.displayName ?? tr("Choisir un compte", "Select account"),
       provider: p?.name ?? "–",
@@ -216,7 +224,7 @@ export function Room() {
         event?.model ??
         (event?.phase === "done"
           ? unavailable
-          : (a.model ?? tr("Par défaut", "Default"))),
+          : (used.model ?? tr("Par défaut", "Default"))),
       phase:
         !running && ["queued", "running"].includes(phase)
           ? ("stopped" as const)
@@ -233,8 +241,9 @@ export function Room() {
       })) ?? [],
   );
   const active = agents[selected];
-  const info = metadata[active?.account];
-  const efforts = (active?.model && info?.efforts?.[active.model]) || [];
+  const used = agents[latest[selected]?.slot ?? selected];
+  const info = metadata[used?.account];
+  const efforts = (used?.model && info?.efforts?.[used.model]) || [];
   const canStart =
     agents.length >= 2 &&
     objective.trim() &&
@@ -368,6 +377,14 @@ export function Room() {
                 onChange={(e) => set({ objective: e.target.value })}
               />
             </label>
+            {new Set(agents.map((a) => a.account).filter(Boolean)).size > 1 && (
+              <small>
+                {tr(
+                  "En cas de limite ou de déconnexion avant réponse, la Room réessaie avec un autre profil et son modèle parmi ceux de cette équipe. Les contributions sont partagées entre ces profils. Des frais peuvent s’appliquer.",
+                  "If a profile is unavailable or limited before replying, the Room retries with another team profile and its model. Contributions are shared between selected profiles. Charges may apply.",
+                )}
+              </small>
+            )}
             <TeamView
               {...{ members, selected, links, list, objective }}
               onSelect={(i) => {
@@ -478,7 +495,7 @@ export function Room() {
                   <Choice
                     disabled={locked}
                     label={tr("Compte", "Account")}
-                    value={active.account}
+                    value={used.account}
                     onChange={(account) =>
                       change({ account, model: null, effort: null })
                     }
@@ -502,7 +519,7 @@ export function Room() {
                   <Choice
                     disabled={locked}
                     label={tr("Modèle", "Model")}
-                    value={active.model ?? ""}
+                    value={used.model ?? ""}
                     onChange={(model) =>
                       change({ model: model || null, effort: null })
                     }
@@ -523,7 +540,7 @@ export function Room() {
                   <Choice
                     disabled={locked}
                     label={tr("Effort", "Effort")}
-                    value={active.effort ?? ""}
+                    value={used.effort ?? ""}
                     onChange={(effort) => change({ effort: effort || null })}
                     items={[
                       { value: "", label: tr("Automatique", "Automatic") },
@@ -531,7 +548,7 @@ export function Room() {
                     ]}
                   />
                 )}
-                {active.account && <Quota id={active.account} />}
+                {used.account && <Quota id={used.account} />}
                 {!locked && (
                   <div className="wrap">
                     <Choice
@@ -582,6 +599,15 @@ export function Room() {
                           ? tr("Requête lancée", "Request started")
                           : errors[e.reason ?? "blocked"]}
                   </small>
+                  {e.phase === "running" &&
+                    e.slot !== undefined &&
+                    e.slot !== e.index && (
+                      <p className="roomSwitch">
+                        {tr("Bascule automatique", "Automatic switch")} ·{" "}
+                        {profile(e.index)} → {profile(e.slot)} ·{" "}
+                        {errors[e.reason ?? "limited"]}
+                      </p>
+                    )}
                   {e.prompt && (
                     <details>
                       <summary>

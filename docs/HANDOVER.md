@@ -1,3 +1,9 @@
+## 1.0 · reprise bornée dans la Room Plan
+
+Après le build de test 6ff0c8d, le moteur accepte une reprise avant le premier fragment de réponse en cas de limite ou de déconnexion signalée par le fournisseur. Les quotas déjà épuisés sont écartés. Le choix reste limité aux profils et modèles sélectionnés dans l'équipe et vérifiés au départ. Le rôle, l'objectif et les contributions filtrées sont conservés. Une erreur de permission, une réponse partielle ou l'absence de profil compatible ne déclenchent pas de nouvel essai. Le journal indique le profil de remplacement et le motif. Aucun changement de compte automatique dans la discussion ordinaire.
+
+Validation par tests de moteur et d'interface uniquement. Pas de compte réel. La livraison de la Room complète reste reportée.
+
 ## 1.0 · phase E partielle, publication reportée
 
 Le workflow manuel build-test accepte v1/hardening avec un travail Windows isolé, sans secret de signature, tag ou publication. La version 1.0.0-validation.1 identifie uniquement le paquet éphémère. Le dépôt et la stable restent en 0.8.1. Test de lancement, installation silencieuse, version et empreinte à contrôler dans Actions. Les chemins signés existants sont conservés.

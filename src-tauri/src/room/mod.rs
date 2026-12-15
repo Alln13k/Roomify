@@ -38,6 +38,7 @@ pub async fn start_room(
     mission: Mission,
     events: Channel<Value>,
 ) -> Outcome<()> {
+    let mut mission = mission;
     mission.validate()?;
     let (tx, rx) = watch::channel(false);
     {
@@ -66,7 +67,7 @@ pub async fn start_room(
             return Err("offline");
         }
         if report.windows.iter().any(|w| w.remaining == 0) {
-            return Err(LIMIT);
+            mission.limited.insert(a.account.clone());
         }
         if (caps.model_required && a.model.is_none())
             || a.model.as_ref().is_some_and(|m| !report.models.contains(m))
@@ -114,7 +115,9 @@ async fn turn(p: Arc<dyn Provider>, a: Agent, prompt: String) -> Outcome<Deliver
     let (_tx, rx) = mpsc::channel(1);
     let mut model = None;
     let mut usage = None;
+    let mut partial = false;
     let record = |v: Value| {
+        partial |= v.get("delta").is_some();
         if v.get("approval").is_some() || v.get("questions").is_some() || v.get("diff").is_some() {
             return Err("permission");
         }
@@ -159,8 +162,8 @@ async fn turn(p: Arc<dyn Provider>, a: Agent, prompt: String) -> Outcome<Deliver
         answer
     };
     let text = result.map_err(|e| match e {
-        session::LIMIT => LIMIT,
-        session::OFFLINE => "offline",
+        session::LIMIT if !partial => LIMIT,
+        session::OFFLINE if !partial => "offline",
         "permission" => "permission",
         _ => BLOCK,
     })?;

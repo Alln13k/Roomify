@@ -26,6 +26,8 @@ pub struct Mission {
     pub agents: Vec<Agent>,
     pub parallel: usize,
     pub seconds: u64,
+    #[serde(skip)]
+    pub limited: HashSet<String>,
 }
 pub struct Delivery {
     pub text: String,
@@ -89,45 +91,99 @@ where
     mission.validate()?;
     let mut tasks = JoinSet::new();
     let mut done = BTreeMap::<usize, String>::new();
-    let mut pending: Vec<usize> = (0..mission.agents.len()).collect();
+    // Each number is the index of a profile/model pair selected for this
+    // mission. Only IPC preflight can authorise profiles. A failed account
+    // is excluded for all remaining turns, bounding retries by team size.
+    let mut pending: Vec<_> = (0..mission.agents.len()).collect();
+    let mut unavailable: BTreeMap<_, _> = mission
+        .limited
+        .iter()
+        .cloned()
+        .map(|id| (id, LIMIT))
+        .collect();
     let mut busy = HashSet::new();
     let timeout = tokio::time::sleep(std::time::Duration::from_secs(mission.seconds));
     tokio::pin!(timeout);
-    let result=async{
-        for &i in &pending {emit(json!({"index":i,"phase":"queued"}))?;}
-        while done.len()<mission.agents.len(){
-            if *cancel.borrow() {return Err(STOP);}
-            while tasks.len()<mission.parallel {
-                let Some(pos)=pending.iter().position(|&i| !busy.contains(&mission.agents[i].account)
-                    && mission.inputs(i).iter().all(|j|done.contains_key(j))) else {break;};
-                let i=pending.remove(pos);
-                busy.insert(mission.agents[i].account.clone());
-                let prompt=mission.prompt(i,&done);
-                if prompt.len()>65536{return Err("volume");}
-                emit(json!({"index":i,"phase":"running","prompt":prompt,"from":mission.inputs(i)}))?;
-                let future=run(i,prompt);
-                tasks.spawn(async move{(i,future.await)});
+    let result = async {
+        for &i in &pending {
+            if unavailable.contains_key(&mission.agents[i].account) {
+                emit(json!({"index":i,"phase":LIMIT,"reason":LIMIT}))?;
+            } else {
+                emit(json!({"index":i,"phase":"queued"}))?;
             }
-            let (i,out)=tokio::select!{
-                biased;
-                _=cancel.changed()=>return Err(STOP),
-                _=&mut timeout=>return Err("timeout"),
-                v=tasks.join_next()=>v.ok_or(BLOCK)?.map_err(|_|BLOCK)?
-            };
-            busy.remove(&mission.agents[i].account);
-            let d=match out{
-                Ok(d) if valid(&d.text,8192) && d.model.as_deref().is_none_or(|m|valid(m,180))=>d,
-                other=>{
-                    let reason=other.err().unwrap_or("filtered");
-                    emit(json!({"index":i,"phase":if reason==LIMIT{LIMIT}else{"failed"},"reason":reason}))?;
-                    return Err(reason);
+        }
+        while done.len() < mission.agents.len() {
+            if *cancel.borrow() {
+                return Err(STOP);
+            }
+            while tasks.len() < mission.parallel {
+                let route = pending.iter().enumerate().find_map(|(pos, &i)| {
+                    if !mission.inputs(i).iter().all(|j| done.contains_key(j)) {
+                        return None;
+                    }
+                    let assigned = &mission.agents[i].account;
+                    let slot = if unavailable.contains_key(assigned) {
+                        mission.agents.iter().position(|a| {
+                            !unavailable.contains_key(&a.account) && !busy.contains(&a.account)
+                        })?
+                    } else if busy.contains(assigned) {
+                        return None;
+                    } else {
+                        i
+                    };
+                    Some((pos, slot))
+                });
+                let Some((pos, slot)) = route else { break };
+                let i = pending.remove(pos);
+                busy.insert(mission.agents[slot].account.clone());
+                let prompt = mission.prompt(i, &done);
+                if prompt.len() > 65536 {
+                    return Err("volume");
                 }
+                let reason = unavailable.get(&mission.agents[i].account);
+                emit(json!({
+                    "index": i, "phase": "running", "slot": slot, "reason": reason,
+                    "prompt": prompt, "from": mission.inputs(i)
+                }))?;
+                let future = run(slot, prompt);
+                tasks.spawn(async move { (i, slot, future.await) });
+            }
+            if tasks.is_empty() {
+                return Err(unavailable.values().next().copied().unwrap_or(BLOCK));
+            }
+            let (i, slot, out) = tokio::select! {
+                biased;
+                _ = cancel.changed() => return Err(STOP),
+                _ = &mut timeout => return Err("timeout"),
+                v = tasks.join_next() => v.ok_or(BLOCK)?.map_err(|_| BLOCK)?
             };
-            emit(json!({"index":i,"phase":"done","text":d.text,"model":d.model,"usage":d.usage}))?;
-            done.insert(i,d.text);
+            let account = &mission.agents[slot].account;
+            busy.remove(account);
+            match out {
+                Ok(d)
+                    if valid(&d.text, 8192) && d.model.as_deref().is_none_or(|m| valid(m, 180)) =>
+                {
+                    emit(json!({
+                        "index": i, "slot": slot, "phase": "done",
+                        "text": d.text, "model": d.model, "usage": d.usage
+                    }))?;
+                    done.insert(i, d.text);
+                }
+                other => {
+                    let reason = other.err().unwrap_or("filtered");
+                    let phase = if reason == LIMIT { LIMIT } else { "failed" };
+                    emit(json!({"index": i, "slot": slot, "phase": phase, "reason": reason}))?;
+                    if !matches!(reason, LIMIT | "offline") {
+                        return Err(reason);
+                    }
+                    unavailable.insert(account.clone(), reason);
+                    pending.push(i);
+                }
+            }
         }
         Ok(())
-    }.await;
+    }
+    .await;
     tasks.shutdown().await;
     result
 }
@@ -140,6 +196,7 @@ mod tests {
         Mission {
             objective: "Planifier".into(),
             seconds: 30,
+            limited: HashSet::new(),
             parallel: 3,
             agents: (0..n)
                 .map(|i| Agent {
@@ -240,6 +297,81 @@ mod tests {
             assert_eq!(result, Err(if secret { "filtered" } else { LIMIT }));
             assert!(!format!("{events:?}").contains("synthetic"));
         }
+    }
+    #[tokio::test]
+    async fn rotation_keeps_the_original_assignment_and_excludes_failed_profiles() {
+        let mut m = mission(3);
+        m.agents[2].account = uuid::Uuid::new_v4().to_string();
+        let (_tx, rx) = watch::channel(false);
+        let mut log = vec![];
+        execute(
+            m,
+            rx,
+            |e| {
+                log.push(e);
+                Ok(())
+            },
+            |slot, _| async move {
+                if slot == 0 {
+                    Err(LIMIT)
+                } else {
+                    assert_eq!(slot, 2);
+                    reply("Livraison validée".into())
+                }
+            },
+        )
+        .await
+        .unwrap();
+        let calls: Vec<_> = log.iter().filter(|e| e["phase"] == "running").collect();
+        assert_eq!(calls.len(), 4);
+        assert_eq!(calls[0]["prompt"], calls[1]["prompt"]);
+        assert_eq!(calls[1]["reason"], LIMIT);
+        assert_eq!(calls[1]["index"], 0);
+        assert_eq!(calls[1]["slot"], 2);
+        assert_eq!(calls[2]["slot"], 2);
+        assert!(calls[2]["prompt"]
+            .as_str()
+            .unwrap()
+            .contains("Livraison validée"));
+    }
+    #[tokio::test]
+    async fn rotation_exhausts_each_distinct_profile_at_most_once() {
+        let mut m = mission(3);
+        m.agents[1].account = uuid::Uuid::new_v4().to_string();
+        let (_tx, rx) = watch::channel(false);
+        let mut count = 0;
+        let result = execute(
+            m,
+            rx,
+            |e| {
+                if e["phase"] == "running" {
+                    count += 1;
+                }
+                Ok(())
+            },
+            |_, _| async { Err("offline") },
+        )
+        .await;
+        assert_eq!(result, Err("offline"));
+        assert_eq!(count, 2);
+    }
+    #[tokio::test]
+    async fn no_request_or_delivery_animation_on_exhausted_profile() {
+        let mut m = mission(2);
+        m.limited.insert(m.agents[0].account.clone());
+        let (_tx, rx) = watch::channel(false);
+        let result = execute(
+            m,
+            rx,
+            |e| {
+                assert_eq!(e["phase"], LIMIT);
+                assert!(e.get("from").is_none());
+                Ok(())
+            },
+            |_, _| async { panic!("no requests") },
+        )
+        .await;
+        assert_eq!(result, Err(LIMIT));
     }
     #[test]
     fn rejects_bad_caps_and_prompts() {
