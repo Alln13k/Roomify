@@ -62,7 +62,7 @@ async fn send(r: reqwest::RequestBuilder, chat: bool) -> Result<Value, &'static 
 }
 async fn check(key: &[u8]) -> Result<Verification, ProviderError> {
     let result = async {
-        let v = send(client(key)?.get(ROOT).query(&[("pageSize", "1000")]), false).await?;
+        let v = send(client(key)?.get(format!("{ROOT}?pageSize=1000")), false).await?;
         Ok::<_, &str>(models(&v))
     }
     .await;

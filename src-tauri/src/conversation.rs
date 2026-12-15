@@ -391,6 +391,11 @@ pub async fn ask(
         events.send(event).map_err(|_| "Conversation fermée.")
     };
     let result = if let Some((mut cmd, _guard, _)) = prepared {
+        if crate::providers::terminal::supported(&account.provider_id) {
+            if let Some(selected) = &req.model {
+                cmd.arg("--model").arg(selected);
+            }
+        }
         if rx.try_recv().is_ok() {
             return Err(crate::providers::session::STOP.into());
         }

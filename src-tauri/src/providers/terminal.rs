@@ -115,6 +115,48 @@ impl Native {
     fn google(&self) -> bool {
         self.tool.provider_id == GOOGLE
     }
+    async fn catalog(&self, account: &str) -> Vec<String> {
+        if !self.google() {
+            return ["sonnet", "opus", "haiku"].map(String::from).to_vec();
+        }
+        let Ok((mut cmd, _guard)) = self.command(account).await else {
+            return vec![];
+        };
+        #[cfg(windows)]
+        cmd.creation_flags(0x08000000);
+        let Ok(mut child) = cmd
+            .arg("models")
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+        else {
+            return vec![];
+        };
+        #[cfg(windows)]
+        let Ok(_job) = crate::conversation::contain(&child) else {
+            return vec![];
+        };
+        let Some(_track) = crate::process::owned::track(&child) else {
+            return vec![];
+        };
+        let Some(stdout) = child.stdout.take() else {
+            return vec![];
+        };
+        let read = async {
+            let mut data = String::new();
+            stdout.take(65537).read_to_string(&mut data).await.ok()?;
+            if data.len() > 65536 || !child.wait().await.ok()?.success() {
+                return None;
+            }
+            Some(parse_models(&data))
+        };
+        tokio::time::timeout(Duration::from_secs(15), read)
+            .await
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+    }
     async fn command(&self, account: &str) -> Result<(Command, std::fs::File)> {
         let file = guard(self.tool.clone()).await?;
         let home = crate::environment::account_home(&self.root, &self.tool.provider_id, account)
@@ -244,7 +286,7 @@ impl Provider for Native {
         Box::pin(async move {
             Ok(Verification {
                 state: self.status(a).await?,
-                models: vec![],
+                models: self.catalog(a).await,
                 features: Default::default(),
                 windows: vec![],
             })
@@ -304,6 +346,27 @@ impl Provider for Native {
     }
 }
 const INVALID: &str = "Flux du terminal incomplet ou non reconnu.";
+fn parse_models(data: &str) -> Vec<String> {
+    data.lines()
+        .filter_map(|line| line.split_whitespace().next())
+        .filter(|s| {
+            s.contains('-')
+                && s.len() <= 100
+                && s.starts_with(|c: char| c.is_ascii_lowercase())
+                && s.bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(&c))
+        })
+        .take(128)
+        .map(String::from)
+        .collect()
+}
+#[test]
+fn official_model_rows_only() {
+    assert_eq!(
+        parse_models("Models\ngemini-4-neon-high  Gemini 4 Neon\n--flag\n../file"),
+        ["gemini-4-neon-high"]
+    );
+}
 pub async fn exchange(
     google: bool,
     out: impl AsyncRead + Unpin,
@@ -316,7 +379,10 @@ pub async fn exchange(
         || req.full
         || req.probe_only
         || !req.images.is_empty()
-        || req.model.is_some()
+        || req
+            .model
+            .as_ref()
+            .is_some_and(|s| s.starts_with('-') || s.is_empty() || s.len() > 100)
         || req.effort.is_some()
     {
         return Err(INVALID);
@@ -371,6 +437,34 @@ pub async fn exchange(
                 return Err(session::OFFLINE);
             }
             let done = kind == "result";
+            if v["result"]["error"]
+                .as_str()
+                .is_some_and(|s| s.starts_with("invalid model selection"))
+                || v["error"] == "model_not_found"
+            {
+                return Err("Modèle refusé ou indisponible pour ce compte.");
+            }
+            if let Some(model) = v["message"]["model"]
+                .as_str()
+                .or_else(|| v["event"]["message"]["model"].as_str())
+                .or_else(|| v["result"]["model"].as_str())
+                .filter(|s| {
+                    s.len() <= 128
+                        && s.bytes()
+                            .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
+                })
+            {
+                emit(json!({"model":model}))?;
+            }
+            if done {
+                if let Some(total) = v["result"]["usage"]["total_tokens"].as_u64().or_else(|| {
+                    v["usage"]["input_tokens"]
+                        .as_u64()?
+                        .checked_add(v["usage"]["output_tokens"].as_u64()?)
+                }) {
+                    emit(json!({"usageTokens":total}))?;
+                }
+            }
             let delta = match (google, kind) {
                 (true, "step_update") if v["step_update"]["step_type"] == "agent_response" => {
                     v["step_update"]["text_delta"].as_str()

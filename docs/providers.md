@@ -1,5 +1,7 @@
 # Diagnostic 0.8.0
 
+Sur Windows, le sélecteur interroge [agy models](https://antigravity.google/docs/cli/headless/) et propose les [alias officiels Claude](https://code.claude.com/docs/en/model-config). Un alias ne garantit pas les droits du compte. --model reçoit uniquement un élément du catalogue contrôlé côté Rust. Les niveaux intégrés aux slugs agy restent inclus. --conversation existe, son usage entre sessions Roomify est reporté.
+
 Installation Windows par utilisateur. Le catalogue propose les binaires officiels [Antigravity 1.5.31](https://antigravity.google/cli/install.ps1) et [Claude 2.1.347](https://registry.npmjs.org/@anthropic-ai/claude-code-win32-x64/2.1.347). PowerShell visible, tar Windows pour Claude, empreinte SHA-512 du manifeste Google ou de l’intégrité npm avant exécution. Aucun script distant, aucune modification du PATH. Détection dans LOCALAPPDATA/Roomify/tools. L’approbation du binaire reste séparée et revérifie le SHA-256. Aucune mise à jour automatique.
 
 Quota. Seules les fenêtres officielles utilisables alimentent la jauge. Une explication accompagne l’état neutre. Gemini distingue les jetons de la réponse du solde disponible. Le choix précédent est mémorisé par compte et conversation après une réponse réussie.

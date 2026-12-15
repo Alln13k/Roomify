@@ -742,7 +742,9 @@ pub(crate) async fn probe_catalog(
 ) -> Result<(Vec<String>, providers::Features), CommandError> {
     use std::process::Stdio;
     let unavailable = || error("models", "Catalogue indisponible.");
-    if provider.descriptor().id == providers::gemini::ID {
+    if provider.descriptor().id == providers::gemini::ID
+        || providers::terminal::supported(&provider.descriptor().id)
+    {
         let report = provider.verify(id).await.map_err(provider_error)?;
         return Ok((report.models, report.features));
     }
