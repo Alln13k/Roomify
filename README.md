@@ -6,7 +6,7 @@ Roomify regroupe vos projets et vos comptes IA. Vérifiez le résumé avant tout
 
 La série 0.8 propose Codex et Gemini par clé AI Studio en texte seul. Sous Windows x64, les terminaux Claude Code et Antigravity sont limités aux versions vérifiées. Cursor et OpenCode restent reportés. Les ports macOS Intel, Apple Silicon et Linux amd64 sont expérimentaux. Les DMG portent une signature ad hoc sans notarisation Apple. La mise à jour intégrée concerne Windows.
 
-[Pré-release Windows rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2) · [Captures de démonstration](docs/design/captures/rc2/)
+[Essai Mac Intel](docs/test-mac-intel.md) · [Essai Linux](docs/test-linux.md) · [Pré-release Windows rc.2](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2) · [Captures de démonstration](docs/design/captures/rc2/)
 
 ## Aperçu
 

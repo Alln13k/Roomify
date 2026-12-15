@@ -4,7 +4,7 @@ La demande finale d’Allan autorise la stable après les contrôles des quatre 
 
 ## Compatibilité permanente · Windows x64, Mac Intel et Linux x64
 
-[Contrat obligatoire](PLATFORMS.md) demandé par Allan. Première compilation macOS Intel obtenue à 20b0123 avec 98 tests Rust réussis, contrôle post-compilation en échec avant le DMG. Relance avec contrôle du démarrage et ajout du client Linux Ubuntu 24.04 amd64. Vérifier les trois jobs du même commit et les artefacts avant toute diffusion. Aucun essai humain ni publication de ces ports.
+Allan demande le maintien de la compatibilité dans toutes les sessions. [Contrat permanent](PLATFORMS.md). Les cibles retenues pour les premiers essais sont macOS 13+ Intel (CI macOS 15) et Ubuntu 24.04 amd64 (DEB). Choix techniques du portage : CI native par système, publication séparée des tests, client Codex seul sur Unix, aucune permission de mise à jour Windows sur Unix. La CI commune est réutilisée par le workflow Release. Les binaires Unix restent des artefacts de test sans mise à jour intégrée.
 
 ## Décision de travail · consoles officielles
 

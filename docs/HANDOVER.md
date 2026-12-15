@@ -1,26 +1,18 @@
-## 0.8.0 · validation en cours
+## Stable 0.8.0 · tag poussé, publication à vérifier
 
-Version synchronisée. Quatre jobs natifs requis. Vérifier la branche distante feat/mac-intel avant avance rapide. Les tests de clés utilisent des données synthétiques. Aucun essai humain des nouveaux parcours, aucune preuve d’isolation OAuth supplémentaire. Le guide de test liste les reports. Ne pas déplacer le tag rc.2.
+[CI des quatre cibles](https://github.com/Alln13k/Roomify/actions/runs/49617693793) réussie pour e6cb56e, également [sur main](https://github.com/Alln13k/Roomify/actions/runs/49626050284). 82 tests frontend réussis localement. [Publication](https://github.com/Alln13k/Roomify/actions/runs/49626049877) à vérifier après annulation du runner ARM64 pour capacité insuffisante. Aucun déplacement de tag. La rc.2 existante reste sans manifeste. Vérifier les six fichiers publics et la version du manifeste après publication.
 
-## Détection npm commune
+Gemini en texte seul par clé, terminaux Claude et Antigravity sous Windows, modèles et compteurs selon le fournisseur. Cursor et OpenCode reportés. Aucune validation avec comptes réels ni essai manuel des installateurs. Voir le [guide](test-0.8.0.md). DMG ad hoc sans notarisation, mise à jour intégrée Windows uniquement.
 
-La CI 49614398657 a détecté une erreur Rust E0382 sur Windows et Linux avant les tests. La recherche emprunte maintenant le nom du paquet pour vérifier les deux sous-dossiers. Test ajouté pour les deux variantes Linux et le filtrage par système. Relancer les trois jobs.
+## Portage expérimental vérifié en CI · après v0.8.0-rc.2
 
-## Préparation stable 0.8.0 sur release/desktop-080
+[Contrat permanent des trois plateformes](PLATFORMS.md) · [CI du code 2de088d](https://github.com/Alln13k/Roomify/actions/runs/49615630376) · [Essai Mac Intel](test-mac-intel.md) · [Essai Linux](test-linux.md)
 
-Branche dérivée du portage et de feat/providers. La rc.2 existe, ne pas la republier. Gemini par API en cours de validation, aucune clé réelle testée. Antigravity reste limité à une identité Windows partagée. Attendre la validation de toutes les architectures avant publication.
+Windows x64, Mac Intel et Linux x64 compilés. Tests réussis sur le même commit (82 frontend, 90 Rust Windows, 99 Rust sur chaque cible Unix). Test de version Codex CLI 0.173.0 sur les trois systèmes sans compte. Mac et Linux ont créé la base SQLite et sont restés ouverts lors du test de démarrage. Contrôle du DMG et des deux SHA-256 réussi. Le premier contrôle après compilation Mac ne localisait pas la commande en échec. La cause exacte reste inconnue. Le contrôle final lit le nom du binaire dans Info.plist, vérifie x86_64 et attend la base avec un délai borné.
 
-## Compatibilité permanente · Windows x64, Mac Intel et Linux x64
+Ces deux artefacts CI reprennent le numéro interne 0.8.0-rc.2 mais proviennent du commit indiqué, postérieur au tag Windows. Aucune nouvelle publication. Stable 0.5.0 inchangée. À valider sur machines réelles avant diffusion : installation, interface, trousseau, connexion et échanges Codex, isolation, autorisations, arrêt, réouverture et conservation des données. Pas de notarisation Apple. Pas de mise à jour automatique Mac ou Linux.
 
-[Contrat obligatoire](PLATFORMS.md) demandé par Allan. Première compilation macOS Intel obtenue à 20b0123 avec 98 tests Rust réussis, contrôle post-compilation en échec avant le DMG. Relance avec contrôle du démarrage et ajout du client Linux Ubuntu 24.04 amd64. Vérifier les trois jobs du même commit et les artefacts avant toute diffusion. Aucun essai humain ni publication de ces ports.
-
-## Mac Intel · intégration du client
-
-[Procédure et limites](test-mac-intel.md). Détection des binaires Intel et contrôle des réponses du bac à sable testés sur jeux de données locaux. CI native requise pour le DMG et le test de version de la CLI officielle sans compte.
-
-## Portage Mac Intel en cours · feat/mac-intel
-
-Base Windows [v0.8.0-rc.2 publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2). Client macOS Intel expérimental, Codex uniquement. Vérifier la CI Mac Intel et Windows avant diffusion. Aucun changement de stable, aucune validation utilisateur Mac. Les notes plus anciennes ci-dessous sont historiques.
+### Historique antérieur au portage
 
 ## Sauvegarde · test Windows f61b84e · rc.2 non publiée
 

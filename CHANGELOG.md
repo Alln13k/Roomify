@@ -144,3 +144,7 @@ Promotion de la 0.5.0-rc.1 après le retour global d’Allan sous Windows. Même
 
 - Publication de la pré-release Windows avec les adaptateurs fournisseurs expérimentaux.
 - Aucun `latest.json` n’est publié sur ce canal.
+
+## Après 0.8.0-rc.2 · artefacts de test
+
+- Portage initial de Codex sur macOS Intel et Linux amd64. Vérification du démarrage, des DMG et DEB et des empreintes SHA-256. [Résultats de la CI](docs/PLATFORMS.md).
