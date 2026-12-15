@@ -1,3 +1,17 @@
+# Test des fournisseurs · build de travail postérieur à 4c50eaf
+
+1. Utiliser un profil Windows x64 de test avec sauvegarde. Fermer Roomify. Installer le dernier artefact de feat/providers après vérification de son empreinte. L’ancien 1669090 ne contient aucun de ces adaptateurs.
+2. Installer le binaire officiel claude.exe 2.1.347 et agy.exe 1.5.31. Vérifier les versions et les conditions du fournisseur. Ne pas importer les exécutables comme fournisseurs texte. Aucune mise à jour automatique de ces outils par Roomify.
+3. Comptes → Ajouter → Claude Code → Chercher l’outil. Vérifier que la sélection seule ne permet pas de lancer l’outil. Consulter les conditions, accepter puis approuver le binaire.
+4. Créer A. Terminer l’authentification uniquement dans le terminal officiel. Contrôler le retour à Roomify et Vérifier. Si la console est invisible ou inutilisable, arrêter et noter ce constat sans transmettre de contenu d’authentification.
+5. Avec une seconde identité autorisée, créer B. Déconnecter A et vérifier B, reconnecter A, redémarrer puis vérifier les deux comptes. Contrôler que la CLI indépendante conserve son état.
+6. Si le coût est accepté, tester un message court avec chaque compte et l’affichage progressif. Les tours sont indépendants. Vérifier Arrêter et la disparition des processus enfants sans interrompre une CLI indépendante.
+7. Répéter l’approbation du binaire pour Antigravity CLI. Le trousseau est partagé. N’utiliser aucun compte dont la déconnexion ailleurs serait gênante.
+8. Ajouter le compte Google dans le terminal, vérifier le statut. Confirmer que le deuxième ajout Google est bloqué. Tester le flux et l’annulation sans données privées.
+9. Tester le changement manuel de fournisseur après aperçu du contenu transmis. Vérifier la déconnexion Google et contrôler de nouveau les comptes Claude.
+10. Dans Paramètres, révoquer séparément chaque consentement. Redémarrer. Vérifier que le lancement exige une nouvelle approbation.
+11. Contrôler que Cursor et OpenCode restent indisponibles avec explication. Ne pas assimiler Grok à une connexion Cursor. Pour ces deux clients, reporter les tests de deux comptes et de déconnexion ciblée jusqu’à disponibilité du parcours officiel.
+
 # Test intermédiaire 1669090 · interface uniquement
 
 1. Fermer Roomify, sauvegarder les données et relever la version et les comptes. Utiliser de préférence un profil Windows de test.

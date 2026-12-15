@@ -428,6 +428,79 @@ mod tests {
             images: vec![],
         }
     }
+    #[test]
+    fn native_account_limits_and_revocation() -> anyhow::Result<()> {
+        let mut db = rusqlite::Connection::open_in_memory()?;
+        crate::database::migrate(&mut db)?;
+        let mut registry = builtins()?;
+        for id in [CLAUDE, GOOGLE] {
+            registry.replace(Box::new(Native {
+                root: PathBuf::new(),
+                tool: ToolIdentity {
+                    provider_id: id.into(),
+                    path: String::new(),
+                    fingerprint: String::new(),
+                },
+                running: Mutex::default(),
+            }))?;
+            let first = crate::accounts::create(&db, &registry, id, "A", "account")?;
+            for name in ["B", "C"] {
+                let next = crate::accounts::create(&db, &registry, id, name, "account");
+                if id == GOOGLE {
+                    assert!(matches!(
+                        next,
+                        Err(crate::accounts::AccountError::Provider(
+                            RegistryError::Duplicate
+                        ))
+                    ));
+                } else {
+                    assert_ne!(first.id, next?.id);
+                }
+            }
+            registry.reset_terminal(id)?;
+            assert!(!registry.get(id)?.descriptor().available);
+            assert!(crate::accounts::create(&db, &registry, id, "D", "account").is_err());
+        }
+        Ok(())
+    }
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn windows_official_disconnected_status() -> anyhow::Result<()> {
+        let Some(dir) = std::env::var_os("ROOMIFY_EMPTY_TOOLS") else {
+            return Ok(());
+        };
+        let root = tempfile::tempdir()?;
+        for id in [CLAUDE, GOOGLE] {
+            let paths = discover(id, &[PathBuf::from(&dir)]);
+            assert_eq!(paths.len(), 1);
+            let (native, _) = init(
+                id,
+                paths[0].executable.clone(),
+                root.path().to_owned(),
+                None,
+            )
+            .await?;
+            let mut profiles = std::collections::BTreeSet::new();
+            for _ in 0..if id == GOOGLE { 1 } else { 3 } {
+                let account = uuid::Uuid::new_v4().to_string();
+                let (command, _guard, _) = native.session_command(&account).await?;
+                let cmd = command.as_std();
+                if id == CLAUDE {
+                    let profile = cmd
+                        .get_envs()
+                        .find(|(k, _)| *k == "CLAUDE_CONFIG_DIR")
+                        .and_then(|(_, v)| v)
+                        .unwrap();
+                    assert!(profiles.insert(profile.to_os_string()));
+                }
+                assert_eq!(
+                    native.status(&account).await?,
+                    ConnectionState::Disconnected
+                );
+            }
+        }
+        Ok(())
+    }
     #[tokio::test]
     async fn native_streams_only_visible_text() {
         for (google, frame, end) in [

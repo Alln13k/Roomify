@@ -1,3 +1,7 @@
+## Contrôle Windows des adaptateurs
+
+Code 4c50eaf, 82 tests frontend et 91 Rust Linux réussis. Test supplémentaire de limite et révocation passé séparément. La CI de feat/providers prépare les deux binaires pour windows_official_disconnected_status avec trois profils Claude vides et un Google. Voir test-0.8.0.md. Contrôler le résultat avant build de test.
+
 ## Adaptateurs de travail · Claude Code et Antigravity
 
 Sur feat/providers. Lancement par terminal, consentement par binaire, révocation, statut, déconnexion et flux indépendants en cours de validation. Deux versions Windows x64 épinglées. Lire la dernière section de providers.md avant les anciens verdicts. Sondes 49588185404 vertes. Aucun compte réel, aucune publication. Tester la console native et les commandes de flux avant promotion. Cursor et OpenCode restent indisponibles.
