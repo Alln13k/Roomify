@@ -469,7 +469,16 @@ pub fn apply(
         }
         Search { query } => {
             ensure!(query.len() <= 160);
-            return rows(db,"SELECT json_quote(id) FROM conversations c WHERE instr(lower(title),lower(?1)) OR EXISTS(SELECT 1 FROM messages WHERE conversation=c.id AND instr(lower(body),lower(?1)))",&query);
+            use rusqlite::functions::FunctionFlags;
+            db.create_scalar_function(
+                "roomify_lower",
+                1,
+                FunctionFlags::SQLITE_UTF8
+                    | FunctionFlags::SQLITE_DETERMINISTIC
+                    | FunctionFlags::SQLITE_DIRECTONLY,
+                |ctx| Ok(ctx.get::<String>(0)?.to_lowercase()),
+            )?;
+            return rows(db,"SELECT json_quote(id) FROM conversations c WHERE instr(roomify_lower(title),?1) OR EXISTS(SELECT 1 FROM messages WHERE conversation=c.id AND instr(roomify_lower(body),?1))",&query.to_lowercase());
         }
         Attach { ref id, .. } | Detach { ref id, .. } => {
             ensure!(id_ok(id));
@@ -530,6 +539,30 @@ pub async fn workspace(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn search_accented_titles_and_messages() -> Result<()> {
+        let mut db = Connection::open_in_memory()?;
+        crate::database::migrate(&mut db)?;
+        db.execute_batch(
+            "INSERT INTO projects(id,name,folder) VALUES('p','project','folder');
+            INSERT INTO conversations(id,project,title) VALUES('a','p','Équipe');
+            INSERT INTO messages(conversation,role,body) VALUES('a','user','façade');",
+        )?;
+        for query in ["équipe", "FAÇADE"] {
+            assert_eq!(
+                apply(
+                    &db,
+                    Path::new("."),
+                    Action::Search {
+                        query: query.into()
+                    },
+                    None
+                )?,
+                json!(["a"])
+            );
+        }
+        Ok(())
+    }
     #[test]
     fn history_cursor_handles_new_rows_without_duplicates() -> Result<()> {
         let mut db = Connection::open_in_memory()?;

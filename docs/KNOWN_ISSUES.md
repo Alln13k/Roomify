@@ -1,5 +1,7 @@
 # Limites du jalon 4
 
+Correction sur feat/providers · recherche Unicode des titres et messages avec conservation des accents. La limitation de casse ci-dessous est historique.
+
 Le test réel à deux comptes portait sur la rc.2 de 0.2.0. Les échanges avec un compte réel, la reprise et les protections de 0.3.0 restent à tester sur Windows. Les conversations nécessitent une vérification ChatGPT en ligne. Les clés API seules ne permettent pas cette vérification. La recherche SQLite est sensible à la casse sur certains caractères accentués. Les sorties et diffs temporaires dépendent des événements de la CLI. Les sessions très longues peuvent dépasser les plafonds de trames. Voir [protocole](providers.md).
 
 ## Historique du jalon 3

@@ -1,3 +1,7 @@
+## Priorité fournisseurs · reprise depuis main efd1e9b
+
+Branche feat/providers indépendante de feat/v0.7.0. Corriger la casse Unicode de la recherche avant les fiches fournisseurs. Garder la 0.5.0 stable. Voir la suite historique ci-dessous.
+
 ## B · vérifications du code de la candidate
 
 Au commit 5d0e018, [CI Windows](https://github.com/Alln13k/Roomify/actions/runs/49534754649) et [compilation de contrôle](https://github.com/Alln13k/Roomify/actions/runs/49534760256) réussies. 77 tests Rust Windows et 78 frontend. NSIS signé et installé silencieusement, version relue. [Mesures](performance.md) et [revue](design-review.md). La campagne longue de défilement a dépassé 5 800 cycles, avec pages simulées. Relever son résultat final avant de conclure. Une nouvelle compilation au SHA final est nécessaire même après changement documentaire. Aucune validation humaine de la candidate ni du passage 0.4 vers 0.5.

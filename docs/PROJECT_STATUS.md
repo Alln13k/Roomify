@@ -1,3 +1,7 @@
+## Priorité fournisseurs
+
+0.6.0-rc.1 publiée depuis main efd1e9b après build sur perf/v0.6.0. 0.5.0 toujours stable. Aucune validation utilisateur déduite. La branche de skills est suspendue. Première correction ciblée sur feat/providers, recherche de titres et messages accentués.
+
 ## B · contrôles intermédiaires réussis
 
 La [CI de 5d0e018](https://github.com/Alln13k/Roomify/actions/runs/49534754649) et le [build de contrôle](https://github.com/Alln13k/Roomify/actions/runs/49534760256) ont réussi. Lint, format, 78 tests frontend, 83 Rust Linux et 77 Rust Windows. 270 contrôles de largeur sur les écrans principaux. [Limites](design-review.md). Aucun test réel de compte. Attendre la confirmation de publication et le [test utilisateur](test-0.6.0.md).
