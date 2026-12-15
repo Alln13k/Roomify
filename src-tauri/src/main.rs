@@ -1,55 +1,55 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub mod accounts;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub mod activity;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 mod archive;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub mod attachments;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub mod continuity;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 mod database;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub mod environment;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub mod process;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub mod providers;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub mod workspace;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub mod workspace_error;
 
 #[cfg(windows)]
 mod build_assistant;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 mod commands;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 mod conversation;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 pub mod secrets;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 mod tool_update;
 #[cfg(windows)]
 mod update_diagnostics;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub mod update_manifest;
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 fn main() -> anyhow::Result<()> {
     use tauri::Manager;
     tracing_subscriber::fmt().without_time().init();
-    tauri::Builder::default()
-        .plugin(
-            tauri_plugin_updater::Builder::new()
-                .default_version_comparator(|current, remote| {
-                    stable_update(&current, &remote.version)
-                })
-                .build(),
-        )
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder.plugin(
+        tauri_plugin_updater::Builder::new()
+            .default_version_comparator(|current, remote| stable_update(&current, &remote.version))
+            .build(),
+    );
+    builder
         .on_window_event(|window, event| {
             use tauri::{DragDropEvent, Emitter, WindowEvent};
             if let WindowEvent::DragDrop(d) = event {
@@ -63,21 +63,28 @@ fn main() -> anyhow::Result<()> {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(windows)]
             update_diagnostics::diagnose_update_server,
+            #[cfg(windows)]
             tool_update::tool_update,
             commands::installation_help,
             commands::open_repository,
             commands::open_issues,
             attachments::attachment,
             commands::list_providers,
+            #[cfg(windows)]
             commands::import_text_provider,
+            #[cfg(windows)]
             commands::terminal_terms,
+            #[cfg(windows)]
             commands::revoke_terminal,
             workspace::workspace,
             archive::portable_archive,
             conversation::ask,
             activity::project_image,
+            #[cfg(windows)]
             conversation::full_access,
+            #[cfg(windows)]
             build_assistant::build_diagnostic,
             conversation::control,
             commands::list_accounts,
@@ -100,6 +107,7 @@ fn main() -> anyhow::Result<()> {
             let db = database::open_data(&root, &previous)?;
             app.manage(conversation::Sessions::default());
             app.manage(commands::AppState::new(db, root)?);
+            #[cfg(windows)]
             if let Some(window) = app.get_webview_window("main") {
                 if window_vibrancy::apply_mica(&window, Some(true)).is_err() {
                     tracing::debug!("Mica indisponible");
@@ -116,7 +124,7 @@ fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 fn main() {
     eprintln!("Le client de bureau Roomify cible Windows x64.");
 }
@@ -131,7 +139,7 @@ pub fn background_command(program: &std::path::Path) -> std::process::Command {
     command
 }
 
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 fn stable_update(current: &semver::Version, next: &semver::Version) -> bool {
     next.pre.is_empty() && next > current
 }

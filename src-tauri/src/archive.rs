@@ -147,7 +147,7 @@ fn restore(db: &mut Connection, root: &Path, a: Archive, folders: &[PathBuf]) ->
     Ok(())
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[tauri::command]
 pub async fn portable_archive(
     state: tauri::State<'_, crate::commands::AppState>,

@@ -56,6 +56,30 @@ pub fn discover(directories: &[PathBuf]) -> Vec<Discovered> {
             candidates.push(vendor.join("bin/codex.exe"));
             candidates.push(vendor.join("codex/codex.exe"));
         }
+        #[cfg(target_os = "macos")]
+        {
+            if !cfg!(test) {
+                candidates.clear();
+            }
+            candidates.push(directory.join("codex"));
+            for prefix in [directory.join("../lib"), directory.to_path_buf()] {
+                for package in [
+                    "node_modules/@openai/codex/node_modules/@openai/codex-darwin-x64",
+                    "node_modules/@openai/codex-darwin-x64",
+                    "node_modules/@openai/codex",
+                ] {
+                    for sub in ["bin", "codex"] {
+                        candidates.push(
+                            prefix
+                                .join(package)
+                                .join("vendor/x86_64-apple-darwin")
+                                .join(sub)
+                                .join("codex"),
+                        );
+                    }
+                }
+            }
+        }
         for candidate in candidates {
             let Ok(metadata) = std::fs::symlink_metadata(&candidate) else {
                 continue;

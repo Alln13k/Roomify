@@ -8,13 +8,7 @@ use crate::{
 };
 use rusqlite::params;
 use serde_json::{json, Value};
-use std::{
-    collections::HashMap,
-    os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
-    path::Path,
-    process::Stdio,
-    sync::Mutex,
-};
+use std::{collections::HashMap, path::Path, process::Stdio, sync::Mutex};
 use tauri::{ipc::Channel, State};
 use tokio::sync::mpsc;
 const DB: &str = "Conversation ou compte indisponible.";
@@ -53,6 +47,9 @@ pub fn control(
     }))
     .map_err(|_| DB.into())
 }
+#[cfg(windows)]
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+#[cfg(windows)]
 pub(crate) fn contain(child: &tokio::process::Child) -> Result<OwnedHandle, String> {
     use windows_sys::Win32::System::JobObjects::*;
     // SAFETY: handle neuf détenu par OwnedHandle, structure initialisée et enfant vivant pendant l'affectation.
@@ -294,14 +291,18 @@ pub async fn ask(
     if rx.try_recv().is_ok() {
         return Err(crate::providers::session::STOP.into());
     }
+    #[cfg(windows)]
+    cmd.creation_flags(0x08000000);
+    #[cfg(target_os = "macos")]
+    cmd.process_group(0);
     let mut child = cmd
-        .creation_flags(0x08000000)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .kill_on_drop(true)
         .spawn()
         .map_err(|_| CLI)?;
+    #[cfg(windows)]
     let _job = contain(&child)?;
     let _registration = crate::process::owned::track(&child).ok_or(CLI)?;
     let out = child.stdout.take().ok_or(CLI)?;

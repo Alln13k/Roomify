@@ -1,3 +1,7 @@
+## Portage Mac Intel en cours · feat/mac-intel
+
+Base Windows [v0.8.0-rc.2 publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2). Client macOS Intel expérimental, Codex uniquement. Vérifier la CI Mac Intel et Windows avant diffusion. Aucun changement de stable, aucune validation utilisateur Mac. Les notes plus anciennes ci-dessous sont historiques.
+
 ## Sauvegarde · test Windows f61b84e · rc.2 non publiée
 
 Travail à reprendre sur feat/providers. [CI verte](https://github.com/Alln13k/Roomify/actions/runs/49590221081), 82 tests frontend et 87 Rust Windows, dont windows_official_disconnected_status sur les binaires réels épinglés avec trois profils Claude et un Google sans compte. Linux 92 tests Rust et 82 frontend, lint, format, Clippy et build réussis. [Build Windows signé](https://github.com/Alln13k/Roomify/actions/runs/49590221594), installation silencieuse, [artefact à tester](https://github.com/Alln13k/Roomify/actions/runs/49590221594/artifacts/16905431805). SHA-256 de Roomify_0.8.0-rc.2_x64-setup.exe : `73945B657908AFC73792D1A834BB7C1AEE2BFB7E6B80893769B056C012C0911A`. Pas de manifeste dans cet artefact. Stable 0.5.0, dernière pré-release 0.8.0-rc.1.

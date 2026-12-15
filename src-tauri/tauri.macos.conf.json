@@ -1,0 +1,22 @@
+{
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Roomify",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 600,
+        "decorations": false,
+        "transparent": false
+      }
+    ]
+  },
+  "bundle": {
+    "targets": ["app"],
+    "icon": ["icons/icon.png"],
+    "createUpdaterArtifacts": false,
+    "macOS": { "minimumSystemVersion": "13.0" }
+  }
+}

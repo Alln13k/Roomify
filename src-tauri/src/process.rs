@@ -81,8 +81,10 @@ async fn run_inner(
         .kill_on_drop(true);
     #[cfg(windows)]
     command.creation_flags(0x08000000);
+    #[cfg(target_os = "macos")]
+    command.process_group(0);
     let mut child = command.spawn().map_err(|_| ProcessError::Start)?;
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     let _registration = owned::track(&child).ok_or(ProcessError::Start)?;
     let stdout = child.stdout.take().ok_or(ProcessError::Io)?;
     let stderr = child.stderr.take().ok_or(ProcessError::Io)?;
@@ -275,6 +277,45 @@ pub mod owned {
                     TerminateProcess(handle.as_raw_handle(), 1);
                     WaitForSingleObject(handle.as_raw_handle(), 500);
                 }
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub mod owned {
+    use std::sync::Mutex;
+    static GROUPS: Mutex<Vec<i32>> = Mutex::new(Vec::new());
+    pub struct Registration(i32);
+    fn stop(group: i32) {
+        // Only a private process group created for this command, never the caller's group.
+        if group > 1 {
+            unsafe {
+                libc::killpg(group, libc::SIGKILL);
+            }
+        }
+    }
+    pub fn track(child: &tokio::process::Child) -> Option<Registration> {
+        let group = i32::try_from(child.id()?).ok()?;
+        if group <= 1 {
+            return None;
+        }
+        GROUPS.lock().ok()?.push(group);
+        Some(Registration(group))
+    }
+    impl Drop for Registration {
+        fn drop(&mut self) {
+            if let Ok(mut groups) = GROUPS.lock() {
+                if let Some(i) = groups.iter().position(|g| *g == self.0) {
+                    stop(groups.swap_remove(i));
+                }
+            }
+        }
+    }
+    pub fn shutdown() {
+        if let Ok(mut groups) = GROUPS.lock() {
+            for group in groups.drain(..) {
+                stop(group)
             }
         }
     }

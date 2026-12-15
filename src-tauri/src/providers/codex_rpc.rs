@@ -155,7 +155,7 @@ fn official_capabilities_only() {
     assert_eq!(f.defaults["a"], "high");
     assert!(!f.efforts.contains_key("b"));
 }
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 pub async fn models_only(
     child: &mut tokio::process::Child,
     validate: bool,
@@ -236,8 +236,10 @@ pub async fn account_status(
     .kill_on_drop(true);
     #[cfg(windows)]
     cmd.creation_flags(0x08000000);
+    #[cfg(target_os = "macos")]
+    cmd.process_group(0);
     let mut child = cmd.spawn().map_err(|_| ProviderError::OperationFailed)?;
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     let _registration =
         crate::process::owned::track(&child).ok_or(ProviderError::OperationFailed)?;
     let mut stdin = child.stdin.take().ok_or(ProviderError::OperationFailed)?;

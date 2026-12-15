@@ -185,7 +185,7 @@ pub async fn prepare_turn(
     if !text_only {
         cmd.current_dir(cwd);
     }
-    if write {
+    if write && !cfg!(target_os = "macos") {
         if !session::supports_mxc(&version) {
             return Err(
                 "MXC indisponible avec cette version. Codex stable 0.173.0 minimum requis.".into(),

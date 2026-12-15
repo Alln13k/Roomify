@@ -140,7 +140,11 @@ fn failure(value: &Value) -> &'static str {
 fn verify_protections(result: &Value, req: &Request) -> Result<()> {
     verify_windows(result, req, "indisponible")
 }
+#[cfg(test)]
 fn verify_windows(result: &Value, req: &Request, readiness: &str) -> Result<()> {
+    verify_session(result, req, Some(readiness))
+}
+fn verify_session(result: &Value, req: &Request, windows: Option<&str>) -> Result<()> {
     if result["approvalPolicy"] != policy(req) || result["approvalsReviewer"] != "user" {
         return Err("Codex n’a pas confirmé la politique d’approbation demandée. Envoi annulé.");
     }
@@ -149,20 +153,22 @@ fn verify_windows(result: &Value, req: &Request, readiness: &str) -> Result<()> 
     } else {
         "readOnly"
     };
-    if req.write && readiness == "updateRequired" {
-        return Err("Windows · Codex signale que la préparation du bac à sable élevé est absente ou obsolète (updateRequired). Demandez à votre administrateur de vérifier la préparation de Codex et la disponibilité de MXC. Retour en Plan, brouillon conservé.");
-    }
-    if req.write && result["sandbox"]["type"] == "readOnly" {
-        return Err(match readiness{
+    if let Some(readiness) = windows {
+        if req.write && readiness == "updateRequired" {
+            return Err("Windows · Codex signale que la préparation du bac à sable élevé est absente ou obsolète (updateRequired). Demandez à votre administrateur de vérifier la préparation de Codex et la disponibilité de MXC. Retour en Plan, brouillon conservé.");
+        }
+        if req.write && result["sandbox"]["type"] == "readOnly" {
+            return Err(match readiness{
         "notConfigured" if req.profile.sandbox=="absent"=>"Windows · aucun bac à sable actif et windows.sandbox absent du profil isolé de ce compte. Codex impose la lecture seule. MXC indisponible. Vérifiez la compatibilité de Windows et Codex. Plan actif, brouillon conservé.",
         "notConfigured"=>"Windows · Codex signale qu’aucun bac à sable n’est actif pour ce compte (notConfigured). Codex impose la lecture seule. Vérifiez le mode local et les règles du poste avant de réessayer. Plan actif, brouillon conservé.",
 
         "ready"=>"Windows · bac à sable prêt, mais Codex a renvoyé la lecture seule. Cause exacte inconnue. Vérifiez les restrictions du projet et comparez avec un fil neuf. Plan actif, brouillon conservé.",
         _=>"Codex a maintenu la lecture seule sans préciser l’état Windows. Le mode Build est suspendu. Revérifiez la compatibilité MXC de votre CLI. Plan actif, brouillon conservé."
         });
-    }
-    if req.write && readiness != "ready" {
-        return Err("MXC indisponible ou non confirmé. Vérifiez la compatibilité Windows et mettez Codex à jour. Retour en Plan.");
+        }
+        if req.write && readiness != "ready" {
+            return Err("MXC indisponible ou non confirmé. Vérifiez la compatibilité Windows et mettez Codex à jour. Retour en Plan.");
+        }
     }
     if result["sandbox"]["type"] != mode
         || result["sandbox"]["networkAccess"] != false
@@ -181,10 +187,20 @@ fn verify_windows(result: &Value, req: &Request, readiness: &str) -> Result<()> 
 }
 pub async fn exchange(
     r: impl AsyncRead + Unpin,
+    w: impl AsyncWrite + Unpin,
+    req: Request,
+    controls: mpsc::Receiver<Control>,
+    emit: impl FnMut(Value) -> Result<()>,
+) -> Result<String> {
+    exchange_platform(r, w, req, controls, emit, !cfg!(target_os = "macos")).await
+}
+async fn exchange_platform(
+    r: impl AsyncRead + Unpin,
     mut w: impl AsyncWrite + Unpin,
     req: Request,
     mut controls: mpsc::Receiver<Control>,
     mut emit: impl FnMut(Value) -> Result<()>,
+    windows: bool,
 ) -> Result<String> {
     let mut reader = BufReader::new(r);
     send(&mut w,json!({"id":1,"method":"initialize","params":{"clientInfo":{"name":"roomify","version":env!("CARGO_PKG_VERSION")},"capabilities":{"experimentalApi":true}}})).await?;
@@ -235,7 +251,7 @@ pub async fn exchange(
                     if phase == 1 {
                         send(&mut w, json!({"method":"initialized","params":{}})).await?;
                     }
-                    if phase == 1 && req.write {
+                    if windows && phase == 1 && req.write {
                         send(
                             &mut w,
                             json!({"method":"windowsSandbox/readiness","params":{},"id":9}),
@@ -274,7 +290,7 @@ pub async fn exchange(
                     send(&mut w, json!({"method":name,"id":2,"params":params})).await?;
                 }
                 2 => {
-                    let protection = verify_windows(result, &req, readiness);
+                    let protection = verify_session(result, &req, windows.then_some(readiness));
                     if req.write {
                         let sandbox = match result["sandbox"]["type"].as_str() {
                             Some("workspaceWrite") => "workspaceWrite",
@@ -649,10 +665,17 @@ mod tests {
         let mut req = request();
         req.write = true;
         let mut data = Value::Null;
-        let run = exchange(r, w, req, rx, |v| {
-            data = v;
-            Ok(())
-        });
+        let run = exchange_platform(
+            r,
+            w,
+            req,
+            rx,
+            |v| {
+                data = v;
+                Ok(())
+            },
+            true,
+        );
         let peer = async {
             let mut s = BufReader::new(server);
             packet(&mut s).await.unwrap();
@@ -713,10 +736,17 @@ mod tests {
         req.write = true;
         req.probe_only = true;
         let mut data = Value::Null;
-        let run = exchange(r, w, req, rx, |v| {
-            data = v;
-            Ok(())
-        });
+        let run = exchange_platform(
+            r,
+            w,
+            req,
+            rx,
+            |v| {
+                data = v;
+                Ok(())
+            },
+            true,
+        );
         let peer = async {
             let mut s = BufReader::new(server);
             packet(&mut s).await.unwrap();

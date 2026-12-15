@@ -19,6 +19,10 @@ pub fn discover(
     provider_id: &str,
     directories: &[PathBuf],
 ) -> Result<Vec<Discovered>, ProviderError> {
+    #[cfg(target_os = "macos")]
+    if provider_id != "openai.codex" {
+        return Err(ProviderError::Unsupported);
+    }
     if super::terminal::supported(provider_id) {
         return Ok(super::terminal::discover(provider_id, directories));
     }
@@ -38,6 +42,10 @@ pub async fn initialize(
     system_root: Option<PathBuf>,
     expected: Option<String>,
 ) -> Result<(Box<dyn Provider>, ToolIdentity), ProviderError> {
+    #[cfg(target_os = "macos")]
+    if provider_id != "openai.codex" {
+        return Err(ProviderError::Unsupported);
+    }
     if super::terminal::supported(provider_id) {
         return super::terminal::init(provider_id, path, root, expected).await;
     }

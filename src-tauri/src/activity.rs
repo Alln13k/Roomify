@@ -375,7 +375,7 @@ impl Activity {
         }
     }
 }
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[tauri::command]
 pub async fn project_image(
     state: tauri::State<'_, crate::commands::AppState>,

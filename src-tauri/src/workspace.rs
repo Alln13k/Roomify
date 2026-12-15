@@ -47,6 +47,31 @@ pub fn checked(path: &Path, app: &Path) -> Result<PathBuf> {
     }
     #[cfg(unix)]
     forbidden.push(PathBuf::from("/etc"));
+    #[cfg(target_os = "macos")]
+    {
+        forbidden.extend(
+            [
+                "/System",
+                "/Library",
+                "/Applications",
+                "/usr",
+                "/bin",
+                "/sbin",
+                "/private/etc",
+                "/private/var/db",
+                "/Volumes",
+                "/opt",
+                "/dev",
+            ]
+            .map(PathBuf::from),
+        );
+        if let Some(home) = std::env::var_os("HOME") {
+            let home = PathBuf::from(home);
+            for name in ["Library", ".ssh", ".aws", ".codex", ".gnupg", ".config"] {
+                forbidden.push(home.join(name));
+            }
+        }
+    }
     for p in forbidden {
         let lower = |s: &Path| PathBuf::from(s.to_string_lossy().to_lowercase());
         ensure!(
@@ -513,7 +538,7 @@ pub fn apply(
     let chats=rows(db,"SELECT json_object('id',id,'project',project,'title',title,'pinned',pinned,'context',json(context),'owner',owner,'model',model) FROM conversations WHERE ? IS NOT NULL ORDER BY pinned DESC,updated DESC,rowid DESC","")?;
     Ok(json!({"projects":projects,"chats":chats,"selected":selected}))
 }
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[tauri::command]
 pub async fn workspace(
     state: tauri::State<'_, crate::commands::AppState>,

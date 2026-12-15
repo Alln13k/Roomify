@@ -119,6 +119,18 @@ impl CodexProvider {
                 env.push((key, value));
             }
         }
+        #[cfg(target_os = "macos")]
+        {
+            env.push((
+                "PATH",
+                "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin".into(),
+            ));
+            for key in ["HOME", "TMPDIR", "LANG"] {
+                if let Some(value) = std::env::var_os(key) {
+                    env.push((key, value));
+                }
+            }
+        }
         env
     }
     async fn execute_for(

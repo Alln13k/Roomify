@@ -28,7 +28,9 @@ pub struct AppState {
 impl AppState {
     pub fn new(db: Connection, root: PathBuf) -> Result<Self, providers::RegistryError> {
         let mut registry = providers::builtins()?;
+        #[cfg(windows)]
         providers::text::restore(&db, &root, &mut registry);
+        #[cfg(windows)]
         if let Some(p) = providers::custom::Profile::load(&root) {
             if registry.get(&p.id).is_err() {
                 p.register(&mut registry)?
@@ -119,6 +121,15 @@ fn installation_dirs(provider_id: &str) -> Vec<PathBuf> {
             directories.push(PathBuf::from(home).join(".local/bin"));
         }
     }
+    #[cfg(target_os = "macos")]
+    {
+        directories.push("/usr/local/bin".into());
+        if let Some(home) = std::env::var_os("HOME") {
+            directories.extend(providers::codex_discovery::standalone(
+                std::path::Path::new(&home),
+            ));
+        }
+    }
     directories
 }
 #[tauri::command]
@@ -139,6 +150,8 @@ pub async fn list_providers(state: tauri::State<'_, AppState>) -> Result<Vec<Des
         .read()
         .map(|registry| {
             let mut list = registry.list();
+            #[cfg(target_os = "macos")]
+            list.retain(|p| p.id == "openai.codex");
             for (id, present) in detected {
                 if let Some(item) = list.iter_mut().find(|p| p.id == id && !p.available) {
                     item.availability = if present { "installed" } else { "toolMissing" }.into();
@@ -676,6 +689,19 @@ pub fn open_issues() -> Result<(), String> {
 pub fn open_repository() -> Result<(), String> {
     open_fixed("https://github.com/Alln13k/Roomify")
 }
+#[cfg(target_os = "macos")]
+pub(crate) fn open_fixed(url: &str) -> Result<(), String> {
+    if std::process::Command::new("/usr/bin/open")
+        .arg(url)
+        .status()
+        .is_ok_and(|s| s.success())
+    {
+        Ok(())
+    } else {
+        Err("Ouverture impossible".into())
+    }
+}
+#[cfg(windows)]
 pub(crate) fn open_fixed(url: &str) -> Result<(), String> {
     #[link(name = "shell32")]
     extern "system" {
@@ -709,14 +735,18 @@ pub(crate) async fn probe_catalog(
         return Err(unavailable());
     }
     let (mut cmd, _file, _) = provider.session_command(id).await.map_err(provider_error)?;
+    #[cfg(windows)]
+    cmd.creation_flags(0x08000000);
+    #[cfg(target_os = "macos")]
+    cmd.process_group(0);
     let mut child = cmd
-        .creation_flags(0x08000000)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .kill_on_drop(true)
         .spawn()
         .map_err(|_| unavailable())?;
+    #[cfg(windows)]
     let _job = crate::conversation::contain(&child).map_err(|_| unavailable())?;
     let _registration = crate::process::owned::track(&child).ok_or_else(unavailable)?;
     let result = tokio::time::timeout(

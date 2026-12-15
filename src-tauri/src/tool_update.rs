@@ -104,6 +104,7 @@ struct Asset {
     name: String,
     digest: Option<String>,
 }
+#[cfg(windows)]
 async fn release(channel: &Channel) -> Option<(semver::Version, String)> {
     let r = reqwest::Client::builder()
         .tls_backend_native()
@@ -148,6 +149,7 @@ fn npm_paths() -> Option<(PathBuf, PathBuf, PathBuf)> {
     }
     Some((node, npm, prefix))
 }
+#[cfg(windows)]
 async fn install(
     window: &tauri::Window,
     root: &Path,
@@ -272,6 +274,7 @@ pub(crate) async fn validate_replacement(
         .unwrap_or_else(|| "précédente".into());
     Err(format!("Auto-test du compte, des quotas ou du catalogue en échec. Empreinte non remplacée. Vérifiez le réseau ou restaurez la version {version} par le canal d’installation initial."))
 }
+#[cfg(windows)]
 #[tauri::command]
 pub async fn tool_update(
     window: tauri::Window,
