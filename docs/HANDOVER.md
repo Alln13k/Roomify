@@ -1,3 +1,7 @@
+## Préparation de la candidate 0.6.0-rc.1
+
+Workflow preview.yml limité à main et perf/v0.6.0. Publication preview-release.yml uniquement sur main après validation Windows du même SHA. Contrôler les deux fichiers publics, la signature et le maintien de la stable 0.5.0. Ne pas publier sur le seul résultat des tests locaux. Vérifier la dernière CI et la fin des campagnes d’endurance et de géométrie.
+
 ## B · sauvegarde logique et endurance
 
 Archive JSON .roomify v1 via dialogues natifs, import transactionnel avec sélection manuelle de chaque dossier et nouveaux identifiants. Aucun import de SQL, de session, d’instruction ou de permission. Tests Rust Linux 83 réussis. Refaire le test Windows natif. Scripts endurance.mjs et layout-audit.mjs avec le build servi sur 127.0.0.1:4173, CHROMIUM pointant sur Chromium. Contrôler les résultats avant publication. Aucun compte réel en CI.

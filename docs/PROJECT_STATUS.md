@@ -1,3 +1,7 @@
+## Préparation de 0.6.0-rc.1
+
+Travail sur perf/v0.6.0, aucune nouvelle stable. Les workflows de test et de publication ciblent la candidate. Seul main peut publier, sans manifeste. Vérifier les contrôles du SHA final avant toute fusion.
+
 ## B · archive portable
 
 Export logique et restauration ajoutés en développement. 83 tests Rust Linux réussis. Revue visuelle et endurance en cours. Aucun installateur de la branche.

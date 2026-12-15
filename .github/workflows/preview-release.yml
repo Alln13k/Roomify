@@ -20,12 +20,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          if ((Get-Content package.json -Raw | ConvertFrom-Json).version -ne '0.5.0-rc.1') { throw 'Incorrect release version' }
-          $run = gh run list --workflow preview.yml --commit $env:GITHUB_SHA --event workflow_dispatch --status success --json databaseId,headBranch --jq '[.[] | select(.headBranch=="feat/v0.5" or .headBranch=="main")][0].databaseId'
+          if ((Get-Content package.json -Raw | ConvertFrom-Json).version -ne '0.6.0-rc.1') { throw 'Incorrect release version' }
+          $run = gh run list --workflow preview.yml --commit $env:GITHUB_SHA --event workflow_dispatch --status success --json databaseId,headBranch --jq '[.[] | select(.headBranch=="perf/v0.6.0" or .headBranch=="main")][0].databaseId'
           if (!$run) { throw 'No successful build-test for this commit' }
           gh run download $run --name "Roomify-test-$env:GITHUB_SHA" --dir src-tauri/target/release/bundle/nsis
           if ($LASTEXITCODE -ne 0) { throw 'Artifact download failed' }
-          $exe = "src-tauri/target/release/bundle/nsis/Roomify_0.5.0-rc.1_x64-setup.exe"
+          $exe = "src-tauri/target/release/bundle/nsis/Roomify_0.6.0-rc.1_x64-setup.exe"
           if (!(Test-Path $exe) -or !(Test-Path "$exe.sig")) { throw 'Expected filenames missing' }
           node scripts/release.mjs --preview
       - name: Publish prerelease
@@ -39,4 +39,5 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "CI non validée" }
           $files = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe*
           if ($files.Count -ne 2) { throw "Installateur ou signature manquante" }
-          gh release create v0.5.0-rc.1 $files.FullName --target $env:GITHUB_SHA --prerelease --latest=false --title "Roomify 0.5.0-rc.1 — test" --notes "Validation des finitions de l’interface 0.4 sous Windows. Installation manuelle. Lire docs/test-0.5.0.md. Utiliser uniquement un projet jetable pour Accès complet."
+          gh release create v0.6.0-rc.1 $files.FullName --target $env:GITHUB_SHA --prerelease --latest=false --title "Roomify 0.6.0-rc.1 — test" --notes "Historique paginé et sauvegarde des discussions. Installation manuelle sous Windows. Lire docs/test-0.6.0.md. Conserver les archives en privé."
+          if ($LASTEXITCODE -ne 0) { throw "Publication impossible" }
