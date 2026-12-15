@@ -35,7 +35,6 @@ mod conversation;
 pub mod secrets;
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod tool_update;
-#[cfg(windows)]
 mod update_diagnostics;
 #[cfg(any(windows, target_os = "macos", target_os = "linux", test))]
 pub mod update_manifest;
@@ -45,7 +44,6 @@ fn main() -> anyhow::Result<()> {
     use tauri::Manager;
     tracing_subscriber::fmt().without_time().init();
     let builder = tauri::Builder::default();
-    #[cfg(windows)]
     let builder = builder.plugin(
         tauri_plugin_updater::Builder::new()
             .default_version_comparator(|current, remote| stable_update(&current, &remote.version))
@@ -65,8 +63,9 @@ fn main() -> anyhow::Result<()> {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            #[cfg(windows)]
             update_diagnostics::diagnose_update_server,
+            #[cfg(unix)]
+            restart_after_update,
             #[cfg(windows)]
             tool_update::tool_update,
             commands::installation_help,
@@ -133,6 +132,12 @@ fn main() {
     eprintln!("Le client de bureau Roomify cible Windows x64, macOS Intel et Linux x64.");
 }
 
+#[cfg(unix)]
+#[tauri::command]
+fn restart_after_update(app: tauri::AppHandle) {
+    app.request_restart();
+}
+
 // Les CLI de console doivent démarrer sans créer de fenêtre Windows.
 #[cfg(windows)]
 pub fn background_command(program: &std::path::Path) -> std::process::Command {
@@ -163,7 +168,6 @@ fn stable_replaces_rc() {
         &semver::Version::parse("0.2.0").unwrap(),
         &rc
     ));
-    #[cfg(windows)]
     {
         let _plugin = tauri_plugin_updater::Builder::new()
             .default_version_comparator(|v, r| stable_update(&v, &r.version))

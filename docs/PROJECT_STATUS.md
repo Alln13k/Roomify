@@ -1,3 +1,7 @@
+## 0.8.1 · mise à jour intégrée
+
+Activation du plugin sur macOS et Linux, contrôle au démarrage puis toutes les six heures, installation sur accord et redémarrage. Validation en cours. Aucun essai de remplacement réel sur Mac ou Linux.
+
 ## Stable 0.8.0 publiée
 
 [CI des quatre cibles](https://github.com/Alln13k/Roomify/actions/runs/49617693793) réussie pour e6cb56e, également [sur main](https://github.com/Alln13k/Roomify/actions/runs/49626050284). 82 tests frontend réussis localement. [Publication](https://github.com/Alln13k/Roomify/actions/runs/49626049877) réussie à la deuxième tentative après indisponibilité du runner Apple Silicon. [Release publique](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0) vérifiée, six téléchargements conformes aux empreintes GitHub. Signature Tauri vérifiée sur le NSIS téléchargé. La rc.2 conserve uniquement son EXE et sa signature. Le manifeste Windows stable est passé de 0.5.0 à 0.8.0. [Empreintes](test-0.8.0.md).

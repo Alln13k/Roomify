@@ -1,5 +1,5 @@
 //! Diagnostic d’échec. Le plugin officiel reste responsable des mises à jour.
-use crate::update_manifest::{classify, Diagnosis, LIMIT};
+use crate::update_manifest::{classify_for, Diagnosis, LIMIT};
 const ENDPOINT: &str = "https://github.com/Alln13k/Roomify/releases/latest/download/latest.json";
 #[tauri::command]
 pub async fn diagnose_update_server() -> Diagnosis {
@@ -32,5 +32,14 @@ pub async fn diagnose_update_server() -> Diagnosis {
             Err(_) => return Diagnosis::Network,
         }
     }
-    classify(status, &body)
+    let target = match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("macos", "aarch64") => "darwin-aarch64",
+        ("macos", "x86_64") => "darwin-x86_64",
+        ("linux", "x86_64") => match tauri::utils::platform::bundle_type() {
+            Some(tauri::utils::config::BundleType::Deb) => "linux-x86_64-deb",
+            _ => "linux-x86_64-appimage",
+        },
+        _ => "windows-x86_64",
+    };
+    classify_for(status, &body, target)
 }

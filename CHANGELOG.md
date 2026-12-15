@@ -1,3 +1,8 @@
+## 0.8.1
+
+- Mises à jour signées sur macOS Intel et Apple Silicon, Linux Debian et AppImage. Installation manuelle initiale depuis la 0.8.0 sur ces systèmes.
+- Le manifeste sélectionne le bon paquet Linux et la bonne architecture Mac. Le contrôle automatique et le bouton dans Paramètres utilisent le même mécanisme.
+
 ## 0.8.0
 
 - Comptes Gemini par clé AI Studio, liste des modèles et usage réel en texte seul.

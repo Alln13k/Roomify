@@ -57,12 +57,19 @@ jobs:
           ln -s /Applications image/Applications
           hdiutil create -volname Roomify -srcfolder image -format UDZO Roomify-Mac-${{ matrix.label }}.dmg
           hdiutil verify Roomify-Mac-${{ matrix.label }}.dmg
-          shasum -a 256 Roomify-Mac-${{ matrix.label }}.dmg > SHA256.txt
+          archive=Roomify-Mac-${{ matrix.label }}.app.tar.gz
+          COPYFILE_DISABLE=1 tar -czf "$archive" -C image Roomify.app
+          mkdir check-update
+          tar -xzf "$archive" -C check-update
+          codesign --verify --deep --strict check-update/Roomify.app
+          cmp "$bin" "check-update/Roomify.app/Contents/MacOS/$executable"
+          shasum -a 256 Roomify-Mac-${{ matrix.label }}.dmg "$archive" > SHA256.txt
           cat SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Roomify-Mac-${{ matrix.label }}
           path: |
             Roomify-Mac-${{ matrix.label }}.dmg
+            Roomify-Mac-${{ matrix.label }}.app.tar.gz
             SHA256.txt
           if-no-files-found: error

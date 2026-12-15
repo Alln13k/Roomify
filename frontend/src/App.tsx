@@ -510,7 +510,7 @@ export function App() {
     uiText("projets_et_pieces_jointes"),
     ...(isTauri() ? [uiText("archiveTitle")] : []),
     uiText("securite_et_autorisations"),
-    ...(!unixDesktop ? [uiText("mises_a_jour")] : []),
+    uiText("mises_a_jour"),
     uiText("about"),
   ].filter((v) => v.toLowerCase().includes(q));
   function jump(title: string) {
@@ -795,10 +795,7 @@ export function App() {
                 )}
                 <section
                   id="update-host"
-                  hidden={
-                    unixDesktop ||
-                    !uiText("mises_a_jour").toLowerCase().includes(q)
-                  }
+                  hidden={!uiText("mises_a_jour").toLowerCase().includes(q)}
                 >
                   <h2>{uiText("mises_a_jour")}</h2>
                   <p>{uiText("verification_au_demarrage_puis_toutes_les")}</p>
@@ -901,15 +898,13 @@ export function App() {
               </div>
             </div>
           )}
-          {!unixDesktop && (
-            <Updates
-              announce={notice}
-              settings={
-                (settings || about) &&
-                uiText("mises_a_jour").toLowerCase().includes(q)
-              }
-            />
-          )}
+          <Updates
+            announce={notice}
+            settings={
+              (settings || about) &&
+              uiText("mises_a_jour").toLowerCase().includes(q)
+            }
+          />
         </main>
 
         {disclaimer && (

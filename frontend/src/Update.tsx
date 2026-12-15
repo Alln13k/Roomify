@@ -7,6 +7,7 @@ import { Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { check, type Update } from "@tauri-apps/plugin-updater";
+import { unixDesktop } from "./platform";
 import { Button, Modal, Toast } from "./ui";
 
 const interval = 6 * 60 * 60 * 1000;
@@ -113,6 +114,15 @@ export function Updates({
       installing = true;
       setPhase("install");
       await update.install({ restartAfterInstall: true });
+      if (unixDesktop) {
+        try {
+          await invoke("restart_after_update");
+        } catch {
+          active.current = false;
+          dismiss();
+          setMessage("Mise à jour installée. Relancez Roomify pour terminer.");
+        }
+      }
     } catch (error) {
       const reason = String(error);
       setMessage(

@@ -48,6 +48,12 @@ jobs:
         with:
           pattern: Roomify-*
           path: packages
+      - name: Sign verified desktop packages
+        if: "!contains(inputs.release_tag || github.ref_name, '-')"
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: node scripts/desktop-updates.mjs --sign
       - name: Publish and verify
         env:
           GH_TOKEN: ${{ github.token }}

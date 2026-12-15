@@ -1,5 +1,5 @@
 import { verifyInstaller } from "./verify-signature.mjs";
-import { createHash } from "node:crypto";
+import { desktopUpdates } from "./desktop-updates.mjs";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -52,23 +52,10 @@ const manifest = {
   platforms: { "windows-x86_64": { signature, url } },
 };
 if (preview) process.exit(0);
-const packages = ["Mac-Intel.dmg", "Mac-Silicon.dmg", "Linux-amd64.deb"].map(
-  (s) => "Roomify-" + s,
-);
-const files = packages.map((file) =>
-  join("packages", file.split(".")[0], file),
-);
-if (!prerelease) {
-  for (const file of files) {
-    const checksum = readFileSync(join(file, "..", "SHA256.txt"), "utf8")
-      .trim()
-      .split(/\s+/)[0];
-    if (
-      createHash("sha256").update(readFileSync(file)).digest("hex") !== checksum
-    )
-      throw Error("SHA-256 incorrect " + file);
-  }
-}
+const files = prerelease
+  ? []
+  : desktopUpdates(manifest, cfg.plugins.updater.pubkey);
+const packages = files.map((file) => file.split(/[\\/]/).pop());
 writeFileSync("notes.md", notes);
 if (prerelease) {
   gh(

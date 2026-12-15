@@ -9,15 +9,42 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { Updates } from "./Update";
+import * as platform from "./platform";
 vi.mock("@tauri-apps/api/core", () => ({
   isTauri: () => true,
   invoke: vi.fn(),
 }));
 vi.mock("@tauri-apps/plugin-updater", () => ({ check: vi.fn() }));
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
   vi.useRealTimers();
   vi.resetAllMocks();
+});
+it("relance le client Unix uniquement après une installation réussie", async () => {
+  vi.spyOn(platform, "unixDesktop", "get").mockReturnValue(true);
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  const install = vi.fn().mockResolvedValue(undefined);
+  vi.mocked(check).mockResolvedValue({
+    version: "0.8.2",
+    body: "Unix",
+    download: vi.fn(),
+    install,
+    close: async () => {},
+  } as unknown as Update);
+  render(<Updates settings={false} />);
+  await screen.findByText("Unix");
+  expect(invoke).not.toHaveBeenCalled();
+  await act(async () => {
+    fireEvent.click(screen.getByText("Mettre à jour"));
+  });
+  expect(install).toHaveBeenCalledBefore(vi.mocked(invoke));
+  expect(invoke).toHaveBeenCalledWith("restart_after_update");
 });
 it("vérifie au lancement puis après six heures et distingue le réseau", async () => {
   vi.useFakeTimers();

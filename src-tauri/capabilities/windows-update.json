@@ -1,8 +1,8 @@
 {
-  "identifier": "windows-update",
-  "description": "Mises \u00e0 jour sign\u00e9es Windows",
+  "identifier": "desktop-update",
+  "description": "Mises à jour signées Roomify",
   "windows": ["main"],
-  "platforms": ["windows"],
+  "platforms": ["windows", "macOS", "linux"],
   "permissions": [
     "updater:allow-check",
     "updater:allow-download",
