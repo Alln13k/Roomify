@@ -380,6 +380,7 @@ fn parse_models(data: &str) -> Vec<String> {
         .filter(|s| {
             s.contains('-')
                 && s.len() <= 100
+                && crate::workspace::clean(s)
                 && s.starts_with(|c: char| c.is_ascii_lowercase())
                 && s.bytes()
                     .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(&c))
@@ -478,6 +479,7 @@ pub async fn exchange(
                 .or_else(|| v["result"]["model"].as_str())
                 .filter(|s| {
                     s.len() <= 128
+                        && crate::workspace::clean(s)
                         && s.bytes()
                             .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
                 })
@@ -516,11 +518,19 @@ pub async fn exchange(
                 if answer.len() + text.len() > 1024 * 1024 {
                     return Err(INVALID);
                 }
+                answer.push_str(text);
+                // Inspect the boundary too, a sensitive prefix can span two frames.
+                let mut start = answer.len().saturating_sub(text.len() + 128);
+                while !answer.is_char_boundary(start) {
+                    start += 1;
+                }
+                if !crate::workspace::clean(&answer[start..]) {
+                    return Err(INVALID);
+                }
                 if !started {
                     emit(json!({"thread":local,"effectiveMode":"text"}))?;
                     started = true;
                 }
-                answer.push_str(text);
                 emit(json!({"delta":text}))?;
             }
             if done {
@@ -701,6 +711,29 @@ mod tests {
             );
         }
     }
+    #[tokio::test]
+    async fn claude_rejects_sensitive_output_split_across_frames() {
+        let frames = ["client_", "secret=synthetic"].map(|text|
+            json!({"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":text}}}).to_string()
+        ).join("\n");
+        let (_tx, rx) = mpsc::channel(1);
+        let mut events = Vec::new();
+        let result = exchange(
+            false,
+            format!("{frames}\n").as_bytes(),
+            tokio::io::sink(),
+            req(),
+            rx,
+            |event| {
+                events.push(event);
+                Ok(())
+            },
+        )
+        .await;
+        assert_eq!(result, Err(INVALID));
+        assert!(!format!("{events:?}").contains("synthetic"));
+    }
+
     #[tokio::test]
     async fn native_stop_disconnect_limit_crash() {
         for (frame, expect) in [
