@@ -289,3 +289,7 @@ La [CLI](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/web/src/con
 Le contrôle HTTP de [l'adresse officielle](https://cursor.com/docs/cli/overview) aboutit encore à [Grok Build](https://docs.grok.com/build/overview). Aucun support de compte Cursor par cette autre CLI déduit de la redirection. Version Windows et mécanisme de séparation des profils non établis. Ne pas lancer un binaire au nom approchant.
 
 OpenCode propose également un [gestionnaire de comptes Console](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/cli/cmd/account.ts) par navigateur. La commande est marquée describe false et absente du --help 1.19.6 observé. L'accès à la Console ne démontre pas une authentification des modèles via ce compte. Ne pas invoquer cette commande non documentée dans l'adaptateur.
+
+### Gemini ACP
+
+Le [guide du protocole pour clients externes](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/packages/cli/src/acp/README.md) et le [répartiteur](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/packages/cli/src/acp/acpRpcDispatcher.ts) exposent initialize, authenticate, reprise et annulation. Le script scripts/gemini-probe.mjs vérifie uniquement initialize sur trois dossiers temporaires avec le vrai paquet 0.73.0. Aucun appel à authenticate, session/new ou prompt. Une annonce de capacité ne garantit pas la connexion. Le changement de modèle y est marqué instable.

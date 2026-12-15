@@ -11,6 +11,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -47,3 +48,6 @@ jobs:
           Test-ProviderCli 'node_modules/@anthropic-ai/claude-code-win32-x64/claude.exe' '2.1.347'
           Test-ProviderCli 'node_modules/opencode-windows-x64/bin/opencode.exe' '1.19.6'
           Test-ProviderCli (Get-Command node.exe).Source '0.73.0' 'node_modules/@google/gemini-cli/bundle/gemini.js'
+      - name: Gemini ACP initialize only, three empty homes
+        shell: pwsh
+        run: node scripts/gemini-probe.mjs "$env:RUNNER_TEMP/node_modules/@google/gemini-cli/bundle/gemini.js"

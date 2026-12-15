@@ -1,3 +1,7 @@
+## Sonde Gemini ACP · rc.2 en cours
+
+Contrôle de initialize sans authentification ni modèle, avec trois dossiers vides. Aucun adaptateur activé. Artefact intermédiaire demandé sur 1669090, ne pas publier.
+
 ## Travail en cours · 0.8.0-rc.2 non publiée
 
 feat/providers uniquement. Version de test pour artefact Windows. Catalogue, jauges, orbe CSS et validation des débordements en cours. Les quatre clients supplémentaires restent indisponibles. Lire les compléments Gemini et OpenCode dans providers.md. Conserver main et la rc.1 jusqu’à clôture.
