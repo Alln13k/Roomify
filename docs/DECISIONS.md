@@ -1,3 +1,7 @@
+## Compatibilité permanente · Windows x64, Mac Intel et Linux x64
+
+[Contrat obligatoire](PLATFORMS.md) demandé par Allan. Première compilation macOS Intel obtenue à 20b0123 avec 98 tests Rust réussis, contrôle post-compilation en échec avant le DMG. Relance avec contrôle du démarrage et ajout du client Linux Ubuntu 24.04 amd64. Vérifier les trois jobs du même commit et les artefacts avant toute diffusion. Aucun essai humain ni publication de ces ports.
+
 ## Décision de travail · consoles officielles
 
 Consentement lié au binaire approuvé et révocable. Claude Code sans outils par profil, Antigravity Plan sur un seul compte en raison du trousseau partagé. Les fils distants ne sont pas repris. Le consentement ne remplace pas les conditions commerciales.

@@ -1,7 +1,6 @@
 name: Mac Intel
 on:
-  push:
-    branches: [feat/mac-intel]
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,18 +32,15 @@ jobs:
       - run: npm run tauri -- build --target x86_64-apple-darwin --bundles app --ci
       - name: Check Intel executable, launch and package
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           app=src-tauri/target/x86_64-apple-darwin/release/bundle/macos/Roomify.app
-          bin="$app/Contents/MacOS/roomify"
-          test "$(lipo -archs "$bin")" = x86_64
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          bin="$app/Contents/MacOS/$executable"
+          file "$bin"
+          test "$(lipo -archs "$bin" | xargs)" = x86_64
           codesign --force --sign - "$app"
           codesign --verify --deep --strict "$app"
-          "$bin" &
-          pid=$!
-          sleep 8
-          kill -0 "$pid"
-          test -s "$HOME/Library/Application Support/Roomify/roomify.sqlite3"
-          kill "$pid"
+          bash scripts/check-startup.sh "$bin" "$HOME/Library/Application Support/Roomify/roomify.sqlite3"
           mkdir image
           ditto "$app" image/Roomify.app
           ln -s /Applications image/Applications

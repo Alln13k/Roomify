@@ -121,7 +121,7 @@ pub(crate) fn open(path: &Path) -> Result<File> {
         use std::os::windows::fs::OpenOptionsExt;
         opts.custom_flags(0x00200000);
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
         use std::os::unix::fs::OpenOptionsExt;
         opts.custom_flags(libc::O_NOFOLLOW);
@@ -424,11 +424,11 @@ pub fn inputs(chat: &str, ids: &[String]) -> Result<Inputs> {
     }
     Ok((text, images, sensitive, leases))
 }
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 type DropBatch = (String, std::time::Instant, Vec<std::path::PathBuf>);
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 static DROP: Mutex<Option<DropBatch>> = Mutex::new(None);
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub fn dropped(paths: Vec<std::path::PathBuf>) -> String {
     let ticket = Uuid::new_v4().to_string();
     if let Ok(mut batch) = DROP.lock() {
@@ -436,12 +436,12 @@ pub fn dropped(paths: Vec<std::path::PathBuf>) -> String {
     }
     ticket
 }
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 static JOBS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> = LazyLock::new(Default::default);
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 static CLIP: LazyLock<Mutex<HashMap<String, tempfile::NamedTempFile>>> =
     LazyLock::new(Default::default);
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub(crate) fn confirm(title: &str, description: String) -> bool {
     rfd::MessageDialog::new()
         .set_title(title)
@@ -450,7 +450,7 @@ pub(crate) fn confirm(title: &str, description: String) -> bool {
         .show()
         == rfd::MessageDialogResult::Yes
 }
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[tauri::command]
 pub async fn attachment(
     state: tauri::State<'_, crate::commands::AppState>,
@@ -764,13 +764,13 @@ fn directory_over_4096_and_cancellation() {
     assert_eq!(chunks, 2);
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 struct Selection {
     paths: Vec<PathBuf>,
     copy: bool,
     paste: Option<Arc<tempfile::NamedTempFile>>,
 }
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn job(
     window: tauri::Window,
     chat: String,

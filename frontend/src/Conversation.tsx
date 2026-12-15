@@ -1,4 +1,4 @@
-import { mac } from "./platform";
+import { unixDesktop } from "./platform";
 import { locale } from "./i18n";
 import { glossary } from "./strings";
 import { labelText } from "./i18n";
@@ -892,7 +892,7 @@ export function Conversation({
           </Modal>
         )}
         <header className="row chatHeading">
-          {!mac && diagnostic?.cause && (
+          {!unixDesktop && diagnostic?.cause && (
             <details>
               <summary>{labelText("technical_information")}</summary>
               <Button onClick={() => showGuide(!guide)}>
@@ -1238,7 +1238,7 @@ export function Conversation({
                           : uiText("build"),
                       detail: uiText("modifier_le_projet"),
                     },
-                    ...(!mac
+                    ...(!unixDesktop
                       ? [
                           {
                             value: labelText("full_access"),

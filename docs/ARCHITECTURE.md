@@ -1,6 +1,8 @@
 # Architecture
 
-Tauri 2 héberge une interface React/TypeScript/Vite sur WebView2 et un cœur Rust ciblant Windows x64. `frontend/src/App.tsx` organise la navigation ; `features/accounts` regroupe catalogue, gestionnaire, service Tauri et état Zustand ; `ui.tsx`, `global.css` et `i18n.ts` portent l’interface et les libellés. Motion anime l’interface. Art.tsx charge Scene.tsx (Three.js et react-three-fiber) à la demande. Inspector.tsx présente les sorties. sound.ts gère la synthèse Web Audio.
+**Règle permanente dès le portage de v0.8.0-rc.2** — Maintenir et compiler Windows x64, macOS Intel x86_64 et Linux x86_64 à chaque évolution. Lire le [contrat des plateformes](PLATFORMS.md). Exiger les trois CI vertes sur le même commit avant fusion ou livraison. Les ports Mac et Linux restent expérimentaux jusqu’à validation réelle.
+
+Tauri 2 héberge une interface React/TypeScript/Vite sur WebView2, WKWebView ou WebKitGTK et un cœur Rust partagé. `frontend/src/App.tsx` organise la navigation ; `features/accounts` regroupe catalogue, gestionnaire, service Tauri et état Zustand ; `ui.tsx`, `global.css` et `i18n.ts` portent l’interface et les libellés. Motion anime l’interface. Art.tsx charge Scene.tsx (Three.js et react-three-fiber) à la demande. Inspector.tsx présente les sorties. sound.ts gère la synthèse Web Audio.
 
 `src-tauri/src/main.rs` configure les commandes et le plugin de mise à jour. `commands.rs` orchestre les opérations ; `accounts.rs` et `database.rs` gèrent métadonnées et migrations SQLite ; `environment.rs` construit les dossiers isolés ; `process.rs` supervise les enfants directs ; `secrets.rs` utilise le trousseau Windows. `providers/` contient le registre, le trait générique et l’adaptateur Codex. Voir [providers.md](providers.md).
 

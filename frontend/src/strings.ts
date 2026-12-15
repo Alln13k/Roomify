@@ -1,4 +1,4 @@
-import { mac } from "./platform";
+import { mac, linux } from "./platform";
 export const glossary = {
   standaloneLabel: "autonome",
   manualManagement: "gestion manuelle",
@@ -117,7 +117,7 @@ export const glossary = {
   jamais_verifie: "Jamais vérifié",
   proposer_par_defaut_pour_ce_projet: "Proposer par défaut pour ce projet",
   details: "Détails",
-  windows: mac ? "macOS" : "Windows",
+  windows: mac ? "macOS" : linux ? "Linux" : "Windows",
   glacier: "Glacier",
   givre: "Givre",
   ciel: "Ciel",

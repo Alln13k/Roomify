@@ -119,12 +119,24 @@ impl CodexProvider {
                 env.push((key, value));
             }
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         {
             env.push((
                 "PATH",
                 "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin".into(),
             ));
+            #[cfg(target_os = "linux")]
+            for key in [
+                "DBUS_SESSION_BUS_ADDRESS",
+                "XDG_RUNTIME_DIR",
+                "DISPLAY",
+                "WAYLAND_DISPLAY",
+                "XAUTHORITY",
+            ] {
+                if let Some(value) = std::env::var_os(key) {
+                    env.push((key, value));
+                }
+            }
             for key in ["HOME", "TMPDIR", "LANG"] {
                 if let Some(value) = std::env::var_os(key) {
                     env.push((key, value));
@@ -274,7 +286,7 @@ fn analyze(output: process::ProcessOutput) -> Result<Detection, ProviderError> {
         Some(v) if v < MINIMUM => "Version trop ancienne. Minimum 0.57.0 pour account/read avec refreshToken et le trousseau isolé.",
         Some(v) => {
             let warning = if matches!(v, [0, 173, 0] | [0, 177, 3] | [0,177,4]) {
-                if cfg!(target_os="macos") {"Connexion macOS à valider"} else {"Connexion Windows à valider"}
+                if cfg!(target_os="linux") {"Connexion Linux à valider"} else if cfg!(target_os="macos") {"Connexion macOS à valider"} else {"Connexion Windows à valider"}
             } else {
                 "Attention : version non testée par Roomify"
             };

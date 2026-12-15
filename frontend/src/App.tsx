@@ -1,4 +1,4 @@
-import { mac } from "./platform";
+import { unixDesktop } from "./platform";
 import { Choice } from "./Choice";
 import { glossary } from "./strings";
 import { labelText, locale } from "./i18n";
@@ -328,7 +328,11 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
       )}
       {section(
         uiText("outils_codex"),
-        mac ? <Button onClick={go}>{uiText("comptes")}</Button> : <Tools />,
+        unixDesktop ? (
+          <Button onClick={go}>{uiText("comptes")}</Button>
+        ) : (
+          <Tools />
+        ),
       )}
       {section(uiText("projets_et_pieces_jointes"), <ContextSettings />)}
       {isTauri() &&
@@ -506,7 +510,7 @@ export function App() {
     uiText("projets_et_pieces_jointes"),
     ...(isTauri() ? [uiText("archiveTitle")] : []),
     uiText("securite_et_autorisations"),
-    ...(!mac ? [uiText("mises_a_jour")] : []),
+    ...(!unixDesktop ? [uiText("mises_a_jour")] : []),
     uiText("about"),
   ].filter((v) => v.toLowerCase().includes(q));
   function jump(title: string) {
@@ -792,7 +796,8 @@ export function App() {
                 <section
                   id="update-host"
                   hidden={
-                    mac || !uiText("mises_a_jour").toLowerCase().includes(q)
+                    unixDesktop ||
+                    !uiText("mises_a_jour").toLowerCase().includes(q)
                   }
                 >
                   <h2>{uiText("mises_a_jour")}</h2>
@@ -896,7 +901,7 @@ export function App() {
               </div>
             </div>
           )}
-          {!mac && (
+          {!unixDesktop && (
             <Updates
               announce={notice}
               settings={
@@ -925,7 +930,7 @@ export function App() {
             </Button>
           </Modal>
         )}
-        {!mac && <ToolMonitor />}
+        {!unixDesktop && <ToolMonitor />}
         <footer className="row">
           <ShieldCheck />
           <Clip

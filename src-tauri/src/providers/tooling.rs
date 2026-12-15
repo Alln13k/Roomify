@@ -19,7 +19,7 @@ pub fn discover(
     provider_id: &str,
     directories: &[PathBuf],
 ) -> Result<Vec<Discovered>, ProviderError> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     if provider_id != "openai.codex" {
         return Err(ProviderError::Unsupported);
     }
@@ -42,7 +42,7 @@ pub async fn initialize(
     system_root: Option<PathBuf>,
     expected: Option<String>,
 ) -> Result<(Box<dyn Provider>, ToolIdentity), ProviderError> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     if provider_id != "openai.codex" {
         return Err(ProviderError::Unsupported);
     }

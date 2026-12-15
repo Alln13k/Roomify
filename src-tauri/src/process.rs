@@ -81,10 +81,10 @@ async fn run_inner(
         .kill_on_drop(true);
     #[cfg(windows)]
     command.creation_flags(0x08000000);
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     command.process_group(0);
     let mut child = command.spawn().map_err(|_| ProcessError::Start)?;
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     let _registration = owned::track(&child).ok_or(ProcessError::Start)?;
     let stdout = child.stdout.take().ok_or(ProcessError::Io)?;
     let stderr = child.stderr.take().ok_or(ProcessError::Io)?;
@@ -282,7 +282,7 @@ pub mod owned {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub mod owned {
     use std::sync::Mutex;
     static GROUPS: Mutex<Vec<i32>> = Mutex::new(Vec::new());

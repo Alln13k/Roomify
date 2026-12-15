@@ -121,7 +121,7 @@ fn installation_dirs(provider_id: &str) -> Vec<PathBuf> {
             directories.push(PathBuf::from(home).join(".local/bin"));
         }
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
         directories.push("/usr/local/bin".into());
         if let Some(home) = std::env::var_os("HOME") {
@@ -150,7 +150,7 @@ pub async fn list_providers(state: tauri::State<'_, AppState>) -> Result<Vec<Des
         .read()
         .map(|registry| {
             let mut list = registry.list();
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             list.retain(|p| p.id == "openai.codex");
             for (id, present) in detected {
                 if let Some(item) = list.iter_mut().find(|p| p.id == id && !p.available) {
@@ -689,12 +689,16 @@ pub fn open_issues() -> Result<(), String> {
 pub fn open_repository() -> Result<(), String> {
     open_fixed("https://github.com/Alln13k/Roomify")
 }
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(crate) fn open_fixed(url: &str) -> Result<(), String> {
-    if std::process::Command::new("/usr/bin/open")
-        .arg(url)
-        .status()
-        .is_ok_and(|s| s.success())
+    if std::process::Command::new(if cfg!(target_os = "linux") {
+        "/usr/bin/xdg-open"
+    } else {
+        "/usr/bin/open"
+    })
+    .arg(url)
+    .status()
+    .is_ok_and(|s| s.success())
     {
         Ok(())
     } else {
@@ -737,7 +741,7 @@ pub(crate) async fn probe_catalog(
     let (mut cmd, _file, _) = provider.session_command(id).await.map_err(provider_error)?;
     #[cfg(windows)]
     cmd.creation_flags(0x08000000);
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     cmd.process_group(0);
     let mut child = cmd
         .stdin(Stdio::piped())

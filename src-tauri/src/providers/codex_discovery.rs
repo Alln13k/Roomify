@@ -38,9 +38,9 @@ pub fn standalone(profile: &Path) -> Vec<PathBuf> {
     dirs
 }
 pub fn discover(directories: &[PathBuf]) -> Vec<Discovered> {
-    discover_for(directories, cfg!(target_os = "macos"))
+    discover_for(directories, std::env::consts::OS)
 }
-fn discover_for(directories: &[PathBuf], mac: bool) -> Vec<Discovered> {
+fn discover_for(directories: &[PathBuf], os: &str) -> Vec<Discovered> {
     let mut seen = BTreeSet::new();
     let mut result = Vec::new();
     for directory in directories {
@@ -48,7 +48,7 @@ fn discover_for(directories: &[PathBuf], mac: bool) -> Vec<Discovered> {
             continue;
         }
         let mut candidates = Vec::new();
-        if !mac {
+        if os == "windows" {
             candidates.push(directory.join("codex.exe"));
             for package in [
                 "node_modules/@openai/codex/node_modules/@openai/codex-win32-x64",
@@ -64,16 +64,22 @@ fn discover_for(directories: &[PathBuf], mac: bool) -> Vec<Discovered> {
         } else {
             candidates.push(directory.join("codex"));
             for prefix in [directory.join("../lib"), directory.to_path_buf()] {
+                let (package_name, triple) = if os == "linux" {
+                    ("codex-linux-x64", "x86_64-unknown-linux-musl")
+                } else {
+                    ("codex-darwin-x64", "x86_64-apple-darwin")
+                };
                 for package in [
-                    "node_modules/@openai/codex/node_modules/@openai/codex-darwin-x64",
-                    "node_modules/@openai/codex-darwin-x64",
-                    "node_modules/@openai/codex",
+                    format!("node_modules/@openai/codex/node_modules/@openai/{package_name}"),
+                    format!("node_modules/@openai/{package_name}"),
+                    "node_modules/@openai/codex".to_owned(),
                 ] {
                     for sub in ["bin", "codex"] {
                         candidates.push(
                             prefix
                                 .join(package)
-                                .join("vendor/x86_64-apple-darwin")
+                                .join("vendor")
+                                .join(triple)
                                 .join(sub)
                                 .join("codex"),
                         );
@@ -122,7 +128,7 @@ mod tests {
         std::fs::write(root.join("codex.exe"), b"test")?;
         let found = discover_for(
             &[PathBuf::from("relative"), root.clone(), root.clone()],
-            false,
+            "windows",
         );
         assert_eq!(found.len(), 1);
         assert!(Path::new(&found[0].public.path).is_absolute());
@@ -137,7 +143,7 @@ let path=root.join(dir);std::fs::create_dir_all(&path)?;std::fs::write(path.join
 }
         let mut dirs = standalone(&root);
         dirs.push(root.clone());
-        assert_eq!(discover_for(&dirs, false).len(), 2);
+        assert_eq!(discover_for(&dirs, "windows").len(), 2);
         assert!(is_network_path(Path::new(r"\\?\UNC\server\file")));
         assert!(!is_network_path(Path::new(r"\\?\C:\Équipe Test\codex.exe")));
         std::fs::remove_dir_all(root)?;
@@ -156,16 +162,16 @@ let path=root.join(dir);std::fs::create_dir_all(&path)?;std::fs::write(path.join
             std::fs::create_dir_all(&dir)?;
             std::fs::write(dir.join("codex"), b"test")?;
         }
-        let found = discover_for(&[bin.clone(), bin], true);
+        let found = discover_for(&[bin.clone(), bin], "macos");
         assert_eq!(found.len(), 2);
         assert!(found
             .iter()
             .all(|v| v.executable.ends_with("codex") && !v.public.path.contains("aarch64")));
         Ok(())
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[tokio::test]
-    async fn official_intel_cli_version_without_account() -> anyhow::Result<()> {
+    async fn official_native_cli_version_without_account() -> anyhow::Result<()> {
         use crate::providers::{codex::CodexProvider, Provider};
         let Some(prefix) = std::env::var_os("ROOMIFY_NPM_TEST") else {
             return Ok(());

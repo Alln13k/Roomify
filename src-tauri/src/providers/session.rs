@@ -192,7 +192,7 @@ pub async fn exchange(
     controls: mpsc::Receiver<Control>,
     emit: impl FnMut(Value) -> Result<()>,
 ) -> Result<String> {
-    exchange_platform(r, w, req, controls, emit, !cfg!(target_os = "macos")).await
+    exchange_platform(r, w, req, controls, emit, cfg!(windows)).await
 }
 async fn exchange_platform(
     r: impl AsyncRead + Unpin,

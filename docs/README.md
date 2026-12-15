@@ -1,5 +1,7 @@
 # Documentation Roomify
 
+**Règle permanente dès le portage de v0.8.0-rc.2** — Maintenir et compiler Windows x64, macOS Intel x86_64 et Linux x86_64 à chaque évolution. Lire le [contrat des plateformes](PLATFORMS.md). Exiger les trois CI vertes sur le même commit avant fusion ou livraison. Les ports Mac et Linux restent expérimentaux jusqu’à validation réelle.
+
 [Plan v1](V1_PLAN.md) · [Test 0.5.0](test-0.5.0.md)
 
 [Validation des jalons 5 et 6](test-0.4.0.md) · [Testeurs](NOTES_TESTEURS.md) · [Rotation de clé](rotation-cle.md)

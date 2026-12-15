@@ -293,7 +293,7 @@ pub async fn ask(
     }
     #[cfg(windows)]
     cmd.creation_flags(0x08000000);
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     cmd.process_group(0);
     let mut child = cmd
         .stdin(Stdio::piped())
