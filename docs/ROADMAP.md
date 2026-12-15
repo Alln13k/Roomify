@@ -1,5 +1,7 @@
 # Roadmap
 
+[0.5.0 stable publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) · [prochaine étape B](V1_PLAN.md)
+
 | Jalon  | Version cible | Objectif et critère principal                                                                                                                                                                  |
 | ------ | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1      | 0.1.0         | Fondations, CI et installateur Windows publiés.                                                                                                                                                |

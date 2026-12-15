@@ -1,12 +1,12 @@
 # Roomify
 
-[Stable Windows 0.4.0](https://github.com/Alln13k/Roomify/releases/tag/v0.4.0) · [Test 0.5.0-rc.1](docs/test-0.5.0.md) · [Compatibilité](docs/providers.md)
+[Stable Windows 0.5.0](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) · [Test de mise à jour](docs/test-0.5.0.md) · [Compatibilité](docs/providers.md)
 
 Roomify organise les projets, comptes et discussions Codex sous Windows. Vérifiez le résumé avant tout changement de compte. Aucun renvoi automatique. Les autres services restent indisponibles. **Accès complet peut modifier ou supprimer les fichiers du projet sans nouvelle confirmation.** Utilisez un dossier jetable.
 
 ## Aperçu
 
-La candidate garde l’interface 0.4 et améliore les sélecteurs, la taille du texte, les langues et les préférences de mouvement. [Captures Chromium sur données simulées](docs/design/captures) et [licences](THIRD_PARTY_NOTICES.md).
+La 0.5.0 garde l’interface 0.4 et améliore les sélecteurs, la taille du texte, les langues et les préférences de mouvement. [Captures Chromium sur données simulées](docs/design/captures) et [licences](THIRD_PARTY_NOTICES.md).
 
 ![Conversation en thème Nuit](docs/design/captures/Nuit-1220-conversation.png)
 ![Comptes en thème Black](docs/design/captures/Black-1220-comptes.png)

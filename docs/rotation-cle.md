@@ -1,6 +1,6 @@
 ## Avant diffusion de la 0.5
 
-Clé publique inchangée depuis 0.4. Effectuer cette opération **avant de remettre Roomify à une autre personne**. Une réinstallation manuelle unique sera nécessaire. Voir les [captures de validation](design/captures).
+Clé publique inchangée depuis 0.4. Suivre la [procédure de transition](key-rotation.md) avant toute diffusion. Les notes ci-dessous concernent uniquement une rupture volontaire de confiance avec réinstallation manuelle. Ne pas les appliquer pour une transition automatique.
 
 # Rotation de la clé Tauri · action d’Allan requise
 

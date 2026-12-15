@@ -1,6 +1,10 @@
 # Phase A · 0.5.0
 
-Allan déclare oralement « tout passe » sur la candidate Windows et autorise la stable. [Plan v1](V1_PLAN.md). Branche release/v0.5.0 depuis 3ce70e3. Attendre la CI Windows verte avant avance rapide, puis tag v0.5.0 et contrôle du manifeste public et de la signature. [Mise à niveau](test-0.5.0.md) non validée. B à F non développées. Les indications ci-dessous sont historiques.
+La [stable 0.5.0](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) est Latest, publiée le 15 décembre 2026 à b3722ce. Allan déclare oralement « tout passe » sur la candidate Windows. [Mise à niveau depuis 0.4.0](test-0.5.0.md) non validée. Le code est identique à la rc.1 après normalisation des six lignes de version. Lint, format, 72 tests frontend et 79 Rust Linux réussis. [CI de branche](https://github.com/Alln13k/Roomify/actions/runs/49511288052) dont 72 tests Rust Windows, [main](https://github.com/Alln13k/Roomify/actions/runs/49512645526), [tag](https://github.com/Alln13k/Roomify/actions/runs/49512654342) et [publication Windows](https://github.com/Alln13k/Roomify/actions/runs/49512654398) réussies.
+
+Après publication, HTTP 200 pour latest.json aux deux adresses, Roomify_0.5.0_x64-setup.exe et sa signature .sig. Manifeste 0.5.0 supérieur à 0.4.0 et à la candidate selon SemVer. URL exacte, signature identique et vérifiée avec la clé intégrée en 0.4.0. SHA-256 `311e327e427433f6f5456b4f0a783f80148cc5593b823f85aa627fd956f38f62`. Aucun manifeste sur les 15 pré-releases. Authenticode non vérifié.
+
+Suite du [plan v1](V1_PLAN.md) sur branche distincte pour B. Aucune autre promotion stable autorisée. [Rotation](key-rotation.md) avant diffusion. Les indications ci-dessous sont historiques.
 
 # 0.5.0-rc.1 · pré-release Windows publiée le 14 décembre 2026
 
