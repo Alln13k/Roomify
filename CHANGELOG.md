@@ -1,3 +1,9 @@
+## 1.0 · phase E partielle, publication reportée
+
+Le workflow manuel build-test accepte v1/hardening avec un travail Windows isolé, sans secret de signature, tag ou publication. La version 1.0.0-validation.1 identifie uniquement le paquet éphémère. Le dépôt et la stable restent en 0.8.1. Test de lancement, installation silencieuse, version et empreinte à contrôler dans Actions. Les chemins signés existants sont conservés.
+
+La CI complète du dernier SHA, les essais natifs sur comptes réels, la validation des phases A à D et le test d'Allan manquent. Ne pas avancer main, publier de RC ni toucher au manifeste. La procédure de rotation des clés appartient à Allan.
+
 ## 1.0 · phase D partielle, livraison reportée
 
 Export Markdown d'une conversation avec Ctrl+M, via la palette ou le menu du fil. Lecture SQLite ordonnée hors pagination, corps en blocs de texte inertes, refus des marqueurs sensibles connus, limite de 16 Mio et création sans écrasement par dialogue natif. Aucune métadonnée de compte, référence ou journal ajouté. Le contenu saisi reste à vérifier avant partage. Tests ciblés UI et rendu SQLite isolé réussis, dialogue natif à valider. Impression, raccourcis personnalisés, notifications, tableau d'usage et skills reportés.

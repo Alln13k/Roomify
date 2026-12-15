@@ -54,3 +54,50 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: ./scripts/measure.ps1
+
+  # Isolated validation build. Never expose the updater signing key to a V1 branch.
+  validation:
+    if: github.ref == 'refs/heads/v1/hardening'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - name: Mark disposable build and package NSIS without publishing
+        shell: pwsh
+        run: |
+          npm run version:sync -- 1.0.0-validation.1
+          if ($LASTEXITCODE) { throw 'Version sync failed' }
+          '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content "$env:RUNNER_TEMP/validation.json"
+          npm run tauri -- build --ci --bundles nsis --config "$env:RUNNER_TEMP/validation.json"
+      - name: Verify GUI subsystem, silent install and installed version
+        shell: pwsh
+        run: |
+          $bin = [IO.File]::ReadAllBytes((Resolve-Path 'src-tauri/target/release/roomify.exe').Path)
+          $pe = [BitConverter]::ToInt32($bin, 60)
+          if ([BitConverter]::ToUInt16($bin, $pe + 92) -ne 2) { throw 'Expected GUI subsystem' }
+          $exe = Get-Item 'src-tauri/target/release/bundle/nsis/Roomify_1.0.0-validation.1_x64-setup.exe' -ErrorAction Stop
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'NSIS install failure' }
+          $entry = Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*' | Where-Object DisplayName -eq 'Roomify'
+          if ($entry.DisplayVersion -ne '1.0.0-validation.1') { throw 'Unexpected installed version' }
+          $digest = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash
+          "$digest  $($exe.Name)" | Set-Content "$($exe.DirectoryName)/SHA256SUMS.txt"
+          "Validation only · $digest" >> $env:GITHUB_STEP_SUMMARY
+      - name: Measure native startup
+        shell: pwsh
+        run: ./scripts/measure.ps1 | Tee-Object -FilePath "src-tauri/target/release/bundle/nsis/roomify-measure.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Roomify-validation-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/nsis/SHA256SUMS.txt
+            src-tauri/target/release/bundle/nsis/roomify-measure.txt

@@ -1,3 +1,9 @@
+## 1.0 · phase E partielle, publication reportée
+
+Le workflow manuel build-test accepte v1/hardening avec un travail Windows isolé, sans secret de signature, tag ou publication. La version 1.0.0-validation.1 identifie uniquement le paquet éphémère. Le dépôt et la stable restent en 0.8.1. Test de lancement, installation silencieuse, version et empreinte à contrôler dans Actions. Les chemins signés existants sont conservés.
+
+La CI complète du dernier SHA, les essais natifs sur comptes réels, la validation des phases A à D et le test d'Allan manquent. Ne pas avancer main, publier de RC ni toucher au manifeste. La procédure de rotation des clés appartient à Allan.
+
 ## 1.0 · SQLite
 
 Mise à niveau à libsqlite3-sys 0.39.1 après détection de RUSTSEC-2026-0459. [Audit](security-audit.md). Nouveau contrôle sans vulnérabilité signalée, sept avertissements de maintenance. Clippy Windows croisé et 17 tests Rust isolés réussis. CI des quatre cibles à vérifier au SHA final.
