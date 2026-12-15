@@ -1,4 +1,5 @@
 import { verifyInstaller } from "./verify-signature.mjs";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -31,7 +32,7 @@ const previous = git(
   "v*",
 )
   .split("\n")
-  .find((t) => t && t !== tag);
+  .find((t) => t && t !== tag && (prerelease || /^v\d+\.\d+\.\d+$/.test(t)));
 const notes = git(
   "log",
   "--format=- %s (%h)",
@@ -51,6 +52,23 @@ const manifest = {
   platforms: { "windows-x86_64": { signature, url } },
 };
 if (preview) process.exit(0);
+const packages = ["Mac-Intel.dmg", "Mac-Silicon.dmg", "Linux-amd64.deb"].map(
+  (s) => "Roomify-" + s,
+);
+const files = packages.map((file) =>
+  join("packages", file.split(".")[0], file),
+);
+if (!prerelease) {
+  for (const file of files) {
+    const checksum = readFileSync(join(file, "..", "SHA256.txt"), "utf8")
+      .trim()
+      .split(/\s+/)[0];
+    if (
+      createHash("sha256").update(readFileSync(file)).digest("hex") !== checksum
+    )
+      throw Error("SHA-256 incorrect " + file);
+  }
+}
 writeFileSync("notes.md", notes);
 if (prerelease) {
   gh(
@@ -73,6 +91,7 @@ if (prerelease) {
     exe,
     exe + ".sig",
     "latest.json",
+    ...files,
     "--verify-tag",
     "--draft",
     "--title",
@@ -85,7 +104,7 @@ function verifyAssets() {
   const assets = JSON.parse(gh("view", tag, "--json", "assets")).assets;
   for (const file of prerelease
     ? [name, name + ".sig"]
-    : [name, name + ".sig", "latest.json"])
+    : [name, name + ".sig", "latest.json", ...packages])
     if (!assets.some((a) => a.name === file && a.size > 0)) throw Error(file);
   if (prerelease && assets.some((a) => a.name === "latest.json"))
     throw Error("latest.json interdit en pré-release");

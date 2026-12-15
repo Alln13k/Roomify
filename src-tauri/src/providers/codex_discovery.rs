@@ -38,7 +38,12 @@ pub fn standalone(profile: &Path) -> Vec<PathBuf> {
     dirs
 }
 pub fn discover(directories: &[PathBuf]) -> Vec<Discovered> {
-    discover_for(directories, std::env::consts::OS)
+    let target = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        "macos-arm64"
+    } else {
+        std::env::consts::OS
+    };
+    discover_for(directories, target)
 }
 fn discover_for(directories: &[PathBuf], os: &str) -> Vec<Discovered> {
     let mut seen = BTreeSet::new();
@@ -66,6 +71,8 @@ fn discover_for(directories: &[PathBuf], os: &str) -> Vec<Discovered> {
             for prefix in [directory.join("../lib"), directory.to_path_buf()] {
                 let (package_name, triple) = if os == "linux" {
                     ("codex-linux-x64", "x86_64-unknown-linux-musl")
+                } else if os == "macos-arm64" {
+                    ("codex-darwin-arm64", "aarch64-apple-darwin")
                 } else {
                     ("codex-darwin-x64", "x86_64-apple-darwin")
                 };
@@ -167,6 +174,19 @@ let path=root.join(dir);std::fs::create_dir_all(&path)?;std::fs::write(path.join
         assert!(found
             .iter()
             .all(|v| v.executable.ends_with("codex") && !v.public.path.contains("aarch64")));
+        Ok(())
+    }
+    #[test]
+    fn silicon_npm_uses_native_binary() -> anyhow::Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let dir = tmp
+            .path()
+            .join("node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin");
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(dir.join("codex"), b"fixture")?;
+        let dirs = [tmp.path().to_owned()];
+        assert_eq!(discover_for(&dirs, "macos-arm64").len(), 1);
+        assert!(discover_for(&dirs, "macos").is_empty());
         Ok(())
     }
     #[test]

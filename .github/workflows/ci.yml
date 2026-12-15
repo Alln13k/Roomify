@@ -35,7 +35,7 @@ jobs:
           if ($exe.Count -ne 1) { throw "Codex CLI absent ou ambigu" }
           "ROOMIFY_TEST_CLI=$($exe[0].FullName)" >> $env:GITHUB_ENV
       - name: Stage pinned official terminal clients without accounts
-        if: github.ref == 'refs/heads/feat/providers'
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         shell: pwsh
         run: |
           $bin = (New-Item -ItemType Directory "$env:RUNNER_TEMP/empty-tools").FullName

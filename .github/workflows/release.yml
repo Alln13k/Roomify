@@ -43,6 +43,11 @@ jobs:
           $binary = [IO.File]::ReadAllBytes((Resolve-Path 'src-tauri/target/release/roomify.exe').Path)
           $pe = [BitConverter]::ToInt32($binary, 60)
           if ([BitConverter]::ToUInt16($binary, $pe + 92) -ne 2) { throw "Expected a Windows GUI executable" }
+      - uses: actions/download-artifact@v4
+        if: "!contains(inputs.release_tag || github.ref_name, '-')"
+        with:
+          pattern: Roomify-*
+          path: packages
       - name: Publish and verify
         env:
           GH_TOKEN: ${{ github.token }}

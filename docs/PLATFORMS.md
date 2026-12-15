@@ -6,6 +6,7 @@ Décision d’Allan à partir du portage de v0.8.0-rc.2. Ce contrat s’applique
 | ------------------ | ------------------- | --------- | ------------------------------------------------ |
 | Windows x64        | windows-latest      | NSIS      | %LOCALAPPDATA%/Roomify                           |
 | macOS Intel x86_64 | macos-15-intel      | DMG       | ~/Library/Application Support/Roomify            |
+| macOS ARM64        | macos-15            | DMG       | ~/Library/Application Support/Roomify            |
 | Linux x86_64       | Ubuntu 24.04        | DEB amd64 | $XDG_DATA_HOME/Roomify ou ~/.local/share/Roomify |
 
 ## Avant chaque fusion et publication
