@@ -1,4 +1,12 @@
 export const labels = {
+  import_text: "Importer un fournisseur texte…",
+  text_only: "Texte uniquement · aucun outil, aucune pièce jointe",
+  text_prompt: "Message au fournisseur texte",
+  verify_manual: "Vérifiez ce compte manuellement dans Comptes.",
+  import_error:
+    "Import impossible. Vérifiez le fichier de définition et le programme.",
+  text_review:
+    "Programme externe · seuls votre texte et les instructions affichées seront transmis. Aucune référence de fichier.",
   not_provided_by_the_service: "Non fourni par le fournisseur",
   enlarge_preview: "Agrandir l’aperçu",
   open_folder: "Ouvrir le dossier",

@@ -20,6 +20,7 @@ export interface ProviderDescriptor {
     isolatedConfig: boolean;
     quota: boolean;
     streaming: boolean;
+    textOnly?: boolean;
   };
 }
 export interface Account {
@@ -43,6 +44,7 @@ export type AccountStatus =
   | "disconnected";
 export const accountService = {
   available: isTauri,
+  importText: () => invoke<boolean>("import_text_provider"),
   listProviders: () => invoke<ProviderDescriptor[]>("list_providers"),
   listAccounts: () => invoke<Account[]>("list_accounts"),
   create: (providerId: string, displayName: string, method: string) =>

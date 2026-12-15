@@ -54,7 +54,12 @@ export const useAccounts = create<AccountsState>((set, get) => ({
         const startup = !get().loaded;
         set({ accounts, providers, loading: false, loaded: true });
         for (const a of accounts.filter(
-          (a) => a.enabled && a.lifecycle === "active" && startup,
+          (a) =>
+            a.enabled &&
+            a.lifecycle === "active" &&
+            startup &&
+            !providers.find((p) => p.id === a.providerId)?.capabilities
+              ?.textOnly,
         )) {
           set((s) => ({ checking: { ...s.checking, [a.id]: true } }));
           void Promise.resolve()

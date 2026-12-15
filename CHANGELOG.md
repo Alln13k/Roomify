@@ -1,3 +1,9 @@
+## 0.8.0-rc.1 · candidate
+
+- Recherche insensible à la casse Unicode des titres et messages.
+- Import de déclarations v3 pour un programme externe compatible roomify-text/1. Dialogue texte, profils distincts, contrôle de l’empreinte et autorisation avant lancement.
+- Reprise manuelle avec aperçu. Aucun client compatible inclus. Claude Code, Gemini CLI, Cursor et OpenCode reportés.
+
 # Journal des changements
 
 ## 0.6.0-rc.1 · candidate Windows

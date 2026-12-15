@@ -1,3 +1,7 @@
+## Priorité actuelle · 0.8.0-rc.1
+
+Fournisseurs avant la reprise des skills 0.7. Étude et contrat texte indépendant de Codex. Reportés de 0.6 hors de cette candidate, la récupération après corruption de base, la passe animations et les mesures comparatives de jetons réels. Pas de nouvelle stable sans ordre d’Allan.
+
 # Roadmap
 
 Préparation de 0.6.0-rc.1 sur perf/v0.6.0. [Procédure Windows](test-0.6.0.md), [performances](performance.md), [revue](design-review.md). La 0.5.0 conserve le canal stable.

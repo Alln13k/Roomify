@@ -121,3 +121,87 @@ it("garde le même historique et attend la confirmation du paquet entre deux fou
     ),
   );
 });
+it("reprend vers un client texte sans références, Build ni appel de résumé", async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  invoke.mockClear();
+  const accounts = ["old", "new"].map(
+    (id) => ({ id, providerId: id, displayName: id, enabled: true }) as Account,
+  );
+  useAccounts.setState({
+    accounts,
+    statuses: { old: "connected", new: "connected" },
+    providers: accounts.map(
+      (a) =>
+        ({
+          id: a.id,
+          name: a.id,
+          capabilities: { textOnly: a.id === "new" },
+        }) as ProviderDescriptor,
+    ),
+  });
+  invoke.mockImplementation((cmd, arg) =>
+    Promise.resolve(
+      cmd === "ask"
+        ? null
+        : arg.action.kind === "history"
+          ? []
+          : arg.action.kind === "transfer"
+            ? { summary: "Extrait vérifié", threshold: 10000 }
+            : { files: 1, bytes: 5, tokens: 2 },
+    ),
+  );
+  const select = vi.fn();
+  const chat = (accountId: string) => (
+    <Conversation
+      ready
+      id="text"
+      origin="old"
+      accountId={accountId}
+      references={["exclu.txt"]}
+      instructions="Consigne visible"
+      refresh={() => {}}
+      selectAccount={select}
+      accountPicker={(choose) => (
+        <button onClick={() => choose("new")}>Destination</button>
+      )}
+    />
+  );
+  const view = render(chat("old"));
+  fireEvent.click(screen.getByText("Destination"));
+  await screen.findByDisplayValue("Extrait vérifié");
+  expect(screen.queryByText(/exclu.txt/)).toBeNull();
+  expect(screen.getByText(/Programme externe/)).toBeTruthy();
+  expect(invoke.mock.calls.every((c) => c[0] === "workspace")).toBe(true);
+  fireEvent.click(screen.getByText("Confirmer le changement"));
+  expect(select).toHaveBeenCalledWith("new");
+  view.rerender(chat("new"));
+  expect(screen.queryByText("Build")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Message"), {
+    target: { value: "bonjour" },
+  });
+  fireEvent.click(screen.getByText("Envoyer"));
+  await vi.waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith(
+      "ask",
+      expect.objectContaining({
+        message: "bonjour",
+        write: false,
+        options: expect.objectContaining({
+          account: "new",
+          attachments: [],
+          transfer: expect.objectContaining({
+            previous: "old",
+            summary: "Extrait vérifié",
+            instructions: "Consigne visible",
+            references: false,
+          }),
+        }),
+      }),
+    ),
+  );
+});

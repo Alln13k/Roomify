@@ -1,3 +1,7 @@
+## Interface 0.8.0-rc.1 sur feat/providers
+
+Import par sélecteurs natifs, vérification manuelle et reprise texte sans références. Tests ciblés du catalogue et du basculement réussis avec simulations. CI complète, artefact et publication encore à contrôler. Les skills restent isolés.
+
 ## Branche feat/providers · transport texte
 
 Sondes Windows 49558633617 réussies sans compte. Contrat texte v3 documenté et backend développé, trois tests ciblés Linux réussis avec processus de test. Interface et régression à terminer. Aucun fournisseur tiers réel validé, aucune publication.

@@ -533,6 +533,13 @@ export const english = {
     featuresUnavailable: "Information unavailable for this provider.",
   },
   labels: {
+    import_text: "Import a text provider…",
+    text_only: "Text only · no tools or attachments",
+    text_prompt: "Message to the text provider",
+    verify_manual: "Verify this account manually in Accounts.",
+    import_error: "Import failed. Check the definition and program.",
+    text_review:
+      "External program · only your text and the instructions shown will be sent. No file references.",
     not_provided_by_the_service: "Not provided by the service",
     enlarge_preview: "Enlarge preview",
     open_folder: "Open folder",

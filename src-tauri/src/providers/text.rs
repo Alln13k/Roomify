@@ -21,7 +21,7 @@ use tokio::{
 type Result<T> = std::result::Result<T, Error>;
 const BAD: Error = Error::OperationFailed;
 const INVALID: &str = "Réponse du fournisseur texte incomplète ou invalide.";
-pub const OFFLINE: &str = "Compte déconnecté. Reconnectez-le avant de réessayer.";
+use super::session::OFFLINE;
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Definition {
@@ -40,6 +40,7 @@ impl Definition {
             || d.protocol != "roomify-text/1"
             || !d.id.starts_with("custom.text.")
             || !super::valid_id(&d.id)
+            || !crate::workspace::clean(&d.id)
             || d.name.is_empty()
             || d.name.trim() != d.name
             || d.name.len() > 60
@@ -175,31 +176,55 @@ impl Text {
             }
             map.insert(account.to_owned(), cancel);
         }
-        let result=async{
- let (mut cmd,_guard)=self.command(account,action).await?;
- if *rx.borrow(){return Err(Error::Cancelled)}
- let mut child=cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|_|BAD)?;
- #[cfg(windows)]
- let _job=crate::conversation::contain(&child).map_err(|_|BAD)?;
- #[cfg(windows)]
- let _tracked=crate::process::owned::track(&child).ok_or(BAD)?;
- let mut out=child.stdout.take().ok_or(BAD)?.take(65);
- let mut bytes=Vec::new();
- let result=tokio::select!{
- _=rx.changed()=>Err(Error::Cancelled),
- _=tokio::time::sleep(Duration::from_secs(if action=="login"{180}else{20}))=>Err(BAD),
- result=async{
- if out.read_to_end(&mut bytes).await.map_err(|_|BAD)?>64 || !child.wait().await.map_err(|_|BAD)?.success(){return Err(BAD)}
- match bytes.strip_suffix(b"\n").unwrap_or(&bytes).strip_suffix(b"\r").unwrap_or(bytes.strip_suffix(b"\n").unwrap_or(&bytes)){
- b"connected" if action!="logout"=>Ok(ConnectionState::Connected),
- b"disconnected" if action!="login"=>Ok(ConnectionState::Disconnected),
- _=>Err(BAD)
- }
- }=>result};
- if result.is_err(){let _=child.kill().await;let _=child.wait().await;}
- result
- }.await;
+        let result = self.run_account_action(account, action, &mut rx).await;
         self.running.lock().map_err(|_| BAD)?.remove(account);
+        result
+    }
+    async fn run_account_action(
+        &self,
+        account: &str,
+        action: &'static str,
+        rx: &mut watch::Receiver<bool>,
+    ) -> Result<ConnectionState> {
+        let (mut cmd, _guard) = self.command(account, action).await?;
+        if *rx.borrow() {
+            return Err(Error::Cancelled);
+        }
+        let mut child = cmd
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| BAD)?;
+        #[cfg(windows)]
+        let _job = crate::conversation::contain(&child).map_err(|_| BAD)?;
+        #[cfg(windows)]
+        let _tracked = crate::process::owned::track(&child).ok_or(BAD)?;
+        let mut out = child.stdout.take().ok_or(BAD)?.take(65);
+        let mut bytes = Vec::new();
+        let response = async {
+            if out.read_to_end(&mut bytes).await.map_err(|_| BAD)? > 64
+                || !child.wait().await.map_err(|_| BAD)?.success()
+            {
+                return Err(BAD);
+            }
+            let line = bytes.strip_suffix(b"\n").unwrap_or(&bytes);
+            match line.strip_suffix(b"\r").unwrap_or(line) {
+                b"connected" if action != "logout" => Ok(ConnectionState::Connected),
+                b"disconnected" if action != "login" => Ok(ConnectionState::Disconnected),
+                _ => Err(BAD),
+            }
+        };
+        let timeout = Duration::from_secs(if action == "login" { 180 } else { 20 });
+        let result = tokio::select! {
+            _=rx.changed()=>Err(Error::Cancelled),
+            _=tokio::time::sleep(timeout)=>Err(BAD),
+            result=response=>result,
+        };
+        if result.is_err() {
+            let _ = child.kill().await;
+            let _ = child.wait().await;
+        }
         result
     }
 }

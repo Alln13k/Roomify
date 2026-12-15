@@ -17,6 +17,7 @@ fn mxc_version_floor() {
     assert!(supports_mxc("0.177.4") && supports_mxc("0.173.0"));
     assert!(!supports_mxc("0.172.0") && !supports_mxc("unknown"));
 }
+pub const OFFLINE: &str = "Compte déconnecté. Reconnectez-le avant de réessayer.";
 pub const STOP: &str = "Réponse interrompue.";
 pub struct Request {
     pub probe_only: bool,

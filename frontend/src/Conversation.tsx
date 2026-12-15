@@ -354,6 +354,12 @@ export function Conversation({
   context?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const textOnly = useAccounts(
+    (s) =>
+      !!s.providers.find(
+        (p) => p.id === s.accounts.find((a) => a.id === accountId)?.providerId,
+      )?.capabilities?.textOnly,
+  );
   const meta = useMetadata((s) => s[accountId ?? ""]);
   const models = meta?.models;
   const checking = useAccounts((s) => s.checking[accountId ?? ""]);
@@ -510,7 +516,7 @@ export function Conversation({
   }
   const [enabled, enable] = useState(false),
     [confirmWrite, promptWrite] = useState(false);
-  const write = enabled;
+  const write = !textOnly && enabled;
   const [full, authorize] = useState<string>();
   const [confirming, confirmFull] = useState(false);
   const [granting, grant] = useState(false);
@@ -591,12 +597,13 @@ export function Conversation({
       if (current === generation.current) fetchingPage(false);
     }
   }
-  const current =
-    choice ||
-    frame.model ||
-    model ||
-    meta?.automatic ||
-    uiText("modele_inconnu_avant_le_prochain_echange");
+  const current = textOnly
+    ? labelText("text_only")
+    : choice ||
+      frame.model ||
+      model ||
+      meta?.automatic ||
+      uiText("modele_inconnu_avant_le_prochain_echange");
   useEffect(() => {
     useMode.setState({
       id,
@@ -652,6 +659,14 @@ export function Conversation({
   async function send(message = text, build = write) {
     if (files.busy || unavailable || !ready || live.current || !message.trim())
       return;
+    if (
+      textOnly &&
+      (files.files.length ||
+        (references.length && !(switching && transfer && !transfer.references)))
+    ) {
+      fail(labelText("text_only"));
+      return;
+    }
     if (!preview && !(switching && transfer && !transfer.references)) {
       fail(uiText("verifiez_le_contexte_avant_l_envoi"));
       return;
@@ -733,7 +748,7 @@ export function Conversation({
         write: build,
         options: {
           ...(switching ? { transfer } : {}),
-          automatic: useMode.getState().automatic,
+          automatic: !textOnly && useMode.getState().automatic,
           ...(build && full ? { full } : {}),
           ...(localStorage.getItem("roomify.output")
             ? { output_limit: Number(localStorage.getItem("roomify.output")) }
@@ -1136,7 +1151,8 @@ export function Conversation({
               </Button>
             </div>
           )}
-          {!full && (
+          {textOnly && <small>{labelText("text_only")}</small>}
+          {!textOnly && !full && (
             <small>
               {write
                 ? labelText("build_approvals")
@@ -1146,78 +1162,83 @@ export function Conversation({
           <div className="chips">
             {accountPicker?.(selectDestination)}
             <Quota id={accountId} />
-            <Choice
-              label={uiText("modele_de_cette_conversation")}
-              disabled={!!pending || !ready || checking || !models?.length}
-              value={choice}
-              onChange={(v) => save(preference, v)}
-              items={[
-                { value: "", label: uiText("automatique") },
-                ...(models ?? []).map((value) => ({
-                  value,
-                  label: value,
-                  detail: meta?.images?.includes(value)
-                    ? uiText("texte_et_images")
-                    : uiText("modele_du_compte"),
-                  badge:
-                    value === meta?.automatic
-                      ? uiText("par_defaut")
-                      : undefined,
-                })),
-                ...(choice && !models?.includes(choice)
-                  ? [
-                      {
-                        label: choice + uiText("indisponible"),
-                        value: choice,
-                        disabled: true,
-                      },
-                    ]
-                  : []),
-              ]}
-            >
-              {models?.length && !models.includes("gpt-6.3-astra") ? (
-                <small>{uiText("gpt_6_3_astra_absent_sur")}</small>
-              ) : null}
-            </Choice>
-            {!!levels?.length && (
-              <Choice
-                label={uiText("reflexion")}
-                value={effort}
-                disabled={!!pending}
-                items={[
-                  { value: "", label: uiText("par_defaut_du_modele") },
-                  ...levels.map((value) => ({ value, label: value })),
-                ]}
-                onChange={(v) => save(key, v)}
-              />
+            {!textOnly && (
+              <>
+                {" "}
+                <Choice
+                  label={uiText("modele_de_cette_conversation")}
+                  disabled={!!pending || !ready || checking || !models?.length}
+                  value={choice}
+                  onChange={(v) => save(preference, v)}
+                  items={[
+                    { value: "", label: uiText("automatique") },
+                    ...(models ?? []).map((value) => ({
+                      value,
+                      label: value,
+                      detail: meta?.images?.includes(value)
+                        ? uiText("texte_et_images")
+                        : uiText("modele_du_compte"),
+                      badge:
+                        value === meta?.automatic
+                          ? uiText("par_defaut")
+                          : undefined,
+                    })),
+                    ...(choice && !models?.includes(choice)
+                      ? [
+                          {
+                            label: choice + uiText("indisponible"),
+                            value: choice,
+                            disabled: true,
+                          },
+                        ]
+                      : []),
+                  ]}
+                >
+                  {models?.length && !models.includes("gpt-6.3-astra") ? (
+                    <small>{uiText("gpt_6_3_astra_absent_sur")}</small>
+                  ) : null}
+                </Choice>
+                {!!levels?.length && (
+                  <Choice
+                    label={uiText("reflexion")}
+                    value={effort}
+                    disabled={!!pending}
+                    items={[
+                      { value: "", label: uiText("par_defaut_du_modele") },
+                      ...levels.map((value) => ({ value, label: value })),
+                    ]}
+                    onChange={(v) => save(key, v)}
+                  />
+                )}
+                <Choice
+                  label={uiText("mode")}
+                  value={mode}
+                  disabled={!!pending}
+                  items={[
+                    {
+                      value: uiText("plan"),
+                      label: uiText("plan"),
+                      detail: uiText("explorer_et_proposer_sans_modifier"),
+                    },
+                    {
+                      value: uiText("build"),
+                      label:
+                        write && !effective
+                          ? labelText("build_requested")
+                          : uiText("build"),
+                      detail: uiText("modifier_le_projet"),
+                    },
+                    {
+                      value: labelText("full_access"),
+                      label: labelText("full_access"),
+                      detail: labelText("project_no_individual_prompts"),
+                      disabled: !accountId || !ready,
+                    },
+                  ]}
+                  onChange={changeMode}
+                />
+              </>
             )}
-            <Choice
-              label={uiText("mode")}
-              value={mode}
-              disabled={!!pending}
-              items={[
-                {
-                  value: uiText("plan"),
-                  label: uiText("plan"),
-                  detail: uiText("explorer_et_proposer_sans_modifier"),
-                },
-                {
-                  value: uiText("build"),
-                  label:
-                    write && !effective
-                      ? labelText("build_requested")
-                      : uiText("build"),
-                  detail: uiText("modifier_le_projet"),
-                },
-                {
-                  value: labelText("full_access"),
-                  label: labelText("full_access"),
-                  detail: labelText("project_no_individual_prompts"),
-                  disabled: !accountId || !ready,
-                },
-              ]}
-              onChange={changeMode}
-            />
           </div>
           {plan && !pending && (
             <Button
@@ -1257,12 +1278,20 @@ export function Conversation({
           )}
           {!ready && (
             <small>
-              {account
-                ? uiText("verifiez_le_compte_et_codex_0")
-                : uiText("aucun_compte_connecte_disponible")}
+              {textOnly
+                ? labelText("verify_manual")
+                : account
+                  ? uiText("verifiez_le_compte_et_codex_0")
+                  : uiText("aucun_compte_connecte_disponible")}
             </small>
           )}
           {error && <div role="alert">{error}</div>}
+          {textOnly && (
+            <details>
+              <summary>{labelText("text_review")}</summary>
+              <pre>{switching ? transfer?.instructions : instructions}</pre>
+            </details>
+          )}
           <div className="row">{summary}</div>
           {files.strip}
           <textarea
@@ -1270,38 +1299,47 @@ export function Conversation({
             aria-label={uiText("message")}
             value={text}
             rows={1}
-            placeholder={t("conversation.message") + uiText("ctrl_entree")}
+            placeholder={
+              (textOnly
+                ? labelText("text_prompt")
+                : t("conversation.message")) + uiText("ctrl_entree")
+            }
             onKeyDown={(e) => {
               if (e.ctrlKey && e.key === "Enter") void send();
             }}
             onChange={(e) => edit(e.target.value)}
           />
           <div className="row">
-            <Button
-              className="attachPlus"
-              aria-label={uiText("joindre_des_documents_ou_images")}
-              title={uiText("joindre_par_reference_ctrl_j")}
-              disabled={!!pending || files.busy}
-              onClick={files.pick}
-            >
-              <Plus />
-            </Button>
-            <Button
-              disabled={!!pending || files.busy}
-              title={uiText("joindre_un_dossier")}
-              aria-label={uiText("joindre_un_dossier")}
-              onClick={files.folders}
-            >
-              <FolderPlus />
-            </Button>
-            <Button
-              aria-label={uiText("actualiser_les_modeles")}
-              title={uiText("actualiser_les_modeles")}
-              disabled={!accountId || checking || !!pending}
-              onClick={() => accountId && void refreshCatalog(accountId)}
-            >
-              <RefreshCw />
-            </Button>
+            {!textOnly && (
+              <>
+                {" "}
+                <Button
+                  className="attachPlus"
+                  aria-label={uiText("joindre_des_documents_ou_images")}
+                  title={uiText("joindre_par_reference_ctrl_j")}
+                  disabled={!!pending || files.busy}
+                  onClick={files.pick}
+                >
+                  <Plus />
+                </Button>
+                <Button
+                  disabled={!!pending || files.busy}
+                  title={uiText("joindre_un_dossier")}
+                  aria-label={uiText("joindre_un_dossier")}
+                  onClick={files.folders}
+                >
+                  <FolderPlus />
+                </Button>
+                <Button
+                  aria-label={uiText("actualiser_les_modeles")}
+                  title={uiText("actualiser_les_modeles")}
+                  disabled={!accountId || checking || !!pending}
+                  onClick={() => accountId && void refreshCatalog(accountId)}
+                >
+                  <RefreshCw />
+                </Button>
+              </>
+            )}
             <span className="grow" />
             {pending && answer && <AI small plain />}
             {pending ? (

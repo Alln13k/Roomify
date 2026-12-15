@@ -164,6 +164,48 @@ pub trait Provider: Send + Sync {
     }
 }
 
+pub async fn prepare_turn(
+    provider: &dyn Provider,
+    account: &str,
+    cwd: &std::path::Path,
+    write: bool,
+) -> Result<(tokio::process::Command, std::fs::File, String), String> {
+    let text_only = provider.descriptor().capabilities.text_only;
+    if text_only && write {
+        return Err("Écriture indisponible pour ce fournisseur.".into());
+    }
+    let (mut cmd,guard,version)=provider.session_command(account).await.map_err(|e| {
+ if text_only {e.to_string()} else {"Vérifiez le binaire approuvé et sa version (Codex 0.173.0 minimum pour les conversations).".into()}
+ })?;
+    if !text_only {
+        cmd.current_dir(cwd);
+    }
+    if write {
+        if !session::supports_mxc(&version) {
+            return Err(
+                "MXC indisponible avec cette version. Codex stable 0.173.0 minimum requis.".into(),
+            );
+        }
+        cmd.args(["-c", r#"windows.sandbox="mxc""#]);
+    }
+    Ok((cmd, guard, version))
+}
+
+pub async fn stream_turn(
+    provider: &dyn Provider,
+    out: impl tokio::io::AsyncRead + Unpin,
+    stdin: impl tokio::io::AsyncWrite + Unpin,
+    req: session::Request,
+    rx: tokio::sync::mpsc::Receiver<session::Control>,
+    record: impl FnMut(serde_json::Value) -> Result<(), &'static str>,
+) -> Result<String, &'static str> {
+    if provider.descriptor().capabilities.text_only {
+        text::exchange(out, stdin, req, rx, record).await
+    } else {
+        session::exchange(out, stdin, req, rx, record).await
+    }
+}
+
 #[derive(Default)]
 pub struct Registry {
     entries: BTreeMap<String, std::sync::Arc<dyn Provider>>,

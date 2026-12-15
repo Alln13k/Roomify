@@ -1,7 +1,7 @@
 use crate::{
     commands::{begin_authentication, provider_for_account, AppState},
     providers::{
-        session::{exchange, Control, Request},
+        session::{Control, Request},
         ConnectionState,
     },
     workspace::{checked, clean},
@@ -289,20 +289,10 @@ pub async fn ask(
         model,
         write,
     };
-    let (mut cmd, _guard, version) = provider.session_command(&owner).await.map_err(|e|if text_only{e.to_string()}else{"Vérifiez le binaire approuvé et sa version (Codex 0.173.0 minimum pour les conversations).".into()})?;
+    let (mut cmd, _guard, version) =
+        crate::providers::prepare_turn(provider.as_ref(), &owner, cwd, write).await?;
     if rx.try_recv().is_ok() {
         return Err(crate::providers::session::STOP.into());
-    }
-    if !text_only {
-        cmd.current_dir(cwd);
-    }
-    if write {
-        if !crate::providers::session::supports_mxc(&version) {
-            return Err(
-                "MXC indisponible avec cette version. Codex stable 0.173.0 minimum requis.".into(),
-            );
-        }
-        cmd.args(["-c", r#"windows.sandbox="mxc""#]);
     }
     let mut child = cmd
         .creation_flags(0x08000000)
@@ -411,16 +401,13 @@ pub async fn ask(
         }
         events.send(event).map_err(|_| "Conversation fermée.")
     };
-    let result = if text_only {
-        crate::providers::text::exchange(out, stdin, req, rx, record).await
-    } else {
-        exchange(out, stdin, req, rx, record).await
-    };
+    let result =
+        crate::providers::stream_turn(provider.as_ref(), out, stdin, req, rx, record).await;
     let _ = child.kill().await;
     let _ = child.wait().await;
     if let Ok(mut reports) = state.reports.lock() {
         if result.as_ref().is_err_and(|e| {
-            *e == crate::providers::session::LIMIT || *e == crate::providers::text::OFFLINE
+            *e == crate::providers::session::LIMIT || *e == crate::providers::session::OFFLINE
         }) {
             reports.remove(&owner);
         }
@@ -495,6 +482,15 @@ pub async fn full_access(
             *lock = None;
         }
         return Ok(None);
+    }
+    if provider_for_account(&state, &account)
+        .map_err(|_| DB)?
+        .1
+        .descriptor()
+        .capabilities
+        .text_only
+    {
+        return Err(DB.into());
     }
     let (name,folder):(String,String)=state.db.lock().map_err(|_|DB)?.query_row("SELECT display_name,folder FROM accounts a,conversations c JOIN projects p ON p.id=c.project WHERE a.id=? AND c.id=? AND a.enabled=1 AND a.lifecycle='active'",params![account,id],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|DB)?;
     if !tauri::async_runtime::spawn_blocking(move||crate::attachments::confirm("Accès complet au projet",format!("{name} · {folder}\nAutoriser les commandes et modifications sans demande individuelle dans le bac à sable ? Des fichiers peuvent être supprimés."))).await.map_err(|_|DB)?{return Ok(None)}

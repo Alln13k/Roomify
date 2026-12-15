@@ -37,6 +37,19 @@ export function AccountsPage() {
   const { catalog, chosen, openAssistant, closeAssistant } = useAccounts();
   const [group, setGroup] = useState("");
   const [visit, setVisit] = useState(0);
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState("");
+  async function importText() {
+    setImporting(true);
+    setImportError("");
+    try {
+      if (await accountService.importText()) await refresh();
+    } catch (err) {
+      setImportError(typeof err === "string" ? err : labelText("import_error"));
+    } finally {
+      setImporting(false);
+    }
+  }
   const [report, setReport] = useState("");
   const [detectProvider, setDetectProvider] =
     useState<ProviderDescriptor | null>(null);
@@ -228,6 +241,12 @@ export function AccountsPage() {
           {!providers.length && !loading && !error && (
             <p>{t("accounts.featuresUnavailable")}</p>
           )}
+          {accountService.available() && (
+            <Button disabled={importing} onClick={() => void importText()}>
+              {labelText("import_text")}
+            </Button>
+          )}
+          {importError && <p role="alert">{importError}</p>}
           <div className="grid">
             {providers.map((p) => {
               const count = accounts.filter(

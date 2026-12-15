@@ -99,12 +99,14 @@ export function TransferDialog({
   const metadata = useMetadata();
   const a = accounts.find((a) => a.id === source),
     b = accounts.find((a) => a.id === target);
+  const textOnly = !!providers.find((p) => p.id === b?.providerId)?.capabilities
+    ?.textOnly;
   const [packet, set] = useState<Packet>(
     previous ?? {
       previous: source,
       summary: "",
       instructions: initial,
-      references: true,
+      references: !textOnly,
       limited,
       confirmed: false,
     },
@@ -205,7 +207,8 @@ export function TransferDialog({
                 onChange={(e) => change({ instructions: e.target.value })}
               />
             </label>
-            {!!refs.length && (
+            {textOnly && <p>{labelText("text_review")}</p>}
+            {!textOnly && !!refs.length && (
               <label>
                 <input
                   type="checkbox"
@@ -234,29 +237,33 @@ export function TransferDialog({
                 {labelText("tokens")}
               </label>
             )}
-            <details>
-              <summary>{labelText("optional_ai_summary_uses_tokens")}</summary>
-              <p>
-                {labelText("immediately_sends_the_displayed_summary_and")}{" "}
-                {b?.displayName} {labelText("in_plan_in_a_separate_thread")}
-              </p>
-              <blockquote>{prompt}</blockquote>
-              <Button
-                disabled={
-                  !packet.summary ||
-                  !b ||
-                  offline ||
-                  !!exhausted(metadata[target]) ||
-                  (tokens +
-                    Math.ceil(new TextEncoder().encode(prompt).length / 4) >
-                    limit &&
-                    !packet.confirmed)
-                }
-                onClick={() => void summarize()}
-              >
-                {labelText("send_to_summarize")}
-              </Button>
-            </details>
+            {!textOnly && (
+              <details>
+                <summary>
+                  {labelText("optional_ai_summary_uses_tokens")}
+                </summary>
+                <p>
+                  {labelText("immediately_sends_the_displayed_summary_and")}{" "}
+                  {b?.displayName} {labelText("in_plan_in_a_separate_thread")}
+                </p>
+                <blockquote>{prompt}</blockquote>
+                <Button
+                  disabled={
+                    !packet.summary ||
+                    !b ||
+                    offline ||
+                    !!exhausted(metadata[target]) ||
+                    (tokens +
+                      Math.ceil(new TextEncoder().encode(prompt).length / 4) >
+                      limit &&
+                      !packet.confirmed)
+                  }
+                  onClick={() => void summarize()}
+                >
+                  {labelText("send_to_summarize")}
+                </Button>
+              </details>
+            )}
             <Button
               disabled={
                 !b ||

@@ -10,6 +10,7 @@ vi.mock("./service", () => ({
   accountService: {
     check: vi.fn(),
     available: vi.fn(() => true),
+    importText: vi.fn(),
     listProviders: vi.fn(),
     listAccounts: vi.fn(),
     discover: vi.fn(),
@@ -318,4 +319,54 @@ it("vérifie plusieurs comptes au lancement sauf désactivé", async () => {
   );
   expect(accountService.check).toHaveBeenCalledTimes(3);
   expect(accountService.check).not.toHaveBeenCalledWith("disabled");
+});
+it("n’exécute pas le fournisseur texte au démarrage et affiche le refus d’import natif", async () => {
+  vi.mocked(accountService.listAccounts).mockResolvedValue([
+    {
+      id: "a",
+      providerId: "custom.text.studio",
+      displayName: "Studio A",
+      enabled: true,
+      lifecycle: "active",
+      authMethod: "account",
+      createdAt: "",
+      updatedAt: "",
+      position: 0,
+      lastCheckedAt: null,
+      lastUsedAt: null,
+    },
+  ]);
+  vi.mocked(accountService.listProviders).mockResolvedValue([
+    {
+      id: "custom.text.studio",
+      name: "Studio",
+      available: true,
+      availability: "available",
+      description: "Texte",
+      icon: "terminal",
+      integrationVersion: "3",
+      installationUrl: null,
+      capabilities: {
+        textOnly: true,
+        accountLogin: true,
+        quota: false,
+        apiKey: false,
+        streaming: true,
+        toolDetection: false,
+        status: true,
+        logout: true,
+        isolatedConfig: true,
+      },
+    },
+  ]);
+  vi.mocked(accountService.importText).mockRejectedValueOnce(
+    "Définition refusée",
+  );
+  render(<AccountsPage />);
+  await screen.findByText("Studio A");
+  expect(accountService.check).not.toHaveBeenCalled();
+  fireEvent.click(screen.getAllByText("Ajouter un compte")[0]);
+  fireEvent.click(await screen.findByText("Importer un fournisseur texte…"));
+  expect(await screen.findByText("Définition refusée")).toBeTruthy();
+  expect(accountService.check).not.toHaveBeenCalled();
 });
