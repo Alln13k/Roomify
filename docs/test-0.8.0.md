@@ -1,3 +1,14 @@
+## SHA-256 des fichiers publics v0.8.0
+
+```text
+7c91fa7c90793fafe97ea546389004fd156fe9168ff17035bffa4d0d7e8ab47a  latest.json
+9dcebfcbbee223ccef6c13835d1c9c8bf56f0f30f1366b5bb098d4f80984c4a7  Roomify-Linux-amd64.deb
+2e62446c16861df4dc920231092d89cd661dfe6ff4ee48f62c743b5a9c756aff  Roomify-Mac-Intel.dmg
+f59ed56a78b1dafef7b816ad8b51baaf1917d15bd97c5dfa15061e31b48900ac  Roomify-Mac-Silicon.dmg
+b6d717758b7ba2fa0cb4e29dc7d53394ce650bde34efec698620e3c81a9f2ef5  Roomify_0.8.0_x64-setup.exe
+6045a73534db917480b295fbf5b4c4c1c4fd7d07f29c868ac6d2c096505f42a7  Roomify_0.8.0_x64-setup.exe.sig
+```
+
 ## Vérification de la version 0.8.0
 
 1. Sauvegarder les données, comparer le SHA-256 du paquet et installer sur un profil de test. Vérifier démarrage et conservation des projets.
