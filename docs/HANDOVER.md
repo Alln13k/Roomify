@@ -307,3 +307,7 @@ Le jalon 3 est validé par le test réel utilisateur de la rc.2 sur Windows avec
 Stable 0.2.0 inchangée. Premiers retours rc.2 reçus depuis cette publication. Suivre [le protocole Windows](test-0.3.0.md). Attendre test réel et autorisation explicite avant toute stable 0.3.0.
 
 Premier essai CI rc.2 sur 07afaba interrompu par un verrou Windows (erreur 32) au test Codex hors compte. Le test utilise désormais le Job Object de production, attend la fin du processus et exige la disparition du répertoire temporaire après libération des verrous.
+
+## Publication v0.8.0-rc.2
+
+La publication de la pré-release est préparée depuis le commit applicatif validé `38f1c71`. Le workflow de release accepte désormais les suffixes `-rc`, publie l’installateur et son `.sig`, et refuse `latest.json` pour une pré-release. La stable v0.5.0 reste inchangée.

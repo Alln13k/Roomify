@@ -133,3 +133,8 @@ Promotion de la 0.5.0-rc.1 après le retour global d’Allan sous Windows. Même
 - Fenêtre Windows personnalisée, identité graphique monochrome, accueil et préférences visuelles.
 - Migrations SQLite transactionnelles et vérification manuelle des mises à jour.
 - Contrôles de qualité, configuration NSIS et workflow de publication signé.
+
+## 0.8.0-rc.2
+
+- Publication de la pré-release Windows avec les adaptateurs fournisseurs expérimentaux.
+- Aucun `latest.json` n’est publié sur ce canal.

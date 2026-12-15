@@ -7,6 +7,7 @@ const run = (bin, ...args) =>
 const git = (...args) => run("git", ...args);
 const gh = (...args) => run("gh", "release", ...args);
 const preview = process.argv.includes("--preview");
+const prerelease = cfg.version.includes("-");
 const repo = process.env.GITHUB_REPOSITORY;
 const cfg = JSON.parse(readFileSync("src-tauri/tauri.conf.json"));
 const tag = preview ? "v" + cfg.version : process.env.GITHUB_REF_NAME;
@@ -48,28 +49,45 @@ const manifest = {
   platforms: { "windows-x86_64": { signature, url } },
 };
 if (preview) process.exit(0);
-if (cfg.version.includes("-")) throw Error("Version instable");
-writeFileSync("latest.json", JSON.stringify(manifest, null, 2));
-
 writeFileSync("notes.md", notes);
-gh(
-  "create",
-  tag,
-  exe,
-  exe + ".sig",
-  "latest.json",
-  "--verify-tag",
-  "--draft",
-  "--title",
-  "Roomify " + tag,
-  "--notes-file",
-  "notes.md",
-);
+if (prerelease) {
+  gh(
+    "create",
+    tag,
+    exe,
+    exe + ".sig",
+    "--verify-tag",
+    "--prerelease",
+    "--title",
+    "Roomify " + tag,
+    "--notes-file",
+    "notes.md",
+  );
+} else {
+  writeFileSync("latest.json", JSON.stringify(manifest, null, 2));
+  gh(
+    "create",
+    tag,
+    exe,
+    exe + ".sig",
+    "latest.json",
+    "--verify-tag",
+    "--draft",
+    "--title",
+    "Roomify " + tag,
+    "--notes-file",
+    "notes.md",
+  );
+}
 function verifyAssets() {
   const assets = JSON.parse(gh("view", tag, "--json", "assets")).assets;
-  for (const file of [name, name + ".sig", "latest.json"])
+  for (const file of prerelease
+    ? [name, name + ".sig"]
+    : [name, name + ".sig", "latest.json"])
     if (!assets.some((a) => a.name === file && a.size > 0)) throw Error(file);
+  if (prerelease && assets.some((a) => a.name === "latest.json"))
+    throw Error("latest.json interdit en pré-release");
 }
 verifyAssets();
-gh("edit", tag, "--draft=false");
+if (!prerelease) gh("edit", tag, "--draft=false");
 verifyAssets();
