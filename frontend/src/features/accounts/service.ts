@@ -21,6 +21,18 @@ export interface ProviderDescriptor {
     quota: boolean;
     streaming: boolean;
     textOnly?: boolean;
+    singleAccount?: boolean;
+    modelSelection?: boolean;
+    modelRequired?: boolean;
+    reasoning?: boolean;
+    resume?: boolean;
+    cancellation?: boolean;
+    diff?: boolean;
+    approvals?: boolean;
+    sandbox?: boolean;
+    files?: boolean;
+    startupCheck?: boolean;
+    apiNotice?: string | null;
   };
 }
 export interface Account {

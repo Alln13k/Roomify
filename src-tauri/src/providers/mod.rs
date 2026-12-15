@@ -47,6 +47,30 @@ pub struct Capabilities {
     pub streaming: bool,
     #[serde(default)]
     pub text_only: bool,
+    #[serde(default)]
+    pub single_account: bool,
+    #[serde(default)]
+    pub model_selection: bool,
+    #[serde(default)]
+    pub model_required: bool,
+    #[serde(default)]
+    pub reasoning: bool,
+    #[serde(default)]
+    pub resume: bool,
+    #[serde(default)]
+    pub cancellation: bool,
+    #[serde(default)]
+    pub diff: bool,
+    #[serde(default)]
+    pub approvals: bool,
+    #[serde(default)]
+    pub sandbox: bool,
+    #[serde(default)]
+    pub files: bool,
+    #[serde(default)]
+    pub startup_check: bool,
+    #[serde(default)]
+    pub api_notice: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -327,6 +351,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
             available: false,
             availability: availability.into(),
             capabilities: Capabilities {
+                single_account: id == terminal::GOOGLE,
                 tool_detection: id == "openai.codex" || terminal::supported(id),
                 ..Capabilities::default()
             },

@@ -298,6 +298,11 @@ impl Provider for Native {
                 status: true,
                 logout: true,
                 isolated_config: !self.google(),
+                single_account: self.google(),
+                model_selection: true,
+                cancellation: true,
+                sandbox: self.google(),
+                startup_check: true,
                 streaming: true,
                 text_only: true,
                 ..Default::default()

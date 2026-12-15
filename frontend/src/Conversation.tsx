@@ -355,23 +355,14 @@ export function Conversation({
   context?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const terminalId = useAccounts(
-    (s) => s.accounts.find((a) => a.id === accountId)?.providerId,
+  const activeProvider = useAccounts((s) =>
+    s.providers.find(
+      (p) => p.id === s.accounts.find((a) => a.id === accountId)?.providerId,
+    ),
   );
-  const textMode =
-    terminalId === "google.gemini"
-      ? "Gemini · texte seul, sans accès aux fichiers · tours indépendants"
-      : terminalId === "google.antigravity"
-        ? "Antigravity · Plan avec bac à sable · tours indépendants"
-        : terminalId === "anthropic.claude-code"
-          ? "Claude Code · texte sans outils · tours indépendants"
-          : labelText("text_only");
-  const textOnly = useAccounts(
-    (s) =>
-      !!s.providers.find(
-        (p) => p.id === s.accounts.find((a) => a.id === accountId)?.providerId,
-      )?.capabilities?.textOnly,
-  );
+  const textOnly = !!activeProvider?.capabilities?.textOnly;
+  const requiresModel = activeProvider?.capabilities?.modelRequired;
+  const textMode = activeProvider?.description || labelText("text_only");
   const meta = useMetadata((s) => s[accountId ?? ""]);
   const models = meta?.models;
   const checking = useAccounts((s) => s.checking[accountId ?? ""]);
@@ -687,8 +678,8 @@ export function Conversation({
       request(accountId ?? "");
       return;
     }
-    if (terminalId === "google.gemini" && !choice) {
-      fail("Choisissez un modèle Gemini avant l’envoi.");
+    if (requiresModel && !choice) {
+      fail("Choisissez un modèle avant l’envoi.");
       return;
     }
     const sent = message;
@@ -1204,7 +1195,7 @@ export function Conversation({
                 />
               ) : (
                 <small>
-                  {terminalId === "google.gemini"
+                  {requiresModel
                     ? "Catalogue indisponible · vérifiez le compte"
                     : "Modèle géré par l’outil"}
                 </small>

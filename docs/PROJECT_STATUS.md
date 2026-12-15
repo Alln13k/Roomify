@@ -1,3 +1,7 @@
+## V1 · phase A en cours
+
+v1/providers hérite des correctifs b7bfd70. Capacités de session et limite de compte partagé déclarées par les adaptateurs. Pas de second profil Antigravity sans isolation démontrée. Pas de tag. Suite prévue sur les catalogues et la protection des clés.
+
 ## V1 · correctifs de départ
 
 Les terminaux déconnectés ne lancent plus la découverte des modèles. Le filtre de texte repère également le format classique des clés Google isolées. Tests de régression ajoutés, validation native en attente. Prochaine étape sur v1/providers, centraliser les capacités.

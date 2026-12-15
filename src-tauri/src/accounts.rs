@@ -81,9 +81,7 @@ pub fn create(
     method: &str,
 ) -> Result<Account, AccountError> {
     let d = registry.get(provider_id)?.descriptor();
-    if provider_id == crate::providers::terminal::GOOGLE
-        && list(db)?.iter().any(|a| a.provider_id == provider_id)
-    {
+    if d.capabilities.single_account && list(db)?.iter().any(|a| a.provider_id == provider_id) {
         return Err(AccountError::Provider(RegistryError::Duplicate));
     }
     if !d.available
@@ -195,6 +193,28 @@ mod tests {
         let mut registry = Registry::default();
         registry.register(Box::new(TestProvider))?;
         Ok((db, registry))
+    }
+    #[test]
+    fn a_shared_login_has_one_slot_even_when_disabled() -> anyhow::Result<()> {
+        struct Shared;
+        impl Provider for Shared {
+            fn descriptor(&self) -> Descriptor {
+                let mut d = TestProvider.descriptor();
+                d.capabilities.single_account = true;
+                d
+            }
+        }
+        let (db, mut registry) = setup()?;
+        registry.replace(Box::new(Shared))?;
+        let a = create(&db, &registry, "test.provider", "One", "account")?;
+        set_enabled(&db, &a.id, false)?;
+        assert!(matches!(
+            create(&db, &registry, "test.provider", "Two", "account"),
+            Err(AccountError::Provider(RegistryError::Duplicate))
+        ));
+        remove_metadata(&db, &a.id)?;
+        create(&db, &registry, "test.provider", "Two", "account")?;
+        Ok(())
     }
     #[test]
     fn three_profiles_same_provider() -> anyhow::Result<()> {

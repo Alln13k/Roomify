@@ -1,3 +1,9 @@
+# Contrat V1 en développement
+
+La déclaration Rust distingue sélection et obligation d'un modèle, raisonnement, reprise, annulation, diff, approbations, bac à sable, fichiers et vérification au démarrage. La limite singleAccount est appliquée lors de la création en Rust et dans le catalogue. Une option déclarée reste soumise au statut et au catalogue effectifs du compte. Les entrées historiques ci-dessous décrivent des étapes successives.
+
+**Antigravity 1.5.31**. Maintenir une fiche par profil Windows. Le répertoire de travail distinct de la CLI ne suffit pas à isoler la connexion. La commande agy models détermine le choix après connexion, --model applique le choix. L'adaptateur extrait les compteurs fournis par le résultat et ne connaît aucune fenêtre de quota officielle vérifiée. Le mode interne text est masqué dans la discussion. Les tours indépendants sont un choix d'intégration de Roomify, pas une preuve d'absence de reprise dans l'outil. [Référence](https://antigravity.google/docs/cli/headless/).
+
 # Diagnostic 0.8.0
 
 Sur Windows, le sélecteur interroge [agy models](https://antigravity.google/docs/cli/headless/) et propose les [alias officiels Claude](https://code.claude.com/docs/en/model-config). Un alias ne garantit pas les droits du compte. --model reçoit uniquement un élément du catalogue contrôlé côté Rust. Les niveaux intégrés aux slugs agy restent inclus. --conversation existe, son usage entre sessions Roomify est reporté.

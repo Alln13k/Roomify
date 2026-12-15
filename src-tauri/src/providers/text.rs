@@ -311,6 +311,7 @@ impl Provider for Text {
                 logout: true,
                 isolated_config: true,
                 streaming: true,
+                cancellation: true,
                 text_only: true,
                 ..Default::default()
             },

@@ -64,11 +64,7 @@ export const useAccounts = create<AccountsState>((set, get) => ({
                 (p) =>
                   p.id === a.providerId &&
                   p.available &&
-                  [
-                    "anthropic.claude-code",
-                    "google.antigravity",
-                    "google.gemini",
-                  ].includes(p.id),
+                  p.capabilities.startupCheck,
               )),
         )) {
           set((s) => ({ checking: { ...s.checking, [a.id]: true } }));

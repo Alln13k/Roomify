@@ -398,7 +398,7 @@ export function AccountsPage() {
                       {t("accounts.count", { count })}
                     </Button>
                     {p.available &&
-                      !(p.id === "google.antigravity" && count > 0) &&
+                      !(p.capabilities.singleAccount && count > 0) &&
                       (p.capabilities.accountLogin ||
                         p.capabilities.apiKey) && (
                         <Button
