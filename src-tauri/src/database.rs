@@ -28,7 +28,11 @@ pub fn migrate(db: &mut Connection) -> Result<()> {
             let tmp = tempfile::Builder::new()
                 .prefix(".backup-")
                 .tempfile_in(folder)?;
-            db.backup(rusqlite::MAIN_DB, tmp.path(), None)?;
+            db.backup(
+                rusqlite::MAIN_DB,
+                tmp.path(),
+                None::<fn(rusqlite::backup::Progress)>,
+            )?;
             let check = Connection::open_with_flags(
                 tmp.path(),
                 rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
@@ -92,7 +96,7 @@ pub fn open_data(root: &std::path::Path, old: &std::path::Path) -> Result<Connec
         let temporary = root.join(format!(".migration-{}.sqlite3", uuid::Uuid::new_v4()));
         let copy_result = (|| -> Result<()> {
             let source = Connection::open_with_flags(old, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-            source.backup(MAIN_DB, &temporary, None)?;
+            source.backup(MAIN_DB, &temporary, None::<fn(rusqlite::backup::Progress)>)?;
             let mut backup = Connection::open(&temporary)?;
             migrate(&mut backup)?;
             drop(backup);

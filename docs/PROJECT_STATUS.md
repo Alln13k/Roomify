@@ -1,3 +1,7 @@
+## 1.0 · SQLite
+
+Mise à niveau à libsqlite3-sys 0.39.1 après détection de RUSTSEC-2026-0459. [Audit](security-audit.md). Nouveau contrôle sans vulnérabilité signalée, sept avertissements de maintenance. Clippy Windows croisé et 17 tests Rust isolés réussis. CI des quatre cibles à vérifier au SHA final.
+
 ## 1.0 · phase E en cours
 
 v1/hardening corrige un blocage hérité de 0.8.1. Le composeur exigeait le streaming y compris pour Gemini et les API à réponse complète. 95 tests web passés dont trois parcours d'envoi avec IPC de test. L'authentification Codex historique par clé via stdin est désormais inaccessible depuis le catalogue et les commandes de connexion. ChatGPT reste disponible. RustSec signale RUSTSEC-2026-0459 dans la bibliothèque SQLite, mise à niveau à vérifier avant toute livraison.
