@@ -1,3 +1,15 @@
+## Point de reprise · feat/providers · rc.2 non publiée
+
+La [stable 0.5.0](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) et la [pré-release rc.1](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.1) restent en place. Vérification du 15 décembre 2026 sur les 17 pré-releases GitHub, aucune avec latest.json. Le manifeste public stable indique 0.5.0. Aucun changement de main.
+
+[Artefact Windows 1669090](https://github.com/Alln13k/Roomify/actions/runs/49573818471/artifacts/16897871080), installation silencieuse et signature Tauri vérifiées. [CI applicative](https://github.com/Alln13k/Roomify/actions/runs/49573817533) avec 80 tests frontend et 83 Rust Windows. Localement, 80 frontend et 89 Rust Linux. [Sondes Windows](https://github.com/Alln13k/Roomify/actions/runs/49574588341) sans compte. [Mesures](design/mesures.md), [audit](design/audit.md) et [procédure](test-0.8.0.md). Aucune validation utilisateur de ce build.
+
+Sauvegarde à l’approche de la limite. Reprendre sur feat/providers, comparer à cd8344c. Après 1669090 seuls les tests, les workflows et la documentation ont changé. Le tableau des mesures a fait échouer Prettier dans 49574959405, corrigé dans aa2d300. Le job ponctuel [verify-preview](https://github.com/Alln13k/Roomify/actions/runs/49575491495/job/152652245603) a téléchargé et revérifié les deux fichiers sur Windows, puis a été retiré du workflow pour éviter une dépendance à un artefact temporaire. Vérifier la dernière CI de branche.
+
+1. Lire les corrections en fin de providers.md. Développer en priorité le parcours Gemini CLI éligible via ACP après vérification des conditions et du confinement. Démontrer la vérification et la déconnexion ciblées sans consulter les identifiants. Pour OpenCode, distinguer la Console du fournisseur de modèle. Claude.ai exclu dans le parcours demandé. Cursor sans binaire Windows établi. Aucun nouveau fournisseur connecté. Ne pas importer ces CLI comme clients texte.
+2. Ajouter les tests de flux et d’échec propres aux adaptateurs, dont la bascule confirmée et les profils distincts. Les sondes initialize vérifient seulement l’annonce des capacités. Suivre la décision d’Allan de poursuivre les autres travaux malgré une impossibilité centrale.
+3. Finir la reconstruction écran par écran, les états d’installation réels, la revue visuelle des captures, les transitions, la navigation clavier, le contrôle des contrastes et les traductions. Voir design/audit.md. Ne pas publier de version intermédiaire. Une seule rc.2 après contrôles complets et CI Windows verte.
+
 ## Contrôle OpenCode ACP
 
 Trois profils vides Linux pour Gemini et OpenCode ont annoncé ACP v1 sans connexion. Ces réponses ne constituent pas une preuve d’authentification. Critères de test des fournisseurs dans test-0.8.0.md.

@@ -43,27 +43,3 @@ jobs:
           if ($process.ExitCode -ne 0) { throw "NSIS installation failed" }
           $entry = Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*' | Where-Object DisplayName -eq 'Roomify'
           if ($entry.DisplayVersion -ne '0.3.0-rc.3') { throw "Incorrect installed version" }
-  verify-preview:
-    if: github.ref == 'refs/heads/feat/providers' && github.event_name == 'push'
-    permissions:
-      actions: read
-      contents: read
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 1669090b050e3b74e378717ccede04527cab6324
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 49573818471
-          name: Roomify-test-1669090b050e3b74e378717ccede04527cab6324
-          path: preview
-      - name: Verify the signed preview without executing it
-        shell: pwsh
-        run: |
-          if ((Get-ChildItem preview -Force).Count -ne 2) { throw "Unexpected files" }
-          node --input-type=module -e 'import {verifyInstaller} from "./scripts/verify-signature.mjs";import {readFileSync as f} from "node:fs";const file="preview/Roomify_0.8.0-rc.2_x64-setup.exe";verifyInstaller(file,f(file+".sig","utf8").trim(),JSON.parse(f("src-tauri/tauri.conf.json")).plugins.updater.pubkey)'
-          if ($LASTEXITCODE) { throw "Signature mismatch" }
-          Get-ChildItem preview | ForEach-Object { Write-Output "$($_.Name) $((Get-FileHash $_.FullName).Hash)" }

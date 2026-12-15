@@ -1,3 +1,9 @@
+## Point de reprise · feat/providers · rc.2 non publiée
+
+La [stable 0.5.0](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) et la [pré-release rc.1](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.1) restent en place. Vérification du 15 décembre 2026 sur les 17 pré-releases GitHub, aucune avec latest.json. Le manifeste public stable indique 0.5.0. Aucun changement de main.
+
+[Artefact Windows 1669090](https://github.com/Alln13k/Roomify/actions/runs/49573818471/artifacts/16897871080), installation silencieuse et signature Tauri vérifiées. [CI applicative](https://github.com/Alln13k/Roomify/actions/runs/49573817533) avec 80 tests frontend et 83 Rust Windows. Localement, 80 frontend et 89 Rust Linux. [Sondes Windows](https://github.com/Alln13k/Roomify/actions/runs/49574588341) sans compte. [Mesures](design/mesures.md), [audit](design/audit.md) et [procédure](test-0.8.0.md). Aucune validation utilisateur de ce build.
+
 ## Contrôle OpenCode ACP
 
 Trois profils vides Linux pour Gemini et OpenCode ont annoncé ACP v1 sans connexion. Ces réponses ne constituent pas une preuve d’authentification. Critères de test des fournisseurs dans test-0.8.0.md.

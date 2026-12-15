@@ -1,5 +1,7 @@
 # Réexamen 0.8.0-rc.2
 
+[Sonde Windows](https://github.com/Alln13k/Roomify/actions/runs/49574588341) réussie. Gemini et OpenCode ont annoncé ACP v1 et le chargement de session sur trois profils vides chacun. Aucune authentification, génération ou vérification de quota. L’isolation des comptes réels reste à démontrer. Les modes effectifs, le refus, l’annulation, la déconnexion et la reprise inter-fournisseurs restent à tester avant toute activation.
+
 Versions et méthodes de la [sonde Windows sans identifiants](https://github.com/Alln13k/Roomify/actions/runs/49558633617) reprises de la rc.1. Les fiches ci-dessous complètent la matrice. Tout comportement de compte réel reste non vérifié.
 
 ## Claude Code 2.1.347
@@ -10,7 +12,7 @@ Pour une future validation autorisée, [deux répertoires CLAUDE_CONFIG_DIR](htt
 
 # Fournisseurs · décision avant intégration 0.8
 
-Les fiches de cette section remplacent les verdicts historiques. Sondes Linux avec Node 24, répertoire temporaire vierge, environnement minimal, paquets npm épinglés sans scripts, seulement `--version` et `--help`. Aucune connexion. Les trois versions citées ont répondu. Aucun minimum de compatibilité Roomify pour un outil non livré. Les constats contractuels concernent les parcours étudiés et ne constituent pas un avis juridique. Aucun droit de cumuler les quotas n'est présumé.
+Cette section reprend la rc.1. Pour la rc.2, lire en priorité les compléments Gemini, OpenCode et Cursor en fin de page et Claude Code en tête. Sondes Linux avec Node 24, répertoire temporaire vierge, environnement minimal, paquets npm épinglés sans scripts, seulement `--version` et `--help`. Aucune connexion. Les trois versions citées ont répondu. Aucun minimum de compatibilité Roomify pour un outil non livré. Les constats contractuels concernent les parcours étudiés et ne constituent pas un avis juridique. Aucun droit de cumuler les quotas n'est présumé.
 
 ## Claude Code · non supporté, désactivé
 
@@ -19,7 +21,7 @@ Les fiches de cette section remplacent les verdicts historiques. Sondes Linux av
 - [CLI](https://code.claude.com/docs/en/cli-reference) en mode -p, stream-json, --include-partial-messages, --model, --resume, permissions par mode, interruption par arrêt du processus à tester. [Bac à sable Bash](https://code.claude.com/docs/en/sandboxing) sous WSL2 sur Windows. Cette contrainte concerne le confinement Bash, la CLI démarre aussi nativement. Usage de tour via [SDK](https://code.claude.com/docs/en/agent-sdk/cost-tracking), quota restant non disponible ici.
 - [Conditions, sections « Can customers offer Claude Code in their products? » et authentification](https://code.claude.com/docs/en/legal-and-compliance). Sauf accord contraire, exécuter Claude Code dans un produit requiert l'acceptation des conditions commerciales et une facturation propre à chaque utilisateur. Ce texte ne dit pas qu'un contrat sur mesure est toujours requis. Il exclut expressément de proposer une connexion Claude.ai dans une application tierce et de relayer pour ses utilisateurs des demandes via les abonnements individuels. [Conditions grand public](https://www.anthropic.com/legal/consumer-terms) sur l'accès automatisé hors moyens autorisés. Un consentement local ne lève pas ces restrictions. Aucun bouton d'activation. Toute future intégration admissible exigera une lecture des conditions et un consentement distinct.
 
-## Gemini CLI · non supporté
+## Gemini CLI · indisponible dans Roomify, étude entreprise en cours
 
 - [Version 0.73.0](https://github.com/google-gemini/gemini-cli/tree/v0.73.0), installation et mise à jour Windows via npm install -g @google/gemini-cli@latest. Connexion Google via la CLI selon éligibilité Code Assist. [GEMINI_CLI_HOME](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/packages/core/src/utils/paths.ts) déplace le dossier. [OAuth](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/packages/core/src/code_assist/oauth2.ts) prévoit un fichier dans .gemini et un [stockage hybride](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/packages/core/src/code_assist/oauth-credential-storage.ts) avec service gemini-cli-oauth et entrée principale communs. Risque de mélange via le trousseau, séparation Windows non établie.
 - [Headless](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/docs/cli/headless.md) -p, stream-json, statistiques de résultat, --model, --resume, --approval-mode. Arrêt du processus à vérifier. [Sandbox natif Windows](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/docs/cli/sandbox.md) par intégrité basse, non testé. Quota restant non disponible dans Roomify.
@@ -64,7 +66,7 @@ Versions npm latest observées ce jour. Une version examinée ne constitue pas u
 
 2.1.346. [Windows](https://code.claude.com/docs/en/setup) avec winget install Anthropic.ClaudeCode puis winget upgrade Anthropic.ClaudeCode. Connexions personnelles et professionnelles séparables par CLAUDE_CONFIG_DIR. Voir analyse et sondes ci-dessous. --model, --resume, flux -p, arrêt du processus, usage non intégré. [Confinement](https://code.claude.com/docs/en/sandboxing) Bash Windows natif non établi. [Produit tiers](https://code.claude.com/docs/en/legal-and-compliance) soumis à conditions commerciales et [automatisation](https://www.anthropic.com/legal/consumer-terms) encadrée. Aucun accès activé.
 
-### Gemini CLI · non supporté pour l’instant
+### Gemini CLI · indisponible dans Roomify, étude entreprise en cours pour l’instant
 
 [0.73.0](https://github.com/google-gemini/gemini-cli/tree/v0.73.0), npm install -g @google/gemini-cli@latest pour installer ou mettre à niveau. Compte Google Code Assist éligible requis, restrictions individuelles détaillées plus bas. [Stockage](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/packages/core/src/code_assist/oauth-credential-storage.ts) avec service gemini-cli-oauth commun et ancien fichier sous .gemini. Isolation complète du trousseau non démontrée. [CLI](https://github.com/google-gemini/gemini-cli/tree/v0.73.0/docs/cli) -p, stream-json, --resume, --model, --approval-mode, --sandbox. Interruption, permissions et confinement Windows non validés, quota non disponible ici. [Conditions Google](https://policies.google.com/terms?hl=fr) encadrent les accès automatisés, [conditions par offre](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/docs/resources/tos-privacy.md). Google interdit explicitement l’accès direct aux services sous-jacents depuis un logiciel tiers, notamment via OAuth de la CLI. [GEMINI_CLI_HOME](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/packages/core/src/utils/paths.ts) déplace le dossier, sans démontrer la séparation du trousseau. Aucun droit général de rotation établi.
 

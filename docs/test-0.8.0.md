@@ -1,3 +1,14 @@
+# Test intermédiaire 1669090 · interface uniquement
+
+1. Fermer Roomify, sauvegarder les données et relever la version et les comptes. Utiliser de préférence un profil Windows de test.
+2. Télécharger [l’artefact GitHub Actions](https://github.com/Alln13k/Roomify/actions/runs/49573818471/artifacts/16897871080) après connexion à GitHub, puis extraire le ZIP. Comparer le SHA-256 du fichier .exe avec celui du [contrôle Windows](https://github.com/Alln13k/Roomify/actions/runs/49575491495/job/152652245603) via Get-FileHash.
+3. Installer Roomify_0.8.0-rc.2_x64-setup.exe, vérifier la version et les données conservées.
+4. Dans Comptes, ouvrir le catalogue. Contrôler les retours à la ligne et l’absence de proposition de connexion pour les clients indisponibles.
+5. Avec des noms longs, tester les menus aux flèches, Espace, Entrée et Échap à 840, 1220 et 2000 px selon l’écran.
+6. Si un compte Codex connecté expose son quota, contrôler les durées, l’heure locale de réinitialisation et les alertes.
+7. Parcourir les cinq thèmes, tester le profil minimal, la réduction des animations de Windows et le retour après minimisation.
+8. Ouvrir une conversation avec inspecteur à petite largeur. Vérifier la lisibilité du composeur, puis fermer et rouvrir Roomify. Aucun envoi requis.
+
 # Validation Windows de Roomify 0.8.0-rc.1
 
 Installation manuelle de la pré-release. Le canal stable reste en 0.5.0. Le passage 0.4.0 → 0.5.0 reste [un test distinct](test-0.5.0.md).

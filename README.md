@@ -1,5 +1,7 @@
 # Roomify
 
+[Build Windows de travail](https://github.com/Alln13k/Roomify/actions/runs/49573818471/artifacts/16897871080) · [Test de l’interface](docs/test-0.8.0.md) · [Captures avec données simulées](docs/design/captures/rc2/). La rc.2 reste en développement. Seul Codex permet de connecter un compte directement dans Roomify.
+
 [Stable Windows 0.5.0](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0) · [Test de mise à jour](docs/test-0.5.0.md) · [Compatibilité](docs/providers.md)
 [Guide de la candidate 0.8.0-rc.1](docs/test-0.8.0.md) · Import de clients texte compatibles. Aucun service supplémentaire fourni. Voir les [fiches des fournisseurs](docs/providers.md).
 
