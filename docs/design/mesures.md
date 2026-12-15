@@ -20,12 +20,14 @@ Même protocole Chromium sur la version finale, sans campagne visuelle parallèl
 
 Linux x64, Chromium 156.0.8078.79 sans fenêtre, build Vite de production. Lancer `npm run build`, puis `npx vite preview --host 127.0.0.1 --port 4174 --strictPort` et dans un autre terminal `CHROMIUM=/usr/bin/chromium node scripts/measure-browser.mjs`. Cinq nouveaux contextes, écran Black à 1220 × 900, cinq comptes simulés. Premier contenu peint depuis la navigation, puis 120 intervalles entre rappels requestAnimationFrame après apparition de l’orbe, puis tas JS utilisé selon CDP. Temps en ms.
 
-| Essai | Premier contenu | Intervalle médian | p95 | Tas JS en octets |
-| --- | ---: | ---: | ---: | ---: |
-| 1 | 1892 | 50 | 83,3 | 6079480 |
-| 2 | 2256 | 33,4 | 100 | 6056228 |
-| 3 | 1972 | 16,7 | 50 | 6054876 |
-| 4 | 960 | 33,3 | 83,4 | 6062988 |
-| 5 | 1580 | 16,7 | 66,7 | 6081340 |
+| Essai | Premier contenu | Intervalle médian |  p95 | Tas JS en octets |
+| ----- | --------------: | ----------------: | ---: | ---------------: |
+| 1     |            1892 |                50 | 83,3 |          6079480 |
+| 2     |            2256 |              33,4 |  100 |          6056228 |
+| 3     |            1972 |              16,7 |   50 |          6054876 |
+| 4     |             960 |              33,3 | 83,4 |          6062988 |
+| 5     |            1580 |              16,7 | 66,7 |          6081340 |
 
 Médiane du premier contenu à 1892 ms. Un essai dépasse deux secondes. Les intervalles varient fortement sur ce serveur partagé. Il reste à mesurer la fenêtre native, la mémoire totale de WebView2 et la fluidité sur GPU Windows. Ces essais courts ne permettent aucune conclusion sur l’endurance.
+
+[Runner Windows GitHub Actions](https://github.com/Alln13k/Roomify/actions/runs/49573818471), un seul essai avec scripts/measure.ps1. Fenêtre principale détectée en 124 ms, sans garantie que le contenu soit prêt. Après dix secondes, sept processus, somme des jeux de travail de 389 955 584 octets (pages partagées potentiellement comptées plusieurs fois). Trois secondes après fermeture, aucun des processus échantillonnés encore présent. Aucun compte connecté.
