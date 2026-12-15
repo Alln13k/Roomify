@@ -434,3 +434,19 @@ it.each(["anthropic.claude-code", "google.antigravity"])(
     );
   },
 );
+
+it("combine recherche et filtre sans proposer les outils indisponibles", async () => {
+  render(<AccountsPage />);
+  await screen.findByText("Aucun compte configuré");
+  fireEvent.click(screen.getAllByText("Ajouter un compte")[0]);
+  const query = screen.getByRole("searchbox");
+  fireEvent.change(query, { target: { value: "  FuTuR " } });
+  expect(screen.getByText("Fournisseur futur")).toBeTruthy();
+  fireEvent.change(query, { target: { value: "inconnu" } });
+  expect(screen.getByText("Aucun fournisseur correspondant")).toBeTruthy();
+  fireEvent.change(query, { target: { value: "" } });
+  fireEvent.click(screen.getByText("Tous"));
+  fireEvent.click(screen.getByText("Disponibles"));
+  expect(screen.queryByText("Fournisseur futur")).toBeNull();
+  expect(screen.getByText("Aucun fournisseur correspondant")).toBeTruthy();
+});

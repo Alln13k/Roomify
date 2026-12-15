@@ -1,3 +1,4 @@
+import { useAccounts } from "./features/accounts/store";
 import { locale } from "./i18n";
 import { uiText } from "./i18n";
 import { useState } from "react";
@@ -25,6 +26,20 @@ export function Quota({ id }: { id?: string }) {
     meta,
     quotaSettings((s) => s.period),
   );
+  const supported = useAccounts(
+    (s) =>
+      s.providers.find(
+        (p) => p.id === s.accounts.find((a) => a.id === id)?.providerId,
+      )?.capabilities?.quota,
+  );
+  const reason =
+    supported === false
+      ? locale === "en-US"
+        ? "This adapter has no verified quota source."
+        : "Aucune source de quota vérifiée pour cet outil."
+      : locale === "en-US"
+        ? "No usable window for this period."
+        : "Aucune fenêtre de quota exploitable pour cette période.";
   const detail =
     (!meta?.windows?.length
       ? uiText("quota_non_disponible")
@@ -54,7 +69,7 @@ export function Quota({ id }: { id?: string }) {
                 ? "low"
                 : "ok"
         }
-        title={detail}
+        title={n === null && id ? detail + " · " + reason : detail}
         aria-label={detail}
         onClick={() => set(true)}
       >
@@ -87,14 +102,7 @@ export function Quota({ id }: { id?: string }) {
           )}
         </svg>
         <Icon size={14} />
-        <span
-          key={n}
-          title={
-            n === null && id
-              ? "Aucune fenêtre de quota exploitable pour cette période"
-              : undefined
-          }
-        >
+        <span key={n} title={n === null && id ? reason : undefined}>
           {n === null
             ? uiText("quota_non_disponible")
             : (label === "7 j" ? uiText("week") : label) + " · " + n + " %"}
@@ -103,43 +111,43 @@ export function Quota({ id }: { id?: string }) {
       </button>
       {open && (
         <Modal title={uiText("quota_du_compte")} onClose={() => set(false)}>
-          <div className="quotaWindows">
-            {[short, week].map((w, i) => {
-              const time = new Date((w?.reset ?? 0) * 1000);
-              return (
-                <section className="quotaWindow" key={i}>
-                  <div className="row">
-                    <strong className="grow">
-                      {i ? uiText("week") : "5 h"}
-                    </strong>
-                    <b>{w ? w.remaining + " %" : uiText("unavailable")}</b>
-                  </div>
-                  {w && (
-                    <div className="quotaScale" aria-hidden>
-                      <span
-                        style={{
-                          transform: "scaleX(" + w.remaining / 100 + ")",
-                        }}
-                      />
+          {supported !== false && (
+            <div className="quotaWindows">
+              {[short, week].map((w, i) => {
+                const time = new Date((w?.reset ?? 0) * 1000);
+                return (
+                  <section className="quotaWindow" key={i}>
+                    <div className="row">
+                      <strong className="grow">
+                        {i ? uiText("week") : "5 h"}
+                      </strong>
+                      <b>{w ? w.remaining + " %" : uiText("unavailable")}</b>
                     </div>
-                  )}
-                  {w?.reset && Number.isFinite(time.getTime()) ? (
-                    <small>
-                      ↻{" "}
-                      {time.toLocaleString(locale, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </small>
-                  ) : null}
-                </section>
-              );
-            })}
-          </div>
-          <p>{detail}</p>
-          {n === null && (
-            <p>Aucune fenêtre de quota exploitable pour cette période.</p>
+                    {w && (
+                      <div className="quotaScale" aria-hidden>
+                        <span
+                          style={{
+                            transform: "scaleX(" + w.remaining / 100 + ")",
+                          }}
+                        />
+                      </div>
+                    )}
+                    {w?.reset && Number.isFinite(time.getTime()) ? (
+                      <small>
+                        ↻{" "}
+                        {time.toLocaleString(locale, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </small>
+                    ) : null}
+                  </section>
+                );
+              })}
+            </div>
           )}
+          <p>{detail}</p>
+          {n === null && <p>{reason}</p>}
         </Modal>
       )}
     </>

@@ -1,6 +1,7 @@
 import { unixDesktop } from "../../platform";
 import { invoke } from "@tauri-apps/api/core";
-import { labelText } from "../../i18n";
+import { Choice } from "../../Choice";
+import { locale, labelText } from "../../i18n";
 import { uiText } from "./../../i18n";
 import { toolApproved } from "../../Tools";
 import { displayPath } from "../../display";
@@ -53,6 +54,20 @@ export function AccountsPage() {
   const { t } = useTranslation();
   const { accounts, providers, loading, error, refresh } = useAccounts();
   const { catalog, chosen, openAssistant, closeAssistant } = useAccounts();
+  const [query, search] = useState("");
+  const [filter, setFilter] = useState("all");
+  const en = locale === "en-US";
+  const results = providers.filter(
+    (p) =>
+      p.name
+        .toLocaleLowerCase(locale)
+        .includes(query.trim().toLocaleLowerCase(locale)) &&
+      (filter === "all" ||
+        (filter === "ready" && p.available) ||
+        (filter === "key" && p.capabilities.apiKey) ||
+        (filter === "tools" && p.capabilities.toolDetection) ||
+        (filter === "profiles" && accounts.some((a) => a.providerId === p.id))),
+  );
   const [group, setGroup] = useState("");
   const [visit, setVisit] = useState(0);
   const [importing, setImporting] = useState(false);
@@ -327,8 +342,49 @@ export function AccountsPage() {
             </Button>
           )}
           {importError && <p role="alert">{importError}</p>}
+          {providers.length > 0 && (
+            <div className="wrap">
+              <input
+                type="search"
+                className="grow"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+                aria-label={
+                  en ? "Find a provider" : "Rechercher un fournisseur"
+                }
+                placeholder={
+                  en ? "Find a provider" : "Rechercher un fournisseur"
+                }
+              />
+              <Choice
+                label={en ? "Filter providers" : "Filtrer les fournisseurs"}
+                value={filter}
+                onChange={setFilter}
+                items={[
+                  { value: "all", label: en ? "All" : "Tous" },
+                  { value: "ready", label: en ? "Available" : "Disponibles" },
+                  { value: "key", label: en ? "API key" : "Clé API" },
+                  {
+                    value: "tools",
+                    label: en ? "Command line tools" : "Outils CLI",
+                  },
+                  {
+                    value: "profiles",
+                    label: en ? "My accounts" : "Mes comptes",
+                  },
+                ]}
+              />
+              {!results.length && (
+                <p role="status">
+                  {en
+                    ? "No matching providers"
+                    : "Aucun fournisseur correspondant"}
+                </p>
+              )}
+            </div>
+          )}
           <div className="grid">
-            {providers.map((p) => {
+            {results.map((p) => {
               const count = accounts.filter(
                 (a) => a.providerId === p.id,
               ).length;
@@ -358,12 +414,13 @@ export function AccountsPage() {
                             defaultValue: t("accounts.unavailable"),
                           })}
                   </small>
-                  {p.id === "google.antigravity" && (
-                    <small>
-                      Un seul compte, car agy partage la connexion Windows.
-                      Roomify ne reprend pas les tours précédents.
-                    </small>
-                  )}
+                  {p.capabilities.singleAccount &&
+                    p.capabilities.toolDetection && (
+                      <small>
+                        Un seul compte, car agy partage la connexion Windows.
+                        Roomify ne reprend pas les tours précédents.
+                      </small>
+                    )}
                   {(p.available || p.capabilities.toolDetection) && (
                     <details className="providerSpecs">
                       <summary>{labelText("provider_specs")}</summary>{" "}

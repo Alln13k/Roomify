@@ -1,3 +1,7 @@
+## V1 · sources de confiance
+
+La stable 0.8.1 remplace le point de départ historique 0.5.0. Une seule série de candidates 1.0, aucune stable automatique. Un catalogue public ne valide jamais à lui seul un compte. Pour OpenRouter, interroger aussi /key. Pour les serveurs locaux sans authentification, un profil par port fixe, aucune clé ni redirection. Les déclarations importées ne choisissent pas d'origine réseau.
+
 ## 0.8.0 · distribution
 
 La demande finale d’Allan autorise la stable après les contrôles des quatre architectures. Conserver la rc.2 existante sans manifeste. Gemini utilise le repli texte REST sans CLI ni accès aux fichiers. Les consentements Windows pour les terminaux restent obligatoires.

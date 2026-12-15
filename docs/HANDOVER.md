@@ -1,3 +1,9 @@
+## 1.0 en développement · phase A partielle, livraison reportée
+
+Recherche et filtres du catalogue, capacités, contrôle des modèles, explications de quota, API compatibles et locales sur v1/providers. 84 tests frontend, lint, formatage, build web et Clippy Windows croisé réussis. Quatre tests isolés du transport Rust avec serveur local réussis. La CI native et les essais avec comptes réels restent distincts.
+
+Reportés hors candidate faute de validation complète : ACP Gemini et OpenCode, Cursor, Freebuff, installation universelle, logos officiels, rotation autonome et refonte intégrale du registre. Pas d'activation de fournisseurs non vérifiés dans la stable. Aucun tag créé.
+
 ## V1 · API texte en développement
 
 OpenRouter et Ollama utilisent un adaptateur commun sur v1/providers. Tests réseau locaux ajoutés, CI native en attente. Aucun accès utilisateur testé. OpenCode, Cursor et Freebuff restent indisponibles. L'interface générale et la Room ne font pas partie de cette étape.
