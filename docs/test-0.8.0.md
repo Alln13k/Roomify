@@ -1,5 +1,7 @@
 # Test des fournisseurs · build de travail postérieur à 4c50eaf
 
+[Artefact Windows f61b84e](https://github.com/Alln13k/Roomify/actions/runs/49590221594/artifacts/16905431805) · [SHA-256 et signature](https://github.com/Alln13k/Roomify/actions/runs/49590221594).
+
 1. Utiliser un profil Windows x64 de test avec sauvegarde. Fermer Roomify. Installer le dernier artefact de feat/providers après vérification de son empreinte. L’ancien 1669090 ne contient aucun de ces adaptateurs.
 2. Installer le binaire officiel claude.exe 2.1.347 et agy.exe 1.5.31. Vérifier les versions et les conditions du fournisseur. Ne pas importer les exécutables comme fournisseurs texte. Aucune mise à jour automatique de ces outils par Roomify.
 3. Comptes → Ajouter → Claude Code → Chercher l’outil. Vérifier que la sélection seule ne permet pas de lancer l’outil. Consulter les conditions, accepter puis approuver le binaire.

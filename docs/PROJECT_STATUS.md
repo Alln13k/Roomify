@@ -1,3 +1,11 @@
+## Sauvegarde · test Windows f61b84e · rc.2 non publiée
+
+Travail à reprendre sur feat/providers. [CI verte](https://github.com/Alln13k/Roomify/actions/runs/49590221081), 82 tests frontend et 87 Rust Windows, dont windows_official_disconnected_status sur les binaires réels épinglés avec trois profils Claude et un Google sans compte. Linux 92 tests Rust et 82 frontend, lint, format, Clippy et build réussis. [Build Windows signé](https://github.com/Alln13k/Roomify/actions/runs/49590221594), installation silencieuse, [artefact à tester](https://github.com/Alln13k/Roomify/actions/runs/49590221594/artifacts/16905431805). SHA-256 de Roomify_0.8.0-rc.2_x64-setup.exe : `73945B657908AFC73792D1A834BB7C1AEE2BFB7E6B80893769B056C012C0911A`. Pas de manifeste dans cet artefact. Stable 0.5.0, dernière pré-release 0.8.0-rc.1.
+
+Se référer à la fin de providers.md et au début de test-0.8.0.md. Aucun échange authentifié ni validation d’Allan pour ce build. Contrôler le terminal visible et le retour de connexion, les flux réels, la séparation des comptes Claude et les effets du trousseau partagé Google. Vérifier la déconnexion ciblée et la fin des processus pendant une génération. Conversation indépendante par envoi, sans reprise distante ni choix du modèle. La CI avec profils vierges ne démontre aucun de ces points. Aucun changement de thème, d’animation ou de skill.
+
+Point d’arrêt de capacité. Ne pas fusionner à ce stade. Cursor reste à étudier en distinguant la CLI historique sous WSL et Grok 2.0.21 natif. OpenCode requiert un contrôle fiable du fournisseur de modèle authentifié, auth list renvoie 0 sur profil vide. Ne pas assimiler comptes Console et modèles. Les deux parcours restent indisponibles. L’artefact sert à tester les deux adaptateurs expérimentaux avant la candidate unique. Aucun tag créé.
+
 ## Détection et statut des outils
 
 Recherche passive des exécutables, état du catalogue et libellé de mode effectif, statut au démarrage pour les comptes officiels activés. Les thèmes, animations et skills restent inchangés. Voir la procédure en tête de test-0.8.0.md.
