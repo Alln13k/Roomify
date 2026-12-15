@@ -116,11 +116,18 @@ export function useProjects(
   const checking = useAccounts((s) => s.checking);
   const [picks, pick] = useState<Record<string, string>>({});
   const metadata = useMetadata();
+  // Request/response APIs deliver a complete message without a token stream.
+  const supportsConversation = (id: string) =>
+    providers.some(
+      (p) =>
+        p.id === id &&
+        (p.capabilities.streaming || (p.available && p.capabilities.textOnly)),
+    );
   const candidates = connected.filter(
     (a) =>
       !checking[a.id] &&
       !exhausted(metadata[a.id]) &&
-      providers.some((p) => p.id === a.providerId && p.capabilities.streaming),
+      supportsConversation(a.providerId),
   );
   const owner = picks[cid]
     ? accounts.find((a) => a.id === picks[cid])
@@ -137,9 +144,7 @@ export function useProjects(
   const ready =
     !!owner &&
     connected.includes(owner) &&
-    providers.some(
-      (p) => p.id === owner.providerId && p.capabilities.streaming,
-    );
+    supportsConversation(owner.providerId);
   async function run(kind: string, args: object = {}) {
     wait(true);
     fail("");

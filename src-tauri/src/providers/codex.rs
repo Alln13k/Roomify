@@ -409,7 +409,7 @@ impl Provider for CodexProvider {
         Descriptor {
             id: self.provider_id.clone(),
             name: self.provider_name.clone(),
-            description: format!("Connexion ChatGPT ou clé API · {}", self.report),
+            description: format!("Connexion ChatGPT · {}", self.report),
             icon: "terminal".into(),
             integration_version: "0.1.0".into(),
             available: true,
@@ -417,7 +417,9 @@ impl Provider for CodexProvider {
             capabilities: Capabilities {
                 tool_detection: true,
                 account_login: true,
-                api_key: true,
+                // The old official login reads stdin and persists CLI credentials.
+                // Do not offer it under the environment-only policy.
+                api_key: false,
                 status: true,
                 logout: true,
                 isolated_config: true,

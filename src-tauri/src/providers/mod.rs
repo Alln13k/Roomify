@@ -323,7 +323,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
         (
             "openai.codex",
             "OpenAI Codex",
-            "Codex CLI ≥ 0.57.0 · Connexion ChatGPT ou clé API",
+            "Codex CLI ≥ 0.57.0 · Connexion ChatGPT",
             "toolMissing",
             Some("https://developers.openai.com/codex/cli/"),
         ),

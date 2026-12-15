@@ -1,3 +1,9 @@
+## V1 · contrôle d'envoi et politique de clés CLI
+
+Correction de la condition d'envoi de Projects.tsx. Une API texte peut répondre en une fois. Le streaming n'est plus nécessaire pour autoriser l'envoi ou la sélection de ce profil comme destination. Régression testée par appels IPC de test sur Gemini, Ollama et Mistral.
+
+Le parcours Codex historique login --with-api-key lit l'entrée standard. Ce parcours est incompatible avec la règle des sous-processus limitée aux variables d'environnement. Dans cette branche, la déclaration et la commande d'authentification n'autorisent donc plus les nouvelles connexions ou reconnexions Codex par clé. L'authentification officielle ChatGPT reste accessible. Ne pas supprimer ni migrer les anciennes fiches sans l'utilisateur. Les clients HTTPS directs ne lancent aucun sous-processus. Leurs en-têtes sont sensibles et propres à la requête.
+
 ## V1 · transport compatible Chat Completions
 
 Texte uniquement, réponse finale sans flux, sans outils ni historique distant. Origines dans compatible.rs, aucune URL fournie par le frontend. GET models filtre les noms, sans garantie que chaque référence accepte le chat. POST chat/completions restitue le modèle annoncé et usage.total_tokens si disponible. Refus des réponses partielles, appels d'outils et redirections. Seules les erreurs catégorisées remontent. Vérification avec serveurs de test en boucle locale. Aucun compte réel validé.

@@ -363,9 +363,16 @@ export function Manager({
                             {label("check")}
                           </Button>
                         )}
-                        <Button onClick={() => open("login")}>
-                          {label("reconnect")}
-                        </Button>
+                        {a.authMethod !== "api_key" ||
+                        provider.capabilities.apiKey ? (
+                          <Button onClick={() => open("login")}>
+                            {label("reconnect")}
+                          </Button>
+                        ) : (
+                          <small>
+                            {labelText("unavailable")} · {label("apiMethod")}
+                          </small>
+                        )}
                       </>
                     )}
                     <details

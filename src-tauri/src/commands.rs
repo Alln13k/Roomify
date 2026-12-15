@@ -453,6 +453,12 @@ pub async fn authenticate_account(
         return Err(error("disabled", "Ce compte est désactivé."));
     }
 
+    if account.auth_method == "api_key" && !provider.descriptor().capabilities.api_key {
+        return Err(error(
+            "invalidMethod",
+            "Ce fournisseur ne prend plus en charge la connexion par clé.",
+        ));
+    }
     if provider.text_api().is_some() {
         crate::environment::account_home(&state.root, &account.provider_id, &account.id)
             .map_err(|_| error("storage", "Dossier de compte indisponible."))?;
