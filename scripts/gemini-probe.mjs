@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import assert from "node:assert/strict";
 const entry = resolve(process.argv[2]);
+const openCode = process.argv[3] === "opencode";
 for (let i = 0; i < 3; i++) {
-  const cwd = mkdtempSync(join(tmpdir(), "roomify-gemini-"));
+  const cwd = mkdtempSync(join(tmpdir(), "roomify-acp-"));
   const env = {
     HOME: cwd,
     USERPROFILE: cwd,
@@ -20,12 +21,25 @@ for (let i = 0; i < 3; i++) {
   };
   for (const k of ["SystemRoot", "WINDIR", "ComSpec", "PATH", "PATHEXT"])
     if (process.env[k]) env[k] = process.env[k];
-  const child = spawn(process.execPath, [entry, "--acp"], {
-    env,
-    cwd,
-    stdio: ["pipe", "pipe", "ignore"],
-    windowsHide: true,
-  });
+  if (openCode)
+    for (const key of [
+      "XDG_CONFIG_HOME",
+      "XDG_DATA_HOME",
+      "XDG_CACHE_HOME",
+      "XDG_STATE_HOME",
+      "OPENCODE_CONFIG_DIR",
+    ])
+      env[key] = cwd;
+  const child = spawn(
+    openCode ? entry : process.execPath,
+    openCode ? ["acp"] : [entry, "--acp"],
+    {
+      env,
+      cwd,
+      stdio: ["pipe", "pipe", "ignore"],
+      windowsHide: true,
+    },
+  );
   const closed = new Promise((resolve) => child.once("close", resolve));
   const timer = setTimeout(() => child.kill(), 40000);
   try {
@@ -52,6 +66,19 @@ for (let i = 0; i < 3; i++) {
     }
     assert.ok(frame.id === 1 && frame.result?.protocolVersion === 1);
     const result = frame.result;
+    if (openCode) {
+      assert.ok(
+        result.agentInfo?.name === "OpenCode" &&
+          result.agentInfo?.version === "1.19.6",
+      );
+      assert.ok(result.authMethods.some((m) => m.id === "opencode-login"));
+      assert.ok(result.agentCapabilities.loadSession);
+      console.log(
+        "OpenCode 1.19.6 ACP v1, terminal login advertised, session loading available, profile",
+        i + 1,
+      );
+      continue;
+    }
     assert.ok(
       result.agentInfo?.name === "gemini-cli" &&
         result.agentInfo.version === "0.73.0",

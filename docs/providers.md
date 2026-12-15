@@ -293,3 +293,7 @@ OpenCode propose également un [gestionnaire de comptes Console](https://github.
 ### Gemini ACP
 
 Le [guide du protocole pour clients externes](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/packages/cli/src/acp/README.md) et le [répartiteur](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/packages/cli/src/acp/acpRpcDispatcher.ts) exposent initialize, authenticate, reprise et annulation. Le script scripts/gemini-probe.mjs vérifie uniquement initialize sur trois dossiers temporaires avec le vrai paquet 0.73.0. Aucun appel à authenticate, session/new ou prompt. Une annonce de capacité ne garantit pas la connexion. Le changement de modèle y est marqué instable.
+
+### OpenCode ACP 1.19.6
+
+Trois lancements Linux sans compte de la [commande officielle opencode acp](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/web/src/content/docs/cli.mdx#L523-L531) annoncent le protocole 1, loadSession et opencode-login. [Initialisation et authentification](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/acp/service.ts#L95-L146) orientent vers opencode auth login en terminal. authenticate valide le nom de méthode et retourne un objet vide. Aucun état de compte ne peut être déduit de ce seul succès. Ne jamais déclarer une connexion sur cette base.

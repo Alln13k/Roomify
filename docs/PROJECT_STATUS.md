@@ -1,3 +1,7 @@
+## Contrôle OpenCode ACP
+
+Trois profils vides Linux pour Gemini et OpenCode ont annoncé ACP v1 sans connexion. Ces réponses ne constituent pas une preuve d’authentification. Critères de test des fournisseurs dans test-0.8.0.md.
+
 ## Sonde Gemini ACP · rc.2 en cours
 
 Contrôle de initialize sans authentification ni modèle, avec trois dossiers vides. Aucun adaptateur activé. Artefact intermédiaire demandé sur 1669090, ne pas publier.

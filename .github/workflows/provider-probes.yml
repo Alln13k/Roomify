@@ -51,3 +51,6 @@ jobs:
       - name: Gemini ACP initialize only, three empty homes
         shell: pwsh
         run: node scripts/gemini-probe.mjs "$env:RUNNER_TEMP/node_modules/@google/gemini-cli/bundle/gemini.js"
+      - name: OpenCode ACP initialize only, three empty homes
+        shell: pwsh
+        run: node scripts/gemini-probe.mjs "$env:RUNNER_TEMP/node_modules/opencode-windows-x64/bin/opencode.exe" opencode

@@ -17,3 +17,17 @@ Codex est le seul service intégré utilisable sans développer ou obtenir un pr
 11. Contrôler que la recherche de mises à jour n'annonce aucune pré-release. Noter séparément les étapes réussies, échouées et non testées.
 
 Aucune validation par Allan enregistrée pour cette version. Les résultats des faux clients automatisés ne démontrent ni l'isolation des services réels ni le comportement des navigateurs d'authentification.
+
+## Préparation rc.2 · contrôles à venir
+
+L’artefact de branche est destiné aux essais d’interface. Les quatre intégrations sont indisponibles. Les tests de comptes suivants sont des critères de validation pour une future intégration officielle. Ne pas saisir de secret dans Roomify. Interrompre les contrôles si le fournisseur ne propose pas de connexion compatible.
+
+1. Claude Code, uniquement si le parcours est autorisé. Choisir deux profils CLAUDE_CONFIG_DIR distincts, vérifier auth status, la déconnexion ciblée et le confinement Bash sous WSL2. Un simple mode Plan ne garantit pas la lecture seule.
+2. Gemini CLI avec deux comptes Code Assist éligibles. Dossiers GEMINI_CLI_HOME distincts et stockage chiffré par fichier forcé avant connexion. Contrôler les identités par l’interface Google, redémarrer puis déconnecter le premier profil. Ne jamais ouvrir les fichiers de connexion.
+3. OpenCode, exiger un parcours de compte de modèle officiellement documenté et deux racines XDG distinctes. Confirmer l’identité et le service effectivement utilisé par chaque modèle. Une connexion Console seule est insuffisante.
+4. Cursor, exiger la documentation du client officiel et du stockage avant tout essai. Confirmer que le client est bien Cursor et que deux connexions séparées survivent à la fermeture.
+5. Pour chaque parcours autorisé, utiliser deux projets de test, deux mots témoins, un arrêt en cours de réponse et une déconnexion ciblée. Vérifier les processus et l’absence de mélange après redémarrage. Ne communiquer ni identifiants ni extraits des profils.
+
+### Contrôle immédiat dans le build de travail
+
+Contrôler le catalogue et les libellés, les fenêtres de quota, le menu au clavier avec Espace et Échap, le retour à la ligne sur une fenêtre étroite avec inspecteur et la réduction des animations. Vérifier les comptes Codex existants et la conservation des conversations. La version de travail peut porter le suffixe rc.2 avant publication. Identifier le build par son SHA Git.
