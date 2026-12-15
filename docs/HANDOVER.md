@@ -1,3 +1,11 @@
+## C · contrôle avant essai réel
+
+Préparer un build-test 0.7.0-rc.1 sur feat/v0.7.0 uniquement pour Allan. Ne pas déclencher preview-release.yml qui cible encore la 0.6 et ne doit être adapté qu’après validation des conditions de sortie. L’essai des compteurs officiels nécessite un poste avec compte réel et l’accord d’Allan pour les tours de comparaison. Aucun accès aux comptes de son PC ici. Conserver la branche sans fusion dans l’intervalle.
+
+## C · reprise après publication B
+
+[Publication B confirmée](PROJECT_STATUS.md). 0.5.0 reste stable. Dernier essai du passage 0.4 → 0.5 non réalisé. C sur feat/v0.7.0 seulement. La bibliothèque et les compteurs officiels sont en cours de vérification. Mesure des trois modèles intégrés impossible ici sans utiliser un compte réel. Aucun compte autorisé en CI. Ne pas annoncer d’économies. Voir [étapes utilisateur](test-0.7.0.md). Aucun travail de développement D ou E sur cette branche. Ne pas modifier le canal stable.
+
 ## C · première intégration sur feat/v0.7.0
 
 Voir [skills](skills.md). Contrat vérifié localement sur deux CLI Linux et profils sans compte. Revue, filtrage, modèles intégrés et commandes natives en développement. Vérifier la CI Windows avant toute conclusion. Aucune publication de C. Le test d’endurance B a été arrêté à la demande d’Allan après 6 176 cycles mesurés sur une heure, pas deux. Vérifier le workflow de publication B 49545732018.

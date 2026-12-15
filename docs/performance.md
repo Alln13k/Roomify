@@ -2,6 +2,8 @@
 
 ## Candidate Windows
 
+Sur le [build final efd1e9b](https://github.com/Alln13k/Roomify/actions/runs/49544558028), même protocole sous Windows. Fenêtre à 220 ms, sept processus, working sets cumulés de 402 399 232 octets, zéro PID échantillonné présent trois secondes après fermeture.
+
 Sur [GitHub Actions Windows, commit 5d0e018](https://github.com/Alln13k/Roomify/actions/runs/49534760256), après installation NSIS silencieuse, scripts/measure.ps1 relève la fenêtre principale au bout de 162 ms par scrutation toutes les 25 ms. Au repos après dix secondes, sept processus et 388 321 280 octets de working sets cumulés (pages partagées potentiellement comptées plusieurs fois). Aucun des sept PID encore présent trois secondes après fermeture normale. Un lancement sur runner sans compte. Mesurer séparément la disponibilité de la saisie et le matériel d’Allan.
 
 Sur le même commit avec Linux x64 et Node 24.22.3, `npm run build` puis `node scripts/bundle-size.mjs` donnent une entrée de 736 121 octets (241 714 gzip) et 6 185 930 octets pour les ressources. L’avertissement Vite au-dessus de 500 ko subsiste.

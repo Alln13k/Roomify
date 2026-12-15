@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   preview:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/perf/v0.6.0'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/v0.7.0'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +39,7 @@ jobs:
           if ($process.ExitCode -ne 0) { throw "NSIS installation failed" }
           $entry = Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*' | Where-Object DisplayName -eq 'Roomify'
           if ($entry.DisplayVersion -ne $expected) { throw "Incorrect installed version" }
+          Write-Output "Installer SHA256: $((Get-FileHash $exe.FullName -Algorithm SHA256).Hash)"
           "Installed $expected, NSIS $($exe.Length) bytes" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:

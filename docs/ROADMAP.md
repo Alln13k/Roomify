@@ -1,6 +1,6 @@
 # Roadmap
 
-Préparation de 0.6.0-rc.1 sur perf/v0.6.0. [Procédure Windows](test-0.6.0.md), [performances](performance.md), [revue](design-review.md). La 0.5.0 conserve le canal stable.
+[0.6.0-rc.1 publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.6.0-rc.1). [Procédure Windows](test-0.6.0.md), [performances](performance.md), [revue](design-review.md). La 0.5.0 conserve le canal stable. Phase C sur feat/v0.7.0. [Protocole sans compte puis avec accord](test-0.7.0.md).
 
 Mesure des gains de consommation sur comptes réels encore à faire selon le [protocole](token-efficiency.md). Ne pas déduire d’économie de jetons des mesures de défilement.
 

@@ -1,5 +1,7 @@
 # Consommation · protocole de mesure en attente
 
+Sur la branche 0.7, Inspecter → Contexte affiche le dernier cumul officiel du fil actif uniquement si threadId et turnId correspondent et que les quatre valeurs sont des entiers non négatifs représentables. Entrée, cache inclus, sortie et total sont recopiés sans recalcul. Le compteur disparaît au prochain échange ou à la fermeture de la vue. Il ne couvre pas plusieurs fils successifs. Le coût des skills intégrés reste à mesurer localement selon [le protocole](test-0.7.0.md). Aucun pourcentage revendiqué.
+
 Schémas officiels consultés pour [0.173.0](https://github.com/openai/codex/blob/rust-v0.173.0/codex-rs/app-server-protocol/schema/json/v2/ThreadTokenUsageUpdatedNotification.json) et [0.177.4](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/app-server-protocol/schema/json/v2/ThreadTokenUsageUpdatedNotification.json). Lecture de schémas, sans essai authentifié. La notification thread/tokenUsage/updated distingue last, total et modelContextWindow. La capacité du modèle ne mesure pas la consommation. La 0.5 ne remonte ici que la capacité. Aucun chiffre d’économie disponible.
 
 La reprise officielle thread/resume est déjà utilisée. Vérifier chaque changement de session séparément. Prévoir un relevé borné des compteurs officiels, par fil puis par conversation. Ne jamais additionner des totaux cumulatifs successifs. Détecter les compteurs absents ou réinitialisés, afficher une couverture partielle en cas de trou. Ne pas additionner au total les sous-catégories de cache et de raisonnement.

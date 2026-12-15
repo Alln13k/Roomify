@@ -150,6 +150,10 @@ pub(crate) struct Review {
     files: Files,
 }
 fn review(files: Files) -> Result<Review> {
+    // One review must correspond to exactly one discovered skill.
+    ensure!(!files
+        .keys()
+        .any(|key| key.to_ascii_lowercase().ends_with("/skill.md")));
     let md = files
         .get("SKILL.md")
         .ok_or_else(|| anyhow::anyhow!("manifest"))?;
@@ -208,6 +212,29 @@ fn install(home: &Path, review: &Review) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn zip_keeps_all_files_for_review_and_rejects_nested_skills() -> Result<()> {
+        let mut archive = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for (name, body) in original("review")? {
+            archive.start_file(
+                format!("main/{name}"),
+                zip::write::SimpleFileOptions::default(),
+            )?;
+            archive.write_all(body.as_bytes())?;
+        }
+        archive.start_file(
+            "main/scripts/example.sh",
+            zip::write::SimpleFileOptions::default(),
+        )?;
+        archive.write_all(b"echo example")?;
+        let bytes = archive.finish()?.into_inner();
+        let mut files = unpack(&bytes)?;
+        assert_eq!(files.len(), 2);
+        assert_eq!(review(files.clone())?.name, "roomify-review");
+        files.insert("scripts/SKILL.md".into(), files["SKILL.md"].clone());
+        assert!(review(files).is_err());
+        Ok(())
+    }
     #[test]
     fn github_is_public_https_only_and_originals_require_review() {
         for id in ["concise", "review", "tests"] {

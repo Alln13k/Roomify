@@ -151,9 +151,15 @@ pub fn set_enabled(db: &Connection, account_id: &str, enabled: bool) -> Result<(
 /// À appeler uniquement après le nettoyage des secrets associés.
 pub fn remove_metadata(db: &Connection, account_id: &str) -> Result<(), AccountError> {
     let account_id = id(account_id)?;
-    if db.execute("DELETE FROM accounts WHERE id=?1", [account_id])? == 0 {
+    let tx = db.unchecked_transaction()?;
+    tx.execute(
+        "DELETE FROM settings WHERE name LIKE ?1",
+        [format!("skill:{account_id}:%")],
+    )?;
+    if tx.execute("DELETE FROM accounts WHERE id=?1", [account_id])? == 0 {
         return Err(AccountError::NotFound);
     }
+    tx.commit()?;
     Ok(())
 }
 

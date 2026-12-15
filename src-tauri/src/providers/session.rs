@@ -8,6 +8,31 @@ type Result<T> = std::result::Result<T, &'static str>;
 const LOST: &str = "Codex ne répond plus. Vérifiez la CLI puis réessayez.";
 const INVALID: &str =
     "Protocole ou protections incompatibles. Vérifiez la version de Codex et son bac à sable.";
+fn thread_usage(p: &Value, thread: &str, turn: &str) -> Option<Value> {
+    if thread.is_empty() || turn.is_empty() || p["threadId"] != thread || p["turnId"] != turn {
+        return None;
+    }
+    let total = &p["tokenUsage"]["total"];
+    let read = |field: &str| {
+        total[field]
+            .as_u64()
+            .filter(|v| *v <= 9_007_199_254_740_991)
+    };
+    Some(
+        json!({"input":read("inputTokens")?,"cached":read("cachedInputTokens")?,"output":read("outputTokens")?,"total":read("totalTokens")?}),
+    )
+}
+#[test]
+fn usage_requires_confirmed_thread_turn_and_official_totals() {
+    let mut p = json!({"threadId":"t","turnId":"u","tokenUsage":{"modelContextWindow":100000,"total":{"inputTokens":52,"cachedInputTokens":30,"outputTokens":12,"totalTokens":64}}});
+    assert_eq!(thread_usage(&p, "t", "u").unwrap()["total"], 64);
+    assert!(thread_usage(&p, "other", "u").is_none());
+    assert!(thread_usage(&p, "t", "another").is_none());
+    p["tokenUsage"]["total"]["totalTokens"] = json!(-1);
+    assert!(thread_usage(&p, "t", "u").is_none());
+    p["tokenUsage"]["total"] = Value::Null;
+    assert!(thread_usage(&p, "t", "u").is_none());
+}
 pub fn supports_mxc(version: &str) -> bool {
     semver::Version::parse(version)
         .is_ok_and(|v| v.pre.is_empty() && v >= semver::Version::new(0, 173, 0))
@@ -414,6 +439,9 @@ pub async fn exchange(
         }
         match method {
             "thread/tokenUsage/updated" => {
+                if let Some(usage) = thread_usage(p, &thread, &turn) {
+                    emit(json!({"usage":usage}))?;
+                }
                 if let Some(window) = p["tokenUsage"]["modelContextWindow"]
                     .as_u64()
                     .filter(|v| *v > 0)

@@ -1,5 +1,7 @@
 ## C · portée de la bibliothèque
 
+Le relevé dans Inspecter affiche le dernier cumul fourni pour le fil et le tour confirmés. Ne jamais additionner des notifications ou présenter la capacité comme une consommation. Prévoir un build-test pour le contrôle réel avant d’affirmer un gain.
+
 Utiliser uniquement la racine skills propre au CODEX_HOME du compte pour l’installation. La racine partagée .agents reste en lecture seule. Pas de transfert entre comptes. Revue de la copie en mémoire avant confirmation, nom et empreinte liés à une opération ponctuelle. Limiter le premier format aux paquets texte vérifiables. [Sources](skills.md).
 
 ## Phase B · travail intermédiaire

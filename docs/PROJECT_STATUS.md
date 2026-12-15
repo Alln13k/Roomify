@@ -2,6 +2,10 @@
 
 Travail sur feat/v0.7.0 après avance rapide de main pour B. [Contrat testé](skills.md) hors compte réel. Aucune publication de C.
 
+## B · 0.6.0-rc.1 publiée
+
+[Pré-release Windows](https://github.com/Alln13k/Roomify/releases/tag/v0.6.0-rc.1) au commit efd1e9b. [CI branche](https://github.com/Alln13k/Roomify/actions/runs/49544556493), [build signé](https://github.com/Alln13k/Roomify/actions/runs/49544558028), [CI main](https://github.com/Alln13k/Roomify/actions/runs/49545728120), [publication](https://github.com/Alln13k/Roomify/actions/runs/49545732018) réussis. Téléchargements publics HTTP 200 pour Roomify_0.6.0-rc.1_x64-setup.exe et sa signature .sig. SHA-256 `45d3872ad965bebfac0fd0662942ca20759c0122103e8429544581cfa41d4cf6`. Signature vérifiée avec la clé intégrée à la stable. Aucun latest.json sur les 16 pré-releases. Latest et manifeste restent 0.5.0. Ni le passage 0.4 vers 0.5 ni la 0.6 ne sont validés par Allan.
+
 ## B · contrôles intermédiaires réussis
 
 La [CI de 5d0e018](https://github.com/Alln13k/Roomify/actions/runs/49534754649) et le [build de contrôle](https://github.com/Alln13k/Roomify/actions/runs/49534760256) ont réussi. Lint, format, 78 tests frontend, 83 Rust Linux et 77 Rust Windows. 270 contrôles de largeur sur les écrans principaux. [Limites](design-review.md). Aucun test réel de compte. Attendre la confirmation de publication et le [test utilisateur](test-0.6.0.md).

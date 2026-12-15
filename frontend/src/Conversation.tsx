@@ -78,6 +78,7 @@ type Frame = {
   diagnostic?: Diagnostic;
   temporary?: boolean;
   contextWindow?: number;
+  usage?: { input: number; cached: number; output: number; total: number };
   windows?: import("./features/accounts/metadata").Metadata["windows"];
   plan?: string;
   ticket?: string;
@@ -1337,6 +1338,22 @@ export function Conversation({
           context={
             <>
               {summary}
+              {frame.usage && (
+                <div className="stack">
+                  <strong>
+                    {uiText("threadUsage")} ·{" "}
+                    {frame.usage.total.toLocaleString(locale)}
+                  </strong>
+                  <small>
+                    {uiText("usageInput")}{" "}
+                    {frame.usage.input.toLocaleString(locale)} (
+                    {uiText("usageCached")}{" "}
+                    {frame.usage.cached.toLocaleString(locale)}) ·{" "}
+                    {uiText("usageOutput")}{" "}
+                    {frame.usage.output.toLocaleString(locale)}
+                  </small>
+                </div>
+              )}
               {files.files.map((f) => (
                 <Clip key={f.id} text={f.name} />
               ))}

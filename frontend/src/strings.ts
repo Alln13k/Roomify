@@ -285,6 +285,10 @@ export const glossary = {
   projets_recents: "Projets récents",
   chargement: "Chargement…",
   earlierMessages: "Charger les messages précédents",
+  threadUsage: "Jetons du fil Codex · dernier cumul reçu",
+  usageInput: "Entrée",
+  usageCached: "dont en cache",
+  usageOutput: "Sortie",
   archiveTitle: "Sauvegarde des conversations",
   archiveHelp:
     "Archive locale en clair (128 Mio maximum). Conservez-la en privé. Elle contient les noms de projets, les titres et les messages, sans les liens de comptes, les sessions, les instructions ni les pièces jointes. Choisissez un nouveau fichier .roomify.",

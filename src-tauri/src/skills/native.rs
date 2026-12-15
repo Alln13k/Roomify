@@ -123,10 +123,8 @@ async fn handle(state: &AppState, id: &str, action: &str, value: &str) -> Result
             let name = &item.package.name;
             if item.existing {
                 ensure!(folder(&skill_path(&home, name)?)? == item.package.files);
-            } else {
-                install(&home, &item.package)?;
             }
-            let path = skill_path(&home, name)?;
+            // Record the approved fingerprint before making anything discoverable.
             {
                 let db = state.db.lock().map_err(|_| anyhow::anyhow!("database"))?;
                 db.execute(
@@ -134,7 +132,17 @@ async fn handle(state: &AppState, id: &str, action: &str, value: &str) -> Result
                     rusqlite::params![format!("skill:{id}:{name}"), item.package.hash],
                 )?;
             }
-            return toggle(provider, id, &path, true).await;
+            if !item.existing {
+                install(&home, &item.package)?;
+            }
+            let path = skill_path(&home, name)?;
+            let outcome = toggle(provider, id, &path, true).await;
+            if outcome.is_err() && !item.existing && folder(&path)? == item.package.files {
+                // A failed activation must not leave the new directory in Codex discovery.
+                let rollback = tempfile::tempdir_in(&home)?;
+                std::fs::rename(&path, rollback.path().join(name))?;
+            }
+            return outcome;
         }
         "cancel" => {
             let mut guard = PENDING.lock().map_err(|_| anyhow::anyhow!("busy"))?;

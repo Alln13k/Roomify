@@ -283,6 +283,10 @@ export const english = {
     projets_recents: "Recent projects",
     chargement: "Loading…",
     earlierMessages: "Load earlier messages",
+    threadUsage: "Codex thread tokens · latest reported total",
+    usageInput: "Input",
+    usageCached: "including cached",
+    usageOutput: "Output",
     archiveTitle: "Conversation backup",
     archiveHelp:
       "Unencrypted local archive (128 MiB maximum). Keep it private. Includes project names, titles and messages. Excludes account links, sessions, instructions and attachments. Choose a new .roomify file.",
