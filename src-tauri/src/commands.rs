@@ -146,6 +146,16 @@ pub async fn discover_provider_tools(
     if let Some(appdata) = std::env::var_os("APPDATA") {
         directories.push(PathBuf::from(appdata).join("npm"));
     }
+    if provider_id == providers::terminal::GOOGLE {
+        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            directories.push(PathBuf::from(local).join("agy/bin"));
+        }
+    }
+    if provider_id == providers::terminal::CLAUDE {
+        if let Some(home) = std::env::var_os("USERPROFILE") {
+            directories.push(PathBuf::from(home).join(".local/bin"));
+        }
+    }
     let provider = provider_id.clone();
     let discovered = tokio::task::spawn_blocking(move || {
         if let Some(profile) = std::env::var_os("USERPROFILE") {
@@ -183,8 +193,12 @@ pub async fn discover_provider_tools(
 pub async fn approve_provider_tool(
     provider_id: String,
     candidate_id: String,
+    consent: Option<bool>,
     state: tauri::State<'_, AppState>,
 ) -> Result<Descriptor, String> {
+    if providers::terminal::supported(&provider_id) && consent != Some(true) {
+        return Err("Consentement requis.".into());
+    }
     if !providers::valid_id(&provider_id) || uuid::Uuid::parse_str(&candidate_id).is_err() {
         return Err("Sélection invalide.".into());
     }
@@ -578,6 +592,38 @@ pub async fn remove_account(
     accounts::remove_metadata(&db, &account_id).map_err(|_| cleanup())
 }
 
+#[tauri::command]
+pub fn terminal_terms(provider_id: String) -> Result<(), String> {
+    open_fixed(match provider_id.as_str() {
+        providers::terminal::CLAUDE => "https://code.claude.com/docs/en/legal-and-compliance",
+        providers::terminal::GOOGLE => "https://antigravity.google/terms/",
+        _ => return Err("Fournisseur inconnu.".into()),
+    })
+}
+#[tauri::command]
+pub async fn revoke_terminal(
+    provider_id: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<(), String> {
+    if !providers::terminal::supported(&provider_id) {
+        return Err("Fournisseur inconnu.".into());
+    }
+    state.restore_tools().await;
+    let _guard = begin_authentication(&state, "update").map_err(|_| "Opération en cours.")?;
+    let mut registry = state
+        .providers
+        .write()
+        .map_err(|_| "Registre indisponible.")?;
+    let db = state.db.lock().map_err(|_| "Stockage indisponible.")?;
+    db.execute(
+        "DELETE FROM settings WHERE name=?1",
+        [format!("trusted_tool:{provider_id}")],
+    )
+    .map_err(|_| "Échec de la révocation.")?;
+    registry
+        .reset_terminal(&provider_id)
+        .map_err(|_| "Fournisseur inconnu.".to_string())
+}
 #[tauri::command]
 pub fn installation_help(
     provider_id: String,

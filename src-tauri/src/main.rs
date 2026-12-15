@@ -71,6 +71,8 @@ fn main() -> anyhow::Result<()> {
             attachments::attachment,
             commands::list_providers,
             commands::import_text_provider,
+            commands::terminal_terms,
+            commands::revoke_terminal,
             workspace::workspace,
             archive::portable_archive,
             conversation::ask,

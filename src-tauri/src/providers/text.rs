@@ -79,7 +79,7 @@ pub struct Trust {
     path: PathBuf,
     digest: String,
 }
-fn lock(path: &Path) -> Result<(std::fs::File, String)> {
+pub(super) fn lock(path: &Path) -> Result<(std::fs::File, String)> {
     if !path.is_absolute()
         || !crate::workspace::clean(&path.to_string_lossy())
         || !path.is_file()

@@ -370,3 +370,65 @@ it("n’exécute pas le fournisseur texte au démarrage et affiche le refus d’
   expect(await screen.findByText("Définition refusée")).toBeTruthy();
   expect(accountService.check).not.toHaveBeenCalled();
 });
+
+it.each(["anthropic.claude-code", "google.antigravity"])(
+  "exige un consentement pour %s avant lancement",
+  async (id) => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
+    const provider = {
+      id: id,
+      name: "Outil",
+      description: "Assistant",
+      icon: "terminal",
+      integrationVersion: "1",
+      available: false,
+      availability: "inDevelopment",
+      installationUrl: null,
+      capabilities: {
+        toolDetection: true,
+        accountLogin: false,
+        apiKey: false,
+        status: false,
+        logout: false,
+        isolatedConfig: false,
+        quota: false,
+        streaming: false,
+      },
+    };
+    vi.mocked(accountService.listProviders).mockResolvedValue([provider]);
+    vi.mocked(accountService.discover).mockResolvedValue([
+      { id: "candidate-1", path: "C:\\Tools\\codex.exe" },
+    ]);
+    vi.mocked(accountService.approve).mockResolvedValue({
+      ...provider,
+      available: true,
+    });
+    render(<AccountsPage />);
+    await screen.findByText("Aucun compte configuré");
+    fireEvent.click(screen.getAllByText("Ajouter un compte")[0]);
+    fireEvent.click(screen.getByText("Chercher l’outil"));
+    expect(await screen.findByText("C:\\Tools\\codex.exe")).toBeTruthy();
+    expect(accountService.approve).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Vérifier cet outil").closest("button")?.disabled,
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("radio"));
+    const verify = screen.getByText("Vérifier cet outil").closest("button");
+    expect(verify?.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Roomify pilote/ }));
+    expect(verify?.disabled).toBe(false);
+    fireEvent.click(screen.getByText("Vérifier cet outil"));
+    await vi.waitFor(() =>
+      expect(accountService.approve).toHaveBeenCalledWith(
+        id,
+        "candidate-1",
+        true,
+      ),
+    );
+  },
+);

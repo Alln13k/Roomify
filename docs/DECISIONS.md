@@ -1,3 +1,7 @@
+## Décision de travail · consoles officielles
+
+Consentement lié au binaire approuvé et révocable. Claude Code sans outils par profil, Antigravity Plan sur un seul compte en raison du trousseau partagé. Les fils distants ne sont pas repris. Le consentement ne remplace pas les conditions commerciales.
+
 ## Ordre rc.2
 
 Allan a confirmé la poursuite avec les autres fournisseurs et l’interface quand une intégration centrale est bloquée. Conserver la séparation des branches et une seule candidate de validation. Les contrôles par processus ne valent pas validation par compte réel.

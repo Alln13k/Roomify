@@ -19,6 +19,9 @@ pub fn discover(
     provider_id: &str,
     directories: &[PathBuf],
 ) -> Result<Vec<Discovered>, ProviderError> {
+    if super::terminal::supported(provider_id) {
+        return Ok(super::terminal::discover(provider_id, directories));
+    }
     match provider_id {
         "openai.codex" => Ok(codex_discovery::discover(directories)),
         id if id.starts_with("custom.") && super::valid_id(id) => {
@@ -35,6 +38,9 @@ pub async fn initialize(
     system_root: Option<PathBuf>,
     expected: Option<String>,
 ) -> Result<(Box<dyn Provider>, ToolIdentity), ProviderError> {
+    if super::terminal::supported(provider_id) {
+        return super::terminal::init(provider_id, path, root, expected).await;
+    }
     let custom = if provider_id == "openai.codex" {
         None
     } else {
@@ -81,5 +87,10 @@ pub async fn initialize(
 }
 
 pub fn trusted_documentation(url: &str) -> bool {
-    matches!(url, "https://developers.openai.com/codex/cli/")
+    matches!(
+        url,
+        "https://developers.openai.com/codex/cli/"
+            | "https://code.claude.com/docs/en/setup"
+            | "https://antigravity.google/docs/install/"
+    )
 }

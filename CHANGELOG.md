@@ -1,5 +1,6 @@
 ## 0.8.0-rc.2 · développement, sans publication
 
+- Adaptateurs de travail Claude Code et Antigravity CLI avec terminal officiel, consentement et flux sans reprise. Aucune validation de compte réel.
 - Clarification du catalogue, états et profils, jauges détaillées et orbe en CSS 3D. Correction de la présentation des métadonnées à largeur réduite.
 - Tests Vitest séquentiels et contrôle de trois profils texte de test.
 

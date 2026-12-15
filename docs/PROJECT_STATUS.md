@@ -1,3 +1,7 @@
+## Adaptateurs de travail · Claude Code et Antigravity
+
+Sur feat/providers. Lancement par terminal, consentement par binaire, révocation, statut, déconnexion et flux indépendants en cours de validation. Deux versions Windows x64 épinglées. Lire la dernière section de providers.md avant les anciens verdicts. Sondes 49588185404 vertes. Aucun compte réel, aucune publication. Tester la console native et les commandes de flux avant promotion. Cursor et OpenCode restent indisponibles.
+
 ## Google · CLI grand public
 
 Antigravity CLI 1.5.31, statut sans compte confirmé sur Linux. Vérification du binaire Windows ajoutée. Accolade PowerShell manquante corrigée dans la sonde Cursor.

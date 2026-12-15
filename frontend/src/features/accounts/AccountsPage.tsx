@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { labelText } from "../../i18n";
 import { uiText } from "./../../i18n";
 import { toolApproved } from "../../Tools";
@@ -75,7 +76,12 @@ export function AccountsPage() {
   const [candidate, setCandidate] = useState("");
   const [detecting, setDetecting] = useState(false);
   const [toolError, setToolError] = useState(false);
+  const [consent, agree] = useState(false);
+  const terminal =
+    detectProvider?.id === "anthropic.claude-code" ||
+    detectProvider?.id === "google.antigravity";
   async function detect(provider: ProviderDescriptor) {
+    agree(false);
     setDetectProvider(provider);
     setCandidates([]);
     setCandidate("");
@@ -97,10 +103,13 @@ export function AccountsPage() {
     setReport("");
     setDetecting(true);
     try {
-      await accountService.approve(detectProvider.id, candidate);
+      if (terminal) {
+        if (!consent) return;
+        await accountService.approve(detectProvider.id, candidate, true);
+      } else await accountService.approve(detectProvider.id, candidate);
       setDetectProvider(null);
       await refresh();
-      await toolApproved(detectProvider.id);
+      if (!terminal) await toolApproved(detectProvider.id);
     } catch (err) {
       setToolError(true);
       setReport(typeof err === "string" ? err : t("accounts.toolError"));
@@ -187,9 +196,38 @@ export function AccountsPage() {
                       </label>
                     ))}
                   </fieldset>
+                  {terminal && (
+                    <>
+                      <p>
+                        {detectProvider.id === "google.antigravity"
+                          ? "Un compte Google partagé avec Antigravity sur Windows. La déconnexion et la suppression affectent aussi la CLI. Le mode Plan utilise son bac à sable. Vérifie que ton offre permet cet usage dans une application tierce."
+                          : "Chaque compte Claude utilise un dossier distinct. Connecte-toi personnellement dans la CLI officielle. L’intégration dans un produit est soumise aux conditions commerciales d’Anthropic. Aucun partage d’abonnement ni contournement des limites."}
+                      </p>
+                      <Button
+                        onClick={() =>
+                          void invoke("terminal_terms", {
+                            providerId: detectProvider.id,
+                          }).catch(() => setReport("Ouverture impossible."))
+                        }
+                      >
+                        Consulter les conditions du fournisseur
+                      </Button>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={consent}
+                          onChange={(e) => agree(e.target.checked)}
+                        />{" "}
+                        Roomify pilote l'outil officiel installé sur ton PC et
+                        ne manipule jamais tes jetons ; tu restes responsable du
+                        respect des conditions de ton fournisseur. J’accepte
+                        pour ce fournisseur.
+                      </label>
+                    </>
+                  )}
                   <Button
                     className="primary"
-                    disabled={!candidate}
+                    disabled={!candidate || (terminal && !consent)}
                     onClick={() => void approve()}
                   >
                     {t("accounts.confirmTool")}
@@ -316,6 +354,7 @@ export function AccountsPage() {
                       {t("accounts.count", { count })}
                     </Button>
                     {p.available &&
+                      !(p.id === "google.antigravity" && count > 0) &&
                       (p.capabilities.accountLogin ||
                         p.capabilities.apiKey) && (
                         <Button

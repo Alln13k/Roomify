@@ -84,10 +84,11 @@ export const accountService = {
     invoke<{ id: string; path: string }[]>("discover_provider_tools", {
       providerId,
     }),
-  approve: (providerId: string, candidateId: string) =>
+  approve: (providerId: string, candidateId: string, consent?: boolean) =>
     invoke<ProviderDescriptor>("approve_provider_tool", {
       providerId,
       candidateId,
+      consent,
     }),
 };
 

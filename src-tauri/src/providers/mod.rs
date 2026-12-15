@@ -4,6 +4,7 @@ pub mod codex_discovery;
 pub mod codex_rpc;
 pub mod custom;
 pub mod session;
+pub mod terminal;
 pub mod text;
 pub mod tooling;
 pub mod updates;
@@ -203,6 +204,10 @@ pub async fn stream_turn(
     rx: tokio::sync::mpsc::Receiver<session::Control>,
     record: impl FnMut(serde_json::Value) -> Result<(), &'static str>,
 ) -> Result<String, &'static str> {
+    let id = provider.descriptor().id;
+    if terminal::supported(&id) {
+        return terminal::exchange(id == terminal::GOOGLE, out, stdin, req, rx, record).await;
+    }
     if provider.descriptor().capabilities.text_only {
         text::exchange(out, stdin, req, rx, record).await
     } else {
@@ -240,6 +245,13 @@ impl Registry {
         self.entries.insert(d.id, std::sync::Arc::from(provider));
         Ok(())
     }
+    pub fn reset_terminal(&mut self, id: &str) -> Result<(), RegistryError> {
+        if !terminal::supported(id) {
+            return Err(RegistryError::Unknown);
+        }
+        self.entries.insert(id.into(), builtins()?.get(id)?);
+        Ok(())
+    }
     pub fn list(&self) -> Vec<Descriptor> {
         self.entries.values().map(|p| p.descriptor()).collect()
     }
@@ -265,9 +277,16 @@ pub fn builtins() -> Result<Registry, RegistryError> {
         (
             "anthropic.claude-code",
             "Claude Code",
-            "Non disponible · confinement Windows et conditions commerciales à valider.",
+            "Claude Code 2.1.347 · Windows x64 · texte uniquement, sans outils ni reprise.",
             "unavailable",
-            None,
+            Some("https://code.claude.com/docs/en/setup"),
+        ),
+        (
+            terminal::GOOGLE,
+            "Antigravity CLI",
+            "Google 1.5.31 · Windows x64 · un seul compte Windows partagé, Plan sans reprise.",
+            "unavailable",
+            Some("https://antigravity.google/docs/install/"),
         ),
         (
             "google.gemini",
@@ -307,7 +326,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
             available: false,
             availability: availability.into(),
             capabilities: Capabilities {
-                tool_detection: id == "openai.codex",
+                tool_detection: id == "openai.codex" || terminal::supported(id),
                 ..Capabilities::default()
             },
             install_command: (id == "openai.codex").then(|| "npm install -g @openai/codex".into()),

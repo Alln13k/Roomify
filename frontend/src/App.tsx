@@ -233,6 +233,12 @@ export function BackupSettings() {
   );
 }
 function Preferences({ go, query }: { go: () => void; query: string }) {
+  const terminals = useAccounts((s) => s.providers).filter(
+    (p) =>
+      p.available &&
+      ["anthropic.claude-code", "google.antigravity"].includes(p.id),
+  );
+  const [revokeError, setRevokeError] = useState(false);
   const { level, reduce } = display(),
     { off, lines } = options();
   function section(title: string, children: ReactNode) {
@@ -321,6 +327,38 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
       )}
       {section(uiText("outils_codex"), <Tools />)}
       {section(uiText("projets_et_pieces_jointes"), <ContextSettings />)}
+      {isTauri() &&
+        terminals.length > 0 &&
+        section(
+          "Consentements des fournisseurs",
+          <>
+            <p>
+              La révocation bloque les prochains lancements. Elle conserve tes
+              comptes et laisse les opérations déjà lancées se terminer.
+            </p>
+            {terminals.map((p) => (
+              <Button
+                key={p.id}
+                onClick={async () => {
+                  try {
+                    await invoke("revoke_terminal", { providerId: p.id });
+                    await useAccounts.getState().refresh();
+                  } catch {
+                    setRevokeError(true);
+                  }
+                }}
+              >
+                Révoquer · {p.name}
+              </Button>
+            ))}
+            {revokeError && (
+              <p role="alert">
+                Révocation impossible. Termine les opérations en cours et
+                réessaie.
+              </p>
+            )}
+          </>,
+        )}
       {isTauri() && section(uiText("archiveTitle"), <BackupSettings />)}
       {section(uiText("securite_et_autorisations"), <Protection />)}
     </>

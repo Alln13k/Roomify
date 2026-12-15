@@ -81,6 +81,11 @@ pub fn create(
     method: &str,
 ) -> Result<Account, AccountError> {
     let d = registry.get(provider_id)?.descriptor();
+    if provider_id == crate::providers::terminal::GOOGLE
+        && list(db)?.iter().any(|a| a.provider_id == provider_id)
+    {
+        return Err(AccountError::Provider(RegistryError::Duplicate));
+    }
     if !d.available
         || (method == "account" && !d.capabilities.account_login)
         || (method == "api_key" && !d.capabilities.api_key)
