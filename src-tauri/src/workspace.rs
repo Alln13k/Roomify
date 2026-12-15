@@ -97,9 +97,22 @@ pub fn checked(path: &Path, app: &Path) -> Result<PathBuf> {
     }
     Ok(root)
 }
+#[test]
+fn rejects_standalone_google_keys_without_matching_words() {
+    let sample = format!("AI{}{}", "za", "X".repeat(35));
+    assert!(!clean(&format!("message {sample}.")));
+    assert!(clean("Aiza décrit le projet"));
+}
+
 pub fn clean(text: &str) -> bool {
     let s = text.to_ascii_lowercase();
     !s.contains('\0')
+        && !text.match_indices("AIza").any(|(i, _)| {
+            text.as_bytes().get(i + 4..i + 39).is_some_and(|tail| {
+                tail.iter()
+                    .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(c))
+            })
+        })
         && ![
             "sk-",
             "ghp_",

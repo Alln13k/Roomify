@@ -1,3 +1,7 @@
+## V1 · correctifs de départ
+
+Les terminaux déconnectés ne lancent plus la découverte des modèles. Le filtre de texte repère également le format classique des clés Google isolées. Tests de régression ajoutés, validation native en attente. Prochaine étape sur v1/providers, centraliser les capacités.
+
 ## V1 · audit initial
 
 [Plan et preuves](V1_PLAN.md). Base main 1566639, stable publiée 0.8.1. Phase A à suivre. Aucune candidate 1.0 publiée. L'ancienne proposition de décaler la Room après la 1.0 est remplacée par la phase C.

@@ -771,6 +771,12 @@ pub(crate) async fn probe_catalog(
         || providers::terminal::supported(&provider.descriptor().id)
     {
         let report = provider.verify(id).await.map_err(provider_error)?;
+        if report.state != providers::ConnectionState::Connected {
+            return Err(error(
+                "disconnected",
+                "Compte déconnecté. Reconnectez-le avant de choisir un modèle.",
+            ));
+        }
         return Ok((report.models, report.features));
     }
     if provider.descriptor().capabilities.text_only {

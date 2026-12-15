@@ -242,6 +242,36 @@ impl Native {
         result
     }
 }
+async fn verified_catalog(
+    state: ConnectionState,
+    catalog: impl std::future::Future<Output = Vec<String>>,
+) -> Verification {
+    let models = if state == ConnectionState::Connected {
+        catalog.await
+    } else {
+        Vec::new()
+    };
+    Verification {
+        state,
+        models,
+        features: Default::default(),
+        windows: vec![],
+    }
+}
+
+#[tokio::test]
+async fn disconnected_verification_never_starts_model_discovery() {
+    let report = verified_catalog(ConnectionState::Disconnected, async {
+        panic!("no catalog process for disconnected accounts");
+    })
+    .await;
+    assert!(report.models.is_empty());
+    assert_eq!(report.state, ConnectionState::Disconnected);
+    let connected =
+        verified_catalog(ConnectionState::Connected, async { vec!["model".into()] }).await;
+    assert_eq!(connected.models, ["model"]);
+}
+
 impl Provider for Native {
     fn descriptor(&self) -> Descriptor {
         Descriptor {
@@ -283,14 +313,7 @@ impl Provider for Native {
         Box::pin(self.action(a, "status"))
     }
     fn verify<'a>(&'a self, a: &'a str) -> ProviderFuture<'a, Verification> {
-        Box::pin(async move {
-            Ok(Verification {
-                state: self.status(a).await?,
-                models: self.catalog(a).await,
-                features: Default::default(),
-                windows: vec![],
-            })
-        })
+        Box::pin(async move { Ok(verified_catalog(self.status(a).await?, self.catalog(a)).await) })
     }
     fn logout<'a>(&'a self, a: &'a str) -> ProviderFuture<'a, ()> {
         Box::pin(async move {
