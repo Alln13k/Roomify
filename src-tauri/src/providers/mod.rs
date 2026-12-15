@@ -346,7 +346,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
         (
             "cursor.agent",
             "Cursor",
-            "Non disponible · connexion Cursor isolée non vérifiée.",
+            "Non disponible · le binaire Windows testé annonce Grok, pas Cursor.",
             "unavailable",
             None,
         ),
