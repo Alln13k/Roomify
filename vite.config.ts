@@ -7,5 +7,6 @@ export default defineConfig({
   define: { __VERSION__: JSON.stringify(version) },
   server: { port: 1420, strictPort: true },
   build: { outDir: "../dist", emptyOutDir: true },
-  test: { environment: "jsdom" },
+  // Avoid CPU contention across independent jsdom suites. Keep all test deadlines.
+  test: { environment: "jsdom", fileParallelism: false },
 });

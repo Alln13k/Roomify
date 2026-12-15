@@ -266,35 +266,35 @@ pub fn builtins() -> Result<Registry, RegistryError> {
             "anthropic.claude-code",
             "Claude Code",
             "Non disponible · confinement Windows et conditions commerciales à valider.",
-            "planned",
+            "unavailable",
             None,
         ),
         (
             "google.gemini",
             "Gemini",
             "Non disponible · isolation du trousseau Google non établie.",
-            "planned",
+            "unavailable",
             None,
         ),
         (
             "cursor.agent",
             "Cursor",
             "Non disponible · connexion Cursor isolée non vérifiée.",
-            "planned",
+            "unavailable",
             None,
         ),
         (
             "opencode.cli",
             "OpenCode",
             "Non disponible · isolation OAuth et confinement à vérifier.",
-            "planned",
+            "unavailable",
             None,
         ),
         (
             "custom.provider",
             "Fournisseur personnalisé",
             "Déclaration personnalisée",
-            "planned",
+            "unavailable",
             None,
         ),
     ] {
@@ -335,6 +335,21 @@ mod tests {
                 install_command: None,
                 installation_url: None,
             }
+        }
+    }
+    #[test]
+    fn unavailable_clients_do_not_promise_a_launch() {
+        let registry = builtins().unwrap();
+        for id in [
+            "anthropic.claude-code",
+            "google.gemini",
+            "cursor.agent",
+            "opencode.cli",
+            "custom.provider",
+        ] {
+            let item = registry.get(id).unwrap().descriptor();
+            assert_eq!(item.availability, "unavailable");
+            assert!(!item.available && !item.capabilities.account_login);
         }
     }
     #[test]

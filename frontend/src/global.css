@@ -2194,3 +2194,15 @@ main > .toastStack:empty {
 .app [data-away] * {
   animation-play-state: paused !important;
 }
+
+.catalog .tile,
+.catalog .tile > *,
+.catalog .tile .wrap > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.catalog .tile h3 svg {
+  flex: none;
+}
