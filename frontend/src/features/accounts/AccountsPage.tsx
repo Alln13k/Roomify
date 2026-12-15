@@ -333,6 +333,12 @@ export function AccountsPage() {
                             defaultValue: t("accounts.unavailable"),
                           })}
                   </small>
+                  {p.id === "google.antigravity" && (
+                    <small>
+                      Un seul compte, car agy partage la connexion Windows.
+                      Roomify ne reprend pas les tours précédents.
+                    </small>
+                  )}
                   {(p.available || p.capabilities.toolDetection) && (
                     <details className="providerSpecs">
                       <summary>{labelText("provider_specs")}</summary>{" "}

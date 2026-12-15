@@ -420,6 +420,8 @@ it.each(["anthropic.claude-code", "google.antigravity"])(
     fireEvent.click(screen.getByRole("radio"));
     const verify = screen.getByText("Vérifier cet outil").closest("button");
     expect(verify?.disabled).toBe(true);
+    if (id === "google.antigravity")
+      expect(screen.getByText(/Un compte Google partagé/)).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: /Roomify pilote/ }));
     expect(verify?.disabled).toBe(false);
     fireEvent.click(screen.getByText("Vérifier cet outil"));

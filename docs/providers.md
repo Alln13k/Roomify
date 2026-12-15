@@ -1,3 +1,7 @@
+# Diagnostic 0.8.0
+
+Antigravity 1.5.31 sous Windows. La limite est appliquée dans accounts::add et le catalogue car le profil de connexion est partagé. Aucune isolation de deux identités confirmée. Les tours indépendants résultent de l’adaptateur Roomify qui démarre un processus par tour sans transmettre d’identifiant de reprise. Le [flux structuré](https://antigravity.google/docs/cli/headless/) et [ACP](https://antigravity.google/docs/cli/acp/) existent. La reprise authentifiée reste à vérifier. Le marqueur interne de mode text est masqué dans les messages.
+
 # Réexamen 0.8.0-rc.2
 
 [Sonde Windows](https://github.com/Alln13k/Roomify/actions/runs/49574588341) réussie. Gemini et OpenCode ont annoncé ACP v1 et le chargement de session sur trois profils vides chacun. Aucune authentification, génération ou vérification de quota. L’isolation des comptes réels reste à démontrer. Les modes effectifs, le refus, l’annulation, la déconnexion et la reprise inter-fournisseurs restent à tester avant toute activation.

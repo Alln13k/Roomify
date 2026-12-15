@@ -1030,11 +1030,13 @@ export function Conversation({
                     )}
                   </span>
                 </h3>
-                {m.mode && (
-                  <small>
-                    {m.mode} · {m.model}
-                  </small>
-                )}
+                {m.mode === "text"
+                  ? m.model && <small>{m.model}</small>
+                  : m.mode && (
+                      <small>
+                        {m.mode} · {m.model}
+                      </small>
+                    )}
                 {m.role === "assistant" ? (
                   <>
                     <Activity log={m.activity} message={m.messageId} />
