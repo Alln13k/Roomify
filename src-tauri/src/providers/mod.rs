@@ -353,7 +353,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
         (
             "opencode.cli",
             "OpenCode",
-            "Non disponible · isolation OAuth et confinement à vérifier.",
+            "Non disponible · auth list réussit même sans compte dans OpenCode 1.19.6.",
             "unavailable",
             None,
         ),
