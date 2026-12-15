@@ -1,5 +1,7 @@
 # Diagnostic 0.8.0
 
+Installation Windows par utilisateur. Le catalogue propose les binaires officiels [Antigravity 1.5.31](https://antigravity.google/cli/install.ps1) et [Claude 2.1.347](https://registry.npmjs.org/@anthropic-ai/claude-code-win32-x64/2.1.347). PowerShell visible, tar Windows pour Claude, empreinte SHA-512 du manifeste Google ou de l’intégrité npm avant exécution. Aucun script distant, aucune modification du PATH. Détection dans LOCALAPPDATA/Roomify/tools. L’approbation du binaire reste séparée et revérifie le SHA-256. Aucune mise à jour automatique.
+
 Quota. Seules les fenêtres officielles utilisables alimentent la jauge. Une explication accompagne l’état neutre. Gemini distingue les jetons de la réponse du solde disponible. Le choix précédent est mémorisé par compte et conversation après une réponse réussie.
 
 Gemini via [Google AI Studio](https://ai.google.dev/gemini-api/docs/api-key), [conditions](https://ai.google.dev/gemini-api/terms). La [CLI 0.73.0](https://github.com/google-gemini/gemini-cli/blob/v0.73.0/docs/get-started/authentication.mdx) accepte GEMINI_API_KEY mais la sélection de méthode et l’isolation ACP avec clé restent non validées. Repli HTTPS direct, clé dans l’en-tête sensible x-goog-api-key sans redirection, trousseau par UUID. [models.list](https://ai.google.dev/api/models) vérifie sans génération. [generateContent](https://ai.google.dev/api/generate-content) en texte seul, sans outils ni reprise, une réponse par appel. [Limites partagées par projet](https://ai.google.dev/gemini-api/docs/rate-limits).

@@ -78,6 +78,31 @@ export function AccountsPage() {
   const [detecting, setDetecting] = useState(false);
   const [toolError, setToolError] = useState(false);
   const [consent, agree] = useState(false);
+  async function install(p: ProviderDescriptor) {
+    setDetectProvider(p);
+    setCandidates([]);
+    setCandidate("");
+    agree(false);
+    setDetecting(true);
+    setToolError(false);
+    try {
+      const version = await invoke<string>("install_terminal", {
+        providerId: p.id,
+      });
+      await refresh();
+      const found = await accountService.discover(p.id);
+      setCandidates(found);
+      setReport(
+        found.length
+          ? version
+          : "Outil installé mais non détecté. Consultez la documentation officielle.",
+      );
+    } catch (e) {
+      setReport(typeof e === "string" ? e : t("accounts.toolError"));
+    } finally {
+      setDetecting(false);
+    }
+  }
   const terminal =
     detectProvider?.id === "anthropic.claude-code" ||
     detectProvider?.id === "google.antigravity";
@@ -388,6 +413,16 @@ export function AccountsPage() {
                         {t("accounts.detect")}
                       </Button>
                     )}
+                    {native &&
+                      p.availability === "toolMissing" &&
+                      !unixDesktop && (
+                        <Button
+                          disabled={detecting}
+                          onClick={() => void install(p)}
+                        >
+                          Installer
+                        </Button>
+                      )}
                   </div>
                 </section>
               );

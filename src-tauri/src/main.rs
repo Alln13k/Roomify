@@ -14,6 +14,8 @@ pub mod continuity;
 mod database;
 #[cfg(any(windows, target_os = "macos", target_os = "linux", test))]
 pub mod environment;
+#[cfg(any(windows, test))]
+mod installer;
 #[cfg(any(windows, target_os = "macos", target_os = "linux", test))]
 pub mod process;
 #[cfg(any(windows, target_os = "macos", target_os = "linux", test))]
@@ -68,6 +70,8 @@ fn main() -> anyhow::Result<()> {
             #[cfg(windows)]
             tool_update::tool_update,
             commands::installation_help,
+            #[cfg(windows)]
+            installer::install_terminal,
             commands::open_repository,
             commands::open_issues,
             attachments::attachment,

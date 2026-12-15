@@ -104,6 +104,12 @@ fn installation_dirs(provider_id: &str) -> Vec<PathBuf> {
     let mut directories: Vec<PathBuf> = std::env::var_os("PATH")
         .map(|value| std::env::split_paths(&value).collect())
         .unwrap_or_default();
+    #[cfg(windows)]
+    if providers::terminal::supported(provider_id) {
+        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            directories.push(PathBuf::from(local).join("Roomify/tools"));
+        }
+    }
     if let Some(appdata) = std::env::var_os("APPDATA") {
         let npm = PathBuf::from(appdata).join("npm");
         if provider_id == providers::terminal::CLAUDE {
