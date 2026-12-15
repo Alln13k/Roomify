@@ -281,6 +281,7 @@ pub fn register(registry: &mut Registry) -> Result<(), RegistryError> {
     Ok(())
 }
 const ENDPOINTS: &[Endpoint] = &[
+    Endpoint::local("lmstudio.local", "LM Studio", "http://127.0.0.1:1234/v1"),
     Endpoint::remote("xai.chat", "xAI", "https://api.x.ai/v1"),
     Endpoint::remote("together.chat", "Together", "https://api.together.ai/v1"),
     Endpoint::remote("groq.chat", "Groq", "https://api.groq.com/openai/v1"),
