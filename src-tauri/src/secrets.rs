@@ -1,4 +1,4 @@
-//! Les clés API de Roomify sont conservées dans le trousseau Windows.
+//! Les clés API de Roomify sont conservées dans le trousseau système.
 use zeroize::Zeroizing;
 
 #[derive(Debug, thiserror::Error)]
@@ -7,7 +7,7 @@ pub enum SecretError {
     InvalidAccount,
     #[error("Clé API invalide")]
     InvalidSecret,
-    #[error("Le trousseau Windows est inaccessible")]
+    #[error("Le trousseau système est inaccessible")]
     Unavailable,
 }
 fn entry(account_id: &str) -> Result<keyring::Entry, SecretError> {

@@ -234,7 +234,7 @@ async fn exchange_platform(
                 let cause = failure(&v["error"]);
                 if phase == 2 && req.write {
                     emit(
-                        json!({"diagnostic":{"profile":req.profile,"cwd":req.cwd,"policy":policy(&req),"readiness":readiness,"sandbox":"indisponible","cause":"Codex a refusé le démarrage ou la reprise du fil. Vérifiez le dossier et la configuration Windows."}}),
+                        json!({"diagnostic":{"profile":req.profile,"cwd":req.cwd,"policy":policy(&req),"readiness":readiness,"sandbox":"indisponible","cause":"Codex a refusé le démarrage ou la reprise du fil. Vérifiez le dossier et la configuration du système."}}),
                     )?;
                 }
                 return Err(
@@ -772,6 +772,39 @@ mod tests {
         let (res, _) = tokio::join!(run, peer);
         assert!(res.unwrap().is_empty());
         assert_eq!(data["diagnostic"]["sandbox"], "workspaceWrite");
+    }
+    #[tokio::test]
+    async fn mac_build_checks_sandbox_without_mxc_or_turn() {
+        let (io, server) = tokio::io::duplex(8192);
+        let (r, w) = tokio::io::split(io);
+        let (_tx, rx) = mpsc::channel(1);
+        let mut req = request();
+        req.write = true;
+        req.probe_only = true;
+        let mut result = json!({"approvalPolicy":"untrusted","approvalsReviewer":"user","cwd":"project","sandbox":{"type":"workspaceWrite","networkAccess":false}});
+        assert!(verify_session(&result, &req, None).is_ok());
+        result["sandbox"]["networkAccess"] = json!(true);
+        assert!(verify_session(&result, &req, None).is_err());
+        result["sandbox"]["networkAccess"] = json!(false);
+        result["sandbox"]["type"] = json!("dangerFullAccess");
+        let run = exchange_platform(r, w, req, rx, |_| Ok(()), false);
+        let peer = async {
+            let mut s = BufReader::new(server);
+            assert_eq!(packet(&mut s).await.unwrap()["method"], "initialize");
+            send(s.get_mut(), json!({"id":1,"result":{}}))
+                .await
+                .unwrap();
+            assert_eq!(packet(&mut s).await.unwrap()["method"], "initialized");
+            let open = packet(&mut s).await.unwrap();
+            assert_eq!(open["method"], "thread/start");
+            assert_eq!(open["params"]["sandbox"], "workspace-write");
+            send(s.get_mut(), json!({"id":2,"result":result}))
+                .await
+                .unwrap();
+            assert!(packet(&mut s).await.is_err());
+        };
+        let (res, _) = tokio::join!(run, peer);
+        assert!(res.unwrap_err().contains("protections"));
     }
     async fn handshake(io: tokio::io::DuplexStream) -> BufReader<tokio::io::DuplexStream> {
         let mut client = BufReader::new(io);

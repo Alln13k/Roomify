@@ -126,7 +126,7 @@ fn main() -> anyhow::Result<()> {
 
 #[cfg(not(any(windows, target_os = "macos")))]
 fn main() {
-    eprintln!("Le client de bureau Roomify cible Windows x64.");
+    eprintln!("Le client de bureau Roomify cible Windows x64 et macOS Intel.");
 }
 
 // Les CLI de console doivent démarrer sans créer de fenêtre Windows.

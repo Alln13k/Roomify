@@ -24,6 +24,11 @@ jobs:
           workspaces: src-tauri
           cache-on-failure: true
       - run: npm ci
+      - name: Stage official Intel CLI without account
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit @openai/codex@0.173.0
+          echo "ROOMIFY_NPM_TEST=$RUNNER_TEMP/cli" >> "$GITHUB_ENV"
+          echo "TMPDIR=$(cd "$RUNNER_TEMP" && pwd -P)" >> "$GITHUB_ENV"
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - run: npm run tauri -- build --target x86_64-apple-darwin --bundles app --ci
       - name: Check Intel executable, launch and package

@@ -1,3 +1,4 @@
+import { mac } from "./platform";
 import { locale } from "./i18n";
 import { glossary } from "./strings";
 import { labelText } from "./i18n";
@@ -891,7 +892,7 @@ export function Conversation({
           </Modal>
         )}
         <header className="row chatHeading">
-          {diagnostic?.cause && (
+          {!mac && diagnostic?.cause && (
             <details>
               <summary>{labelText("technical_information")}</summary>
               <Button onClick={() => showGuide(!guide)}>
@@ -1237,12 +1238,16 @@ export function Conversation({
                           : uiText("build"),
                       detail: uiText("modifier_le_projet"),
                     },
-                    {
-                      value: labelText("full_access"),
-                      label: labelText("full_access"),
-                      detail: labelText("project_no_individual_prompts"),
-                      disabled: !accountId || !ready,
-                    },
+                    ...(!mac
+                      ? [
+                          {
+                            value: labelText("full_access"),
+                            label: labelText("full_access"),
+                            detail: labelText("project_no_individual_prompts"),
+                            disabled: !accountId || !ready,
+                          },
+                        ]
+                      : []),
                   ]}
                   onChange={changeMode}
                 />

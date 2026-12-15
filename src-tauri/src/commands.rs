@@ -455,11 +455,11 @@ pub async fn authenticate_account(
             }
         })
         .await
-        .map_err(|_| error("keyring", "Trousseau Windows indisponible."))?
+        .map_err(|_| error("keyring", "Trousseau système indisponible."))?
         .map_err(|_| {
             error(
                 "keyring",
-                "Clé indisponible ou trousseau Windows inaccessible.",
+                "Clé indisponible ou trousseau système inaccessible.",
             )
         })?;
         provider.login_with_api_key(&account.id, &secret).await

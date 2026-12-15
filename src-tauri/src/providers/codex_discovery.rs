@@ -38,29 +38,30 @@ pub fn standalone(profile: &Path) -> Vec<PathBuf> {
     dirs
 }
 pub fn discover(directories: &[PathBuf]) -> Vec<Discovered> {
+    discover_for(directories, cfg!(target_os = "macos"))
+}
+fn discover_for(directories: &[PathBuf], mac: bool) -> Vec<Discovered> {
     let mut seen = BTreeSet::new();
     let mut result = Vec::new();
     for directory in directories {
         if !directory.is_absolute() || is_network_path(directory) {
             continue;
         }
-        let mut candidates = vec![directory.join("codex.exe")];
-        for package in [
-            "node_modules/@openai/codex/node_modules/@openai/codex-win32-x64",
-            "node_modules/@openai/codex-win32-x64",
-            "node_modules/@openai/codex",
-        ] {
-            let vendor = directory
-                .join(package)
-                .join("vendor/x86_64-pc-windows-msvc");
-            candidates.push(vendor.join("bin/codex.exe"));
-            candidates.push(vendor.join("codex/codex.exe"));
-        }
-        #[cfg(target_os = "macos")]
-        {
-            if !cfg!(test) {
-                candidates.clear();
+        let mut candidates = Vec::new();
+        if !mac {
+            candidates.push(directory.join("codex.exe"));
+            for package in [
+                "node_modules/@openai/codex/node_modules/@openai/codex-win32-x64",
+                "node_modules/@openai/codex-win32-x64",
+                "node_modules/@openai/codex",
+            ] {
+                let vendor = directory
+                    .join(package)
+                    .join("vendor/x86_64-pc-windows-msvc");
+                candidates.push(vendor.join("bin/codex.exe"));
+                candidates.push(vendor.join("codex/codex.exe"));
             }
+        } else {
             candidates.push(directory.join("codex"));
             for prefix in [directory.join("../lib"), directory.to_path_buf()] {
                 for package in [
@@ -119,7 +120,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!("roomify-discovery-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root)?;
         std::fs::write(root.join("codex.exe"), b"test")?;
-        let found = discover(&[PathBuf::from("relative"), root.clone(), root.clone()]);
+        let found = discover_for(
+            &[PathBuf::from("relative"), root.clone(), root.clone()],
+            false,
+        );
         assert_eq!(found.len(), 1);
         assert!(Path::new(&found[0].public.path).is_absolute());
         std::fs::remove_dir_all(root)?;
@@ -133,10 +137,44 @@ let path=root.join(dir);std::fs::create_dir_all(&path)?;std::fs::write(path.join
 }
         let mut dirs = standalone(&root);
         dirs.push(root.clone());
-        assert_eq!(discover(&dirs).len(), 2);
+        assert_eq!(discover_for(&dirs, false).len(), 2);
         assert!(is_network_path(Path::new(r"\\?\UNC\server\file")));
         assert!(!is_network_path(Path::new(r"\\?\C:\Équipe Test\codex.exe")));
         std::fs::remove_dir_all(root)?;
+        Ok(())
+    }
+    #[test]
+    fn mac_intel_standalone_and_npm_ignore_windows_and_arm() -> anyhow::Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let bin = tmp.path().join("bin");
+        std::fs::create_dir(&bin)?;
+        for name in ["codex", "codex.exe"] {
+            std::fs::write(bin.join(name), b"test")?;
+        }
+        for arch in ["x86_64", "aarch64"] {
+            let dir=tmp.path().join(format!("lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-x64/vendor/{arch}-apple-darwin/bin"));
+            std::fs::create_dir_all(&dir)?;
+            std::fs::write(dir.join("codex"), b"test")?;
+        }
+        let found = discover_for(&[bin.clone(), bin], true);
+        assert_eq!(found.len(), 2);
+        assert!(found
+            .iter()
+            .all(|v| v.executable.ends_with("codex") && !v.public.path.contains("aarch64")));
+        Ok(())
+    }
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn official_intel_cli_version_without_account() -> anyhow::Result<()> {
+        use crate::providers::{codex::CodexProvider, Provider};
+        let Some(prefix) = std::env::var_os("ROOMIFY_NPM_TEST") else {
+            return Ok(());
+        };
+        let mut tools = discover(&[prefix.into()]);
+        assert_eq!(tools.len(), 1);
+        let tmp = tempfile::tempdir()?;
+        let provider = CodexProvider::new(tools.remove(0).executable, tmp.path().to_owned(), None)?;
+        assert_eq!(provider.detect().await?.version.as_deref(), Some("0.173.0"));
         Ok(())
     }
     #[cfg(windows)]
@@ -167,6 +205,7 @@ let path=root.join(dir);std::fs::create_dir_all(&path)?;std::fs::write(path.join
         let root = std::env::temp_dir().join(format!("roomify-discovery-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root)?;
         symlink("/bin/true", root.join("codex.exe"))?;
+        symlink("/bin/true", root.join("codex"))?;
         assert!(discover(std::slice::from_ref(&root)).is_empty());
         std::fs::remove_dir_all(root)?;
         Ok(())

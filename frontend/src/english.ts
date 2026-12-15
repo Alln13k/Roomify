@@ -1,3 +1,4 @@
+import { mac } from "./platform";
 export const english = {
   glossary: {
     standaloneLabel: "standalone",
@@ -69,7 +70,7 @@ export const english = {
     animations_reduites: "Reduced motion",
     aucune_animation: "Disable animations",
     animations_completes_par_defaut_la_reduction:
-      "Windows reduced motion always takes precedence.",
+      "System reduced motion always takes precedence.",
     comptes: "Accounts",
     gerer_les_comptes: "Manage accounts",
     outils_codex: "Tools · Codex",
@@ -117,7 +118,7 @@ export const english = {
     jamais_verifie: "Never checked",
     proposer_par_defaut_pour_ce_projet: "Suggest as default for this project",
     details: "Details",
-    windows: "Windows",
+    windows: mac ? "macOS" : "Windows",
     glacier: "Glacier",
     givre: "Givre",
     ciel: "Ciel",

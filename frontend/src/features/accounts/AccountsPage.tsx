@@ -1,3 +1,4 @@
+import { mac } from "../../platform";
 import { invoke } from "@tauri-apps/api/core";
 import { labelText } from "../../i18n";
 import { uiText } from "./../../i18n";
@@ -109,7 +110,7 @@ export function AccountsPage() {
       } else await accountService.approve(detectProvider.id, candidate);
       setDetectProvider(null);
       await refresh();
-      if (!terminal) await toolApproved(detectProvider.id);
+      if (!mac && !terminal) await toolApproved(detectProvider.id);
     } catch (err) {
       setToolError(true);
       setReport(typeof err === "string" ? err : t("accounts.toolError"));
@@ -295,7 +296,7 @@ export function AccountsPage() {
           {!providers.length && !loading && !error && (
             <p>{t("accounts.featuresUnavailable")}</p>
           )}
-          {accountService.available() && (
+          {!mac && accountService.available() && (
             <Button disabled={importing} onClick={() => void importText()}>
               {labelText("import_text")}
             </Button>

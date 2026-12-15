@@ -1,3 +1,4 @@
+import { mac } from "./platform";
 import { Choice } from "./Choice";
 import { glossary } from "./strings";
 import { labelText, locale } from "./i18n";
@@ -325,7 +326,10 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
           <OutputLimit />
         </>,
       )}
-      {section(uiText("outils_codex"), <Tools />)}
+      {section(
+        uiText("outils_codex"),
+        mac ? <Button onClick={go}>{uiText("comptes")}</Button> : <Tools />,
+      )}
       {section(uiText("projets_et_pieces_jointes"), <ContextSettings />)}
       {isTauri() &&
         terminals.length > 0 &&
@@ -502,7 +506,7 @@ export function App() {
     uiText("projets_et_pieces_jointes"),
     ...(isTauri() ? [uiText("archiveTitle")] : []),
     uiText("securite_et_autorisations"),
-    uiText("mises_a_jour"),
+    ...(!mac ? [uiText("mises_a_jour")] : []),
     uiText("about"),
   ].filter((v) => v.toLowerCase().includes(q));
   function jump(title: string) {
@@ -787,7 +791,9 @@ export function App() {
                 )}
                 <section
                   id="update-host"
-                  hidden={!uiText("mises_a_jour").toLowerCase().includes(q)}
+                  hidden={
+                    mac || !uiText("mises_a_jour").toLowerCase().includes(q)
+                  }
                 >
                   <h2>{uiText("mises_a_jour")}</h2>
                   <p>{uiText("verification_au_demarrage_puis_toutes_les")}</p>
@@ -890,13 +896,15 @@ export function App() {
               </div>
             </div>
           )}
-          <Updates
-            announce={notice}
-            settings={
-              (settings || about) &&
-              uiText("mises_a_jour").toLowerCase().includes(q)
-            }
-          />
+          {!mac && (
+            <Updates
+              announce={notice}
+              settings={
+                (settings || about) &&
+                uiText("mises_a_jour").toLowerCase().includes(q)
+              }
+            />
+          )}
         </main>
 
         {disclaimer && (
@@ -917,7 +925,7 @@ export function App() {
             </Button>
           </Modal>
         )}
-        <ToolMonitor />
+        {!mac && <ToolMonitor />}
         <footer className="row">
           <ShieldCheck />
           <Clip

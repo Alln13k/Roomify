@@ -4,6 +4,7 @@ import { version } from "./package.json";
 export default defineConfig({
   root: "frontend",
   plugins: [react()],
+  envPrefix: ["VITE_", "TAURI_ENV_PLATFORM"],
   define: { __VERSION__: JSON.stringify(version) },
   server: { port: 1420, strictPort: true },
   build: { outDir: "../dist", emptyOutDir: true },

@@ -1,0 +1,11 @@
+{
+  "identifier": "windows-update",
+  "description": "Mises \u00e0 jour sign\u00e9es Windows",
+  "windows": ["main"],
+  "platforms": ["windows"],
+  "permissions": [
+    "updater:allow-check",
+    "updater:allow-download",
+    "updater:allow-install"
+  ]
+}

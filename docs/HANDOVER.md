@@ -1,3 +1,7 @@
+## Mac Intel · intégration du client
+
+[Procédure et limites](test-mac-intel.md). Détection des binaires Intel et contrôle des réponses du bac à sable testés sur jeux de données locaux. CI native requise pour le DMG et le test de version de la CLI officielle sans compte.
+
 ## Portage Mac Intel en cours · feat/mac-intel
 
 Base Windows [v0.8.0-rc.2 publiée](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.2). Client macOS Intel expérimental, Codex uniquement. Vérifier la CI Mac Intel et Windows avant diffusion. Aucun changement de stable, aucune validation utilisateur Mac. Les notes plus anciennes ci-dessous sont historiques.

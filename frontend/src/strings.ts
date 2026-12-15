@@ -1,3 +1,4 @@
+import { mac } from "./platform";
 export const glossary = {
   standaloneLabel: "autonome",
   manualManagement: "gestion manuelle",
@@ -68,7 +69,7 @@ export const glossary = {
   animations_reduites: "Animations réduites",
   aucune_animation: "Aucune animation",
   animations_completes_par_defaut_la_reduction:
-    "Animations complètes par défaut. La réduction demandée par Windows reste prioritaire.",
+    "Animations complètes par défaut. La réduction demandée par le système reste prioritaire.",
   comptes: "Comptes",
   gerer_les_comptes: "Gérer les comptes",
   outils_codex: "Outils · Codex",
@@ -116,7 +117,7 @@ export const glossary = {
   jamais_verifie: "Jamais vérifié",
   proposer_par_defaut_pour_ce_projet: "Proposer par défaut pour ce projet",
   details: "Détails",
-  windows: "Windows",
+  windows: mac ? "macOS" : "Windows",
   glacier: "Glacier",
   givre: "Givre",
   ciel: "Ciel",
