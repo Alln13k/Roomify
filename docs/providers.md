@@ -283,3 +283,7 @@ Il existe bien une voie à tester pour isoler les profils. Fixer GEMINI_CLI_HOME
 ## OpenCode 1.19.6 · contrôles à poursuivre
 
 La [CLI](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/web/src/content/docs/cli.mdx) peut aussi lire la configuration du projet et son environnement. OPENCODE_CONFIG_DIR seul est insuffisant. Tester des racines XDG_DATA_HOME, XDG_CONFIG_HOME, XDG_STATE_HOME et XDG_CACHE_HOME distinctes dans un dossier neutre. L'authentification OAuth d'un serveur MCP ne constitue pas une connexion au service de modèles. Pour Go et Zen, le parcours documenté avec clé reste hors périmètre. Aucun minimum Roomify annoncé.
+
+## Cursor · vérification rc.2
+
+Le contrôle HTTP de [l'adresse officielle](https://cursor.com/docs/cli/overview) aboutit encore à [Grok Build](https://docs.grok.com/build/overview). Aucun support de compte Cursor par cette autre CLI déduit de la redirection. Version Windows et mécanisme de séparation des profils non établis. Ne pas lancer un binaire au nom approchant.
