@@ -1,6 +1,17 @@
+# Mise à niveau Windows 0.4.0 → 0.5.0
+
+À effectuer par Allan après publication. Le retour oral global sur la candidate ne valide pas cette mise à niveau.
+
+1. En stable 0.4.0, relever localement les comptes, projets, préférences et conversations témoins. Terminer tout échange.
+2. Fermer Roomify complètement. Sauvegarder en privé la base locale avec ses éventuels fichiers WAL et SHM et les préférences. Ne pas extraire les identifiants Codex.
+3. Relancer la 0.4.0, ouvrir Paramètres et vérifier les mises à jour. Attendre la proposition 0.5.0 stable. Si la version diffère, arrêter ce test.
+4. Accepter la mise à jour intégrée sans désinstaller. En cas d’erreur de signature, arrêter et noter le message expurgé.
+5. Vérifier la version stable après redémarrage, les comptes et leur ordre, les dossiers, les conversations et les préférences. Rouvrir un fil témoin et vérifier sa continuité.
+6. Quitter et relancer, comparer à nouveau les données et vérifier qu’aucune candidate n’est proposée. Signaler toute différence sans joindre la base.
+
 # Validation de 0.5.0-rc.1 sous Windows
 
-Une seule candidate. Allan doit donner un accord explicite avant la stable. Les [captures](design/captures) sont simulées dans Chromium. Avant un autre testeur, effectuer la [rotation](rotation-cle.md).
+Protocole historique. Les [captures](design/captures) sont simulées dans Chromium. Avant un autre testeur, effectuer la [rotation](rotation-cle.md).
 
 1. Quitter Roomify. Sauvegarder en privé %LOCALAPPDATA%\Roomify (base, WAL et SHM présents) et les préférences WebView2 locales. Garder une CLI Codex indépendante ouverte. Ne transmettre aucune sauvegarde.
 2. Télécharger le NSIS x64 de la [candidate](https://github.com/Alln13k/Roomify/releases/tag/v0.5.0-rc.1), vérifier la provenance et le SHA-256 avec Get-FileHash. Installer manuellement sans désinstaller. Vérifier la version, le canal, la fenêtre sans console et la conservation des comptes, dossiers, messages et préférences.

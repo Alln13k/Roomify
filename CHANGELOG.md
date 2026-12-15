@@ -1,5 +1,9 @@
 # Journal des changements
 
+## 0.5.0 — stable
+
+Promotion de la 0.5.0-rc.1 après le retour global d’Allan sous Windows. Même interface, sélecteurs, réglages de texte et de mouvement, français et anglais sur les écrans principaux. Aucun changement de comportement, de schéma ni de clé de mise à jour. Les animations héritées et traductions restantes suivent le plan v1.
+
 ## 0.5.0-rc.1 — validation Windows
 
 - Interface de 0.4 conservée. Navigation dans les listes filtrées, libellés sur une ligne, ajustements du rail et des menus, texte réglable, orbe désactivable.

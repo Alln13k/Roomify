@@ -1,5 +1,7 @@
 # Documentation Roomify
 
+[Plan v1](V1_PLAN.md) · [Test 0.5.0](test-0.5.0.md)
+
 [Validation des jalons 5 et 6](test-0.4.0.md) · [Testeurs](NOTES_TESTEURS.md) · [Rotation de clé](rotation-cle.md)
 
 [RC6 · diagnostic du profil Codex et validation Windows](test-0.4.0-rc.6.md)
@@ -12,7 +14,7 @@ Pour reprendre le projet, lire dans cet ordre :
 2. [Vision](VISION.md), [spécifications](SPECIFICATIONS.md) et [roadmap](ROADMAP.md).
 3. [Architecture](ARCHITECTURE.md), [décisions](DECISIONS.md) et [sécurité](SECURITY.md).
 4. [Développement](DEVELOPMENT.md), [tests](TESTING.md), [problèmes connus](KNOWN_ISSUES.md) et [publication](releasing.md).
-5. [Fournisseurs](providers.md), [recherches Codex](codex-research.md) et [idée non définie, hors feuille de route](ROOMIFY_MODE.md), selon le sujet.
+5. [Fournisseurs](providers.md), [recherches Codex](codex-research.md) et [proposition expérimentale](roomify-mode.md), selon le sujet.
 
 [Guide de test Windows à deux comptes](test-0.2.0.md) · [Critères de validation](jalons.md) · [Journal des changements](../CHANGELOG.md)
 

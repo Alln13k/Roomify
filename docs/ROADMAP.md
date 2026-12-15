@@ -9,4 +9,4 @@
 | 5 et 6 | 0.4.0         | Interface, comptes, Codex, continuité et étude des autres services réunis. Basculement manuel, préparation locale avec accord.                                                                 |
 | 7 et 8 | 0.5.0         | Finitions de l’interface 0.4 conservée à la demande d’Allan, accessibilité, langues, mesures et validation.                                                                                    |
 
-0.4.0 est stable. Une seule candidate 0.5.0-rc.1, puis stable uniquement après essai et accord explicite. Ensuite, retours de test en 0.5.x et points reportés de la passation. Aucun nouvel adaptateur planifié ici.
+Allan déclare oralement la candidate 0.5.0-rc.1 concluante et autorise la promotion 0.5.0. [Plan actuel](V1_PLAN.md) · optimisation 0.6, skills 0.7, fournisseurs 0.8, audit 1.0, expérimentation 1.1. Après 0.5, uniquement des pré-releases sur cette mission.

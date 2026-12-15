@@ -1,3 +1,3 @@
-# Idée non définie, hors feuille de route
+# Mode Roomify
 
-Idée non définie, hors feuille de route. Aucun jalon ni développement prévu.
+Voir la [proposition expérimentale](roomify-mode.md) pour la phase F.

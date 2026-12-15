@@ -1,3 +1,7 @@
+## Phase A · promotion autorisée
+
+Allan déclare oralement « tout passe » sur 0.5.0-rc.1 sous Windows. Conserver les sources et la clé. L’essai de mise à niveau reste distinct. Le [plan](V1_PLAN.md) remplace les anciennes mentions de refonte et de 0.5.1. Répartir les animations en B et la traduction exhaustive en E. Conserver les anciens rapports comme historique.
+
 ## 0.5.0 · continuité visuelle
 
 La consigne d’Allan de conserver l’interface de la release 0.4 remplace la demande initiale de refonte. [Principes](design/DA.md). Conserver le schéma 007, les règles de consentement, les protocoles et la clé publique. Valider un seul binaire candidat issu du workflow manuel Windows et attendre l’accord explicite pour la stable.
