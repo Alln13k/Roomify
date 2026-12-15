@@ -1,3 +1,9 @@
+## Branche de travail V1
+
+Le catalogue décrit les capacités dans providers. Les API texte utilisent des origines compilées et des requêtes HTTPS sans redirection ou des ports locaux explicites. Le transport est distinct du lancement d'outils. Le dialogue d'export Markdown récupère une seule conversation et crée un nouveau fichier sans écrasement.
+
+Room.tsx envoie la mission à start_room via IPC. room/mod.rs valide comptes, droits et modèles, conserve une réservation par compte et prépare un répertoire temporaire par tour. room/engine.rs borne le graphe de dépendances, les délais, la concurrence et les reprises. Les événements du canal alimentent la vue et le journal en mémoire. stop_room déclenche l'annulation. Le journal de la Room n'est pas persisté. Voir [limites de la revue](roomify-mode.md).
+
 # Architecture
 
 **Règle permanente dès le portage de v0.8.0-rc.2** — Maintenir et compiler Windows x64, macOS Intel x86_64 et Linux x86_64 à chaque évolution. Lire le [contrat des plateformes](PLATFORMS.md). Exiger les trois CI vertes sur le même commit avant fusion ou livraison. Les ports Mac et Linux restent expérimentaux jusqu’à validation réelle.

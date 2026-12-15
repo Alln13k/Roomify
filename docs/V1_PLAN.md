@@ -23,7 +23,7 @@ La base de travail est main à 1566639, après intégration du travail de feat/p
 | API compatibles et locales | Absentes                                                           | Tester origines fixes, absence de fuite et annulation             |
 | Personnalisé               | roomify-text/1                                                     | Aucun outil projet implicite                                      |
 
-Voir [sources et conditions](providers.md). Le plafond Antigravity est imposé dans accounts.rs et AccountsPage.tsx. Le dossier courant distinct ne démontre pas une isolation du trousseau Windows. Le préfixe provenait du rendu du mode interne text. La version actuelle le masque et appelle déjà agy models. Le quota n'est pas déduit de l'usage. La vérification lance encore la découverte des modèles après un statut déconnecté. Ne jamais assimiler une liste de modèles à une preuve d'authentification.
+Voir [sources et conditions](providers.md). Le plafond Antigravity est imposé dans accounts.rs et AccountsPage.tsx. Le dossier courant distinct ne démontre pas une isolation du trousseau Windows. Le préfixe provenait du rendu du mode interne text. La version actuelle le masque et appelle déjà agy models. Le quota n'est pas déduit de l'usage. À la base de l’audit, la vérification lançait la découverte des modèles après un statut déconnecté. Correction dans b7bfd70. Voir le [bilan des phases](V1_STATUS.md). Ne jamais assimiler une liste de modèles à une preuve d'authentification.
 
 ## Définition de terminé
 

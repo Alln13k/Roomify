@@ -7,11 +7,65 @@ const root = process.env.CAPTURES ?? "docs/design/captures/room";
 await mkdir(root, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 const errors = [];
+const measure = process.env.ROOM_PERF === "1";
+async function benchmark(page) {
+  // IPC test only. One complete, serial review by eight agents on a shared account.
+  const metrics = await page.evaluate(async () => {
+    const samples = [];
+    let last = 0;
+    let frame;
+    function observe(now) {
+      if (last) samples.push(now - last);
+      last = now;
+      frame = requestAnimationFrame(observe);
+    }
+    const emit = window.roomTest;
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 300));
+    frame = requestAnimationFrame(observe);
+    try {
+      for (let index = 0; index < 8; index++) {
+        const from =
+          index === 0 ? [] : index === 7 ? [0, 1, 2, 3, 4, 5, 6] : [0];
+        emit({
+          phase: "running",
+          index,
+          slot: index,
+          prompt: JSON.stringify({ from }),
+          from,
+        });
+        await wait();
+        emit({
+          phase: "done",
+          index,
+          slot: index,
+          text: "Contribution de test ".repeat(120),
+          model: "modèle de test",
+        });
+        await wait();
+      }
+      const elapsed = samples.reduce((sum, n) => sum + n, 0);
+      samples.sort((a, b) => a - b);
+      return {
+        elapsed,
+        frames: samples.length,
+        fps: (1000 * samples.length) / elapsed,
+        p95: samples[Math.floor(samples.length * 0.95)],
+        over50: samples.filter((n) => n > 50).length,
+        agents: document.querySelectorAll(".teamNode").length,
+      };
+    } finally {
+      cancelAnimationFrame(frame);
+    }
+  });
+  assert.equal(metrics.agents, 8);
+  assert(metrics.frames > 0);
+  console.log(JSON.stringify(metrics));
+}
 try {
   for (const theme of ["Black", "Nuit", "Ciel", "Personnalisé", "Windows"]) {
     const page = await browser.newPage({
       viewport: { width: 1220, height: 1000 },
-      reducedMotion: "reduce",
+      reducedMotion: measure ? "no-preference" : "reduce",
     });
     page.setDefaultTimeout(5000);
     page.on("pageerror", (e) => errors.push(e.message));
@@ -23,6 +77,7 @@ try {
         if (cmd === "start_room") {
           if (window.fail) throw "offline";
           window.mission = args.mission;
+          window.roomTest = args.events.onmessage;
           return new Promise((resolve, reject) => {
             window.cancel = () => reject("stopped");
           });
@@ -119,9 +174,14 @@ try {
     await page.getByText("En cours", { exact: false }).first().waitFor();
     assert.equal(await page.evaluate(() => window.mission.agents.length), 8);
     await capture("attente");
+    if (measure) {
+      await benchmark(page);
+      await page.getByText("En cours · 8/8").waitFor();
+    }
     await click("Arrêter la Room");
     await page.getByText("Exécution arrêtée.").waitFor();
     await capture("arret");
+    if (measure) await click("Modifier l’équipe");
     await page.evaluate(() => (window.fail = true));
     await click("Lancer");
     await page.getByText("Revérifiez les comptes dans Comptes.").waitFor();

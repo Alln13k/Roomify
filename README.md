@@ -4,7 +4,7 @@
 
 [Dernière version stable](https://github.com/Alln13k/Roomify/releases/latest) · [Compatibilité](docs/providers.md) · [Essais](docs/test-0.8.0.md) · [Plateformes](docs/PLATFORMS.md)
 
-Roomify regroupe vos projets et vos comptes IA. Vérifiez le résumé avant tout changement de compte. Aucun renvoi automatique. **Accès complet peut modifier ou supprimer les fichiers du projet sans nouvelle confirmation.**
+Roomify regroupe vos projets et vos comptes IA. Vérifiez le résumé avant tout changement de compte. Dans une discussion ordinaire, le changement de compte reste manuel. Dans la [Room expérimentale](docs/V1_STATUS.md), un tour sans réponse peut être réattribué à un autre compte sélectionné dans l’équipe en cas de limite ou de déconnexion. **Accès complet peut modifier ou supprimer les fichiers du projet sans nouvelle confirmation.**
 
 La série 0.8 propose Codex et Gemini par clé AI Studio en texte seul. Sous Windows x64, les terminaux Claude Code et Antigravity sont limités aux versions vérifiées. Cursor et OpenCode restent reportés. Les ports macOS Intel, Apple Silicon et Linux amd64 sont expérimentaux. Les DMG portent une signature ad hoc sans notarisation Apple.
 

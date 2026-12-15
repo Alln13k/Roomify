@@ -1,3 +1,21 @@
+# Room V1 · charge de rendu sur 9264ddf
+
+Linux x64, Chromium 156.0.8078.79 sans interface graphique, conteneur limité à quatre CPU. Après `npm run build` et `npx vite preview --port 4215`, exécuter `CHROMIUM=/usr/bin/chromium ROOM_PERF=1 CAPTURES=/tmp/room-pressure node scripts/test-room.mjs`. Tests de géométrie réussis sur les 120 combinaisons. Les captures déjà suivies dans Git proviennent de la série précédente en mouvement réduit.
+
+Le flux IPC simulé démarre après les contrôles de taille à 2000 × 1000, sans préférence de réduction de mouvement. Huit agents partagent un même compte fictif. Pour chaque thème, une revue séquentielle de 16 événements espacés de 300 ms, avec liens de livraison et texte de 2 400 caractères par contribution. Mesure des intervalles requestAnimationFrame sur environ cinq secondes.
+
+| Thème        | Intervalles | Images/s moyennes | 95e centile en ms | Intervalles au-delà de 50 ms |
+| ------------ | ----------: | ----------------: | ----------------: | ---------------------------: |
+| Black        |         143 |              28,7 |                50 |                            7 |
+| Nuit         |         268 |              53,2 |              16,8 |                            1 |
+| Ciel         |         263 |              52,8 |              16,8 |                            1 |
+| Personnalisé |         266 |              51,7 |              16,8 |                            1 |
+| Windows      |         266 |              53,4 |              16,8 |                            1 |
+
+La cible de 60 images/s reste ouverte. Une passe par thème dans cet ordre ne permet pas d’attribuer l’écart à Black. Le test mesure la cadence des callbacks du navigateur, sans GPU Windows, IPC natif, compte réel ni charge prolongée.
+
+Build Vite Linux x64, Node 24.22.3, `node scripts/bundle-size.mjs`. Entrée index-C60Pgg_S.js de 756 844 octets, 249 278 sous gzip. Ressources totales 6 223 350 octets. L’avertissement de taille demeure.
+
 # V1 · point intermédiaire sur v1/room
 
 Après intégration de la Room, build Vite Linux x64, Node 24.22.3, `node scripts/bundle-size.mjs`. Entrée index-BKWX8WBP.js de 755 539 octets, 248 626 sous gzip. Ressources totales 6 219 829 octets. L'avertissement de taille Vite reste présent. Les essais de géométrie à huit agents ne mesurent ni les images par seconde ni la consommation native. Démarrage, mémoire, longues conversations et charge soutenue restent à mesurer.

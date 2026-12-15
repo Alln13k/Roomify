@@ -1,3 +1,9 @@
+## V1 · revue Plan isolée
+
+Une seule revue à la fois et un tour par rôle, sans accès au projet. La réaffectation est bornée aux profils de l'équipe sélectionnée, avant toute réponse, en cas de limite ou de perte de connexion. Aucun contournement d'un refus ou d'une approbation. Les conversations ordinaires restent manuelles. Aucun parcours Codex par clé sur stdin ni modification des trousseaux existants.
+
+Le paquet de test sur v1/hardening est volontairement distinct d'une RC. Ne jamais exposer les clés de signature à ce job.
+
 ## V1 · sources de confiance
 
 La stable 0.8.1 remplace le point de départ historique 0.5.0. Une seule série de candidates 1.0, aucune stable automatique. Un catalogue public ne valide jamais à lui seul un compte. Pour OpenRouter, interroger aussi /key. Pour les serveurs locaux sans authentification, un profil par port fixe, aucune clé ni redirection. Les déclarations importées ne choisissent pas d'origine réseau.

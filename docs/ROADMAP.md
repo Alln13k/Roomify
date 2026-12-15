@@ -1,36 +1,15 @@
-## 1.0 · reprise bornée dans la Room Plan
+# 1.0 · étapes ouvertes
 
-Après le build de test 6ff0c8d, le moteur accepte une reprise avant le premier fragment de réponse en cas de limite ou de déconnexion signalée par le fournisseur. Les quotas déjà épuisés sont écartés. Le choix reste limité aux profils et modèles sélectionnés dans l'équipe et vérifiés au départ. Le rôle, l'objectif et les contributions filtrées sont conservés. Une erreur de permission, une réponse partielle ou l'absence de profil compatible ne déclenchent pas de nouvel essai. Le journal indique le profil de remplacement et le motif. Aucun changement de compte automatique dans la discussion ordinaire.
+Suivre le [plan V1](V1_PLAN.md) et les [résultats par fournisseur](V1_STATUS.md). La première candidate devra être compilée sur Windows après avance rapide de main, avec NSIS et .sig uniquement. Une seconde candidate est réservée aux corrections après essai. La stable demande un ordre explicite ultérieur d'Allan.
 
-Validation par tests de moteur et d'interface uniquement. Pas de compte réel. La livraison de la Room complète reste reportée.
+- 0 terminée. GitHub renvoie 26 publications dont 18 pré-releases sans latest.json. La stable est 0.8.1. La branche main reste à 1566639.
+- A partielle, livraison reportée. Capacités, filtres, modèles, transports texte et correction de l'envoi sans streaming développés. ACP authentifié, Cursor, OpenCode, Freebuff, installation universelle, logos officiels et essais d'isolation restent ouverts. Connexions Codex par clé via stdin désactivées, ChatGPT conservé.
+- B partielle, refonte complète reportée. Roue, grille et liste testées sous Chromium. Reste à reconstruire les autres écrans, vérifier les trois modes, les langues, le clavier et le contraste.
+- C expérimentale, livraison reportée. Revue Plan de deux à huit membres, file par compte, journal temporaire, arrêt et réaffectation bornée avant toute réponse. Aucun accès au projet. Worktrees, Build, approbations non bloquantes, reprise et fusion restent à développer.
+- D partielle, livraison reportée. Export Markdown sans écrasement. Validation native et fonctions annexes restantes hors candidate.
+- E partielle, publication reportée. SQLite corrigé, paquet Windows de validation sans signature, régression native et essais d'Allan à contrôler avant tout tag. Aucun changement de clé.
 
-## 1.0 · phase E partielle, publication reportée
-
-Le workflow manuel build-test accepte v1/hardening avec un travail Windows isolé, sans secret de signature, tag ou publication. La version 1.0.0-validation.1 identifie uniquement le paquet éphémère. Le dépôt et la stable restent en 0.8.1. Test de lancement, installation silencieuse, version et empreinte à contrôler dans Actions. Les chemins signés existants sont conservés.
-
-La CI complète du dernier SHA, les essais natifs sur comptes réels, la validation des phases A à D et le test d'Allan manquent. Ne pas avancer main, publier de RC ni toucher au manifeste. La procédure de rotation des clés appartient à Allan.
-
-## 1.0 · phase D partielle, livraison reportée
-
-Export Markdown d'une conversation avec Ctrl+M, via la palette ou le menu du fil. Lecture SQLite ordonnée hors pagination, corps en blocs de texte inertes, refus des marqueurs sensibles connus, limite de 16 Mio et création sans écrasement par dialogue natif. Aucune métadonnée de compte, référence ou journal ajouté. Le contenu saisi reste à vérifier avant partage. Tests ciblés UI et rendu SQLite isolé réussis, dialogue natif à valider. Impression, raccourcis personnalisés, notifications, tableau d'usage et skills reportés.
-
-## 1.0 · phase C expérimentale, livraison reportée
-
-Sur v1/room, interface de revue Plan reliée au moteur 95f1660. Équipe, compte, rôle, modèle, effort, consignes, journal en mémoire, roue, liste et arrêt global. 91 tests web passés. 120 captures Chromium avec données de test, cinq thèmes et trois largeurs. Pas de compte réel. La livraison reste bloquée par les scénarios non réalisés de coordination autonome, rotation, approbations non bloquantes, reprise, Build isolé et fusion. Aucun tag et aucune modification du canal stable.
-
-## 1.0 · phase B partielle, refonte globale reportée
-
-Composant de visualisation des agents sur v1/interface, sans activation dans l'application à cette étape. Roue, grille, liste, navigation clavier et indication du quota partagé. Les écrans historiques ne sont pas reconstruits. Pas de validation des trois modes ni de captures exhaustives. La phase C doit relier le composant à de vrais événements.
-
-## 1.0 en développement · phase A partielle, livraison reportée
-
-Recherche et filtres du catalogue, capacités, contrôle des modèles, explications de quota, API compatibles et locales sur v1/providers. 84 tests frontend, lint, formatage, build web et Clippy Windows croisé réussis. Quatre tests isolés du transport Rust avec serveur local réussis. La CI native et les essais avec comptes réels restent distincts.
-
-Reportés hors candidate faute de validation complète : ACP Gemini et OpenCode, Cursor, Freebuff, installation universelle, logos officiels, rotation autonome et refonte intégrale du registre. Pas d'activation de fournisseurs non vérifiés dans la stable. Aucun tag créé.
-
-## V1 · audit initial
-
-[Plan et preuves](V1_PLAN.md). Base main 1566639, stable publiée 0.8.1. Phase A à suivre. Aucune candidate 1.0 publiée. L'ancienne proposition de décaler la Room après la 1.0 est remplacée par la phase C.
+## Historique antérieur à la V1
 
 ## 0.8.0 · quatre plateformes
 
