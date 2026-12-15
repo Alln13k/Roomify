@@ -1,3 +1,22 @@
+## 0.8.0-rc.1 publiée · validation utilisateur en attente
+
+[Pré-release](https://github.com/Alln13k/Roomify/releases/tag/v0.8.0-rc.1) · [tag](https://github.com/Alln13k/Roomify/tree/v0.8.0-rc.1) · [procédure](test-0.8.0.md) · [fiches et contrat v3](providers.md)
+
+La stable reste 0.5.0. La mise à niveau 0.4.0 → 0.5.0 reste à tester par Allan. Aucune nouvelle stable ni autre candidate sans instruction. Les skills de feat/v0.7.0 restent séparés. Les points 0.6 reportés sont dans ROADMAP.md.
+
+- Commit 0fd8932, [CI branche](https://github.com/Alln13k/Roomify/actions/runs/49560605018) puis avance rapide de main et [CI main](https://github.com/Alln13k/Roomify/actions/runs/49562135960) réussies. 80 tests frontend et 82 Rust Windows. ESLint, Prettier, TypeScript, Vite, rustfmt et Clippy réussis.
+- Linux, 88 tests Rust et 80 tests frontend avec un seul worker Vitest. Deux passages parallèles avaient chacun échoué sur un test différent (attente de l’état vide des comptes puis délai de 5 s du test de préférences). Aucune assertion ni délai modifiés. Cause de ces dépassements non isolée.
+- [Build main](https://github.com/Alln13k/Roomify/actions/runs/49562135839) Windows x64, NSIS signé pour Tauri, installation silencieuse et version contrôlées. [Publication](https://github.com/Alln13k/Roomify/actions/runs/49564493891) depuis main. Deux fichiers publics retéléchargés, HTTP 200, SHA-256 comparé aux métadonnées et signature Tauri validée avec la clé publique identique à la 0.5.0. Pas de validation Authenticode. Les 17 pré-releases ne contenaient aucun latest.json lors du contrôle. GitHub Latest et le manifeste stable inchangé annoncent 0.5.0.
+
+| Fichier                              | SHA-256                                                          |
+| ------------------------------------ | ---------------------------------------------------------------- |
+| Roomify_0.8.0-rc.1_x64-setup.exe     | 7e90e9ed6b0cb6beb712595a17123b32717d836f96c270adbfab22e956df1eb5 |
+| Roomify_0.8.0-rc.1_x64-setup.exe.sig | 0b82d1aad04ebd144fdbdf82c25b379aba1325fb5793addd6a4a409c3201c98d |
+
+**Limite essentielle.** Codex reste le seul service directement intégré. La nouvelle interface publique roomify-text/1 accepte des clients natifs tiers compatibles, dont aucun n'est fourni. Le JSON seul ne permet pas de se connecter. Processus factice exclusivement en test. Sans client officiel compatible, marquer les étapes correspondantes non testées. La séparation réelle des comptes, la connexion, la reprise et la fermeture sur le PC d'Allan restent à contrôler. [Sondes des trois CLI](https://github.com/Alln13k/Roomify/actions/runs/49558633617) limitées à la version et à l'aide. Aucun compte réel, aucune conclusion de validation par Allan. Les quatre adaptateurs étudiés sont reportés.
+
+Les sections suivantes décrivent les états antérieurs.
+
 ## Contrôle des imports 0.8.0-rc.1
 
 Les définitions et programmes passent par les contrôles de chemins. Le registre conserve les approbations sans lancer les clients externes. Test supplémentaire de réouverture et de refus de substitution. [Procédure Windows](test-0.8.0.md). Régression en cours. Aucun compte réel utilisé.
