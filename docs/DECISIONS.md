@@ -1,5 +1,7 @@
 ## Phase B · travail intermédiaire
 
+Réutiliser l’index by_conversation et un curseur exclusif sur l’identifiant du message. Garder la hauteur des articles hors champ et les commandes qui ont le focus. Une copie de migration locale conserve les liens de comptes et doit rester privée. Elle ne sert pas de format d’échange. En l’absence de décisions nouvelles explicites, maintenir les restrictions des phases D et F.
+
 Différer les écrans et textes secondaires sans toucher aux contrôles de lancement. Conserver les préférences et la version de base tant qu’aucune candidate n’est prête. Distinguer taille du module initial et taille totale. Utiliser uniquement les compteurs officiels pour une future comparaison authentifiée, soumise à accord sur le budget. Aucune estimation convertie en consommation.
 
 ## Phase A · promotion autorisée

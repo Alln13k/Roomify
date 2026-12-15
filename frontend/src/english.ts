@@ -282,6 +282,7 @@ export const english = {
     nouveau_projet: "New project",
     projets_recents: "Recent projects",
     chargement: "Loading…",
+    earlierMessages: "Load earlier messages",
     projet: "Project",
     ctrl: "Ctrl +",
     ctrl_entree_pour_envoyer_echap_pour:

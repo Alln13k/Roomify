@@ -17,7 +17,7 @@ type Result<T> = std::result::Result<T, String>;
 const DB: &str = "Stockage des paramètres indisponible.";
 const NETWORK: &str = "Catalogue officiel temporairement indisponible.";
 const TRUST: &str = "Outil absent ou modifié. Vérifiez son origine puis approuvez-le dans Comptes.";
-#[derive(Serialize, Deserialize, Default)]
+#[derive(Serialize, Deserialize)]
 #[serde(default)]
 struct Saved {
     last_verified: Option<String>,
@@ -26,6 +26,33 @@ struct Saved {
     checked: Option<u64>,
     previous: Option<String>,
     history: Vec<String>,
+}
+impl Default for Saved {
+    fn default() -> Self {
+        Self {
+            policy: Policy::Notify,
+            last_verified: None,
+            latest: None,
+            checked: None,
+            previous: None,
+            history: Vec::new(),
+        }
+    }
+}
+#[test]
+fn fresh_cli_offers_updates_and_keeps_saved_choices() {
+    assert_eq!(Saved::default().policy, Policy::Notify);
+    assert_eq!(
+        serde_json::from_str::<Saved>("{}").unwrap().policy,
+        Policy::Notify
+    );
+    for policy in [Policy::Never, Policy::Notify, Policy::Auto] {
+        let value = serde_json::json!({"policy":policy});
+        assert_eq!(
+            serde_json::from_value::<Saved>(value).unwrap().policy,
+            policy
+        );
+    }
 }
 #[derive(Serialize)]
 pub struct Status {
@@ -261,10 +288,7 @@ pub async fn tool_update(
         .map(|s| serde_json::from_str(&s))
         .transpose()
         .map_err(|_| DB)?
-        .unwrap_or_else(|| Saved {
-            policy: Policy::Notify,
-            ..Saved::default()
-        });
+        .unwrap_or_default();
     if let Action::Configure { policy } = &action {
         saved.policy = *policy;
         save(&state, &key, &saved)?

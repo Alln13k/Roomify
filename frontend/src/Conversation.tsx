@@ -15,7 +15,7 @@ import { RefreshCw } from "lucide-react";
 import { useAttachments } from "./Attachments";
 import { refreshCatalog } from "./features/accounts/service";
 import { recheck, useAccounts } from "./features/accounts/store";
-import { Fragment, memo } from "react";
+import { memo, useLayoutEffect } from "react";
 import { WrapText, RotateCcw } from "lucide-react";
 import { Inspector } from "./Inspector";
 
@@ -207,6 +207,35 @@ export const Answer = memo(function Answer({ body }: { body: string }) {
     </Markdown>
   );
 });
+// Measure once on insertion. Keep the occupied height when expensive Markdown
+// and activity nodes leave the viewport. Never unmount a focused control.
+export function HistoryRow({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [height, reserve] = useState<number>();
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry || !node.isConnected) return;
+        if (entry.isIntersecting) reserve(undefined);
+        else if (
+          !node.contains(document.activeElement) &&
+          entry.boundingClientRect.height > 0
+        )
+          reserve(entry.boundingClientRect.height);
+      },
+      { root: node.closest(".messages"), rootMargin: "800px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref} style={{ display: "flow-root", height }}>
+      {height === undefined && children}
+    </div>
+  );
+}
 function readable(v: unknown): string {
   if (Array.isArray(v)) return v.map(readable).join("\n");
   if (v && typeof v === "object")
@@ -343,6 +372,10 @@ export function Conversation({
     (!models?.includes(choice) || (!!effort && !levels?.includes(effort)));
   const [capacity, measure] = useState<{ key: string; limit: number }>();
   const [history, set] = useState<Message[]>([]);
+  const [more, hasMore] = useState(false);
+  const [fetching, fetchingPage] = useState(false);
+  const generation = useRef(0);
+  const anchor = useRef<{ height: number; top: number } | null>(null);
   const [text, edit] = useState("");
   const [pending, start] = useState("");
   const [loading, loaded] = useState(true);
@@ -523,6 +556,41 @@ export function Conversation({
   const [copied, mark] = useState(-1);
   const [up, setUp] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = scroll.current;
+    if (el && anchor.current) {
+      el.scrollTop =
+        anchor.current.top + el.scrollHeight - anchor.current.height;
+      anchor.current = null;
+    }
+  }, [history]);
+  function replaceHistory(page: Message[]) {
+    generation.current++;
+    fetchingPage(false);
+    hasMore(page.length === 50);
+    set(page);
+  }
+  async function earlier() {
+    const before = history[0]?.messageId;
+    if (!before || fetching) return;
+    const current = generation.current;
+    fetchingPage(true);
+    try {
+      const page = await invoke<Message[]>("workspace", {
+        action: { kind: "earlier", id, before },
+      });
+      const el = scroll.current;
+      if (!el || generation.current !== current) return;
+      anchor.current = { height: el.scrollHeight, top: el.scrollTop };
+      setUp(true);
+      hasMore(page.length === 50);
+      set([...page, ...history]);
+    } catch {
+      if (current === generation.current) fail(t("conversation.history"));
+    } finally {
+      if (current === generation.current) fetchingPage(false);
+    }
+  }
   const current =
     choice ||
     frame.model ||
@@ -566,7 +634,7 @@ export function Conversation({
     let active = true;
     void invoke<Message[]>("workspace", { action: { kind: "history", id } })
       .then((m) => {
-        if (active) set(m);
+        if (active) replaceHistory(m);
       })
       .catch(() => fail(t("conversation.history")))
       .finally(() => {
@@ -574,6 +642,7 @@ export function Conversation({
       });
     return () => {
       active = false;
+      generation.current++;
       if (live.current)
         void invoke("control", { id, ticket: null, accept: false }).catch(
           () => {},
@@ -721,7 +790,7 @@ export function Conversation({
       start("");
       append("");
       try {
-        set(
+        replaceHistory(
           await invoke<Message[]>("workspace", {
             action: { kind: "history", id },
           }),
@@ -857,8 +926,13 @@ export function Conversation({
               <p>{uiText("decrivez_votre_demande_et_joignez_les")}</p>
             </div>
           )}
+          {more && (
+            <Button disabled={fetching} onClick={() => void earlier()}>
+              {uiText("earlierMessages")}
+            </Button>
+          )}
           {history.map((m, i) => (
-            <Fragment key={i}>
+            <HistoryRow key={m.messageId ?? i}>
               {m.created &&
                 (!i ||
                   !history[i - 1].created ||
@@ -902,11 +976,15 @@ export function Conversation({
                       onClick={() =>
                         void navigator.clipboard
                           .writeText(m.body)
-                          .then(() => mark(i))
+                          .then(() => mark(m.messageId ?? i))
                           .catch(() => fail(uiText("copie_impossible")))
                       }
                     >
-                      {copied === i ? uiText("copie") : <Copy />}
+                      {copied === (m.messageId ?? i) ? (
+                        uiText("copie")
+                      ) : (
+                        <Copy />
+                      )}
                     </Button>
                     {m.role === "user" && (
                       <Button
@@ -941,7 +1019,7 @@ export function Conversation({
                   <div className="prose">{m.body}</div>
                 )}
               </article>
-            </Fragment>
+            </HistoryRow>
           ))}
           {!pending &&
             frame.previews?.map((pic, i) => (

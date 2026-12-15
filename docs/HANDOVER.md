@@ -1,3 +1,7 @@
+## B · point intermédiaire sur perf/v0.6.0
+
+Pagination par curseur (50 messages), virtualisation des articles hors champ, WAL et copie SQLite contrôlée avant migration des bases existantes. La politique de nouvelle installation était déjà Proposer. Le même choix couvre désormais un champ manquant sans modifier les choix explicites. 81 tests Rust Linux réussis. CI Windows à vérifier au SHA de branche. Restent notamment export et restauration sans comptes, endurance et revue visuelle. Aucune publication à ce stade. Le passage 0.4 → 0.5 reste non validé. Claude indisponible, basculement manuel et expérimentation après la 1.0.
+
 # Phase B · sauvegarde sur perf/v0.6.0
 
 Base main 8ffbbf9. Seule la phase A est publiée. Aucune fusion ni publication de B. Version de travail encore 0.5.0. Découpage Comptes et À propos, composants Markdown stables, coloration nettoyée, script de tailles. 76 tests frontend locaux, lint et build réussis. [Mesures](performance.md), [protocole](token-efficiency.md), [test provisoire](test-0.6.0.md). Vérifier la CI du dernier SHA de branche avant reprise.

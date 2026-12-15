@@ -12,6 +12,39 @@ const MIGRATIONS: &[&str] = &[
 ];
 
 pub fn migrate(db: &mut Connection) -> Result<()> {
+    let current: usize = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    if current < MIGRATIONS.len()
+        && (current > 0
+            || db.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table')",
+                [],
+                |r| r.get::<_, bool>(0),
+            )?)
+    {
+        if let Some(path) = db.path().filter(|s| !s.is_empty()) {
+            let folder = std::path::Path::new(path)
+                .parent()
+                .ok_or_else(|| anyhow::anyhow!("Dossier de sauvegarde absent"))?;
+            let tmp = tempfile::Builder::new()
+                .prefix(".backup-")
+                .tempfile_in(folder)?;
+            db.backup(rusqlite::MAIN_DB, tmp.path(), None)?;
+            let check = Connection::open_with_flags(
+                tmp.path(),
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )?;
+            ensure!(
+                check.query_row("PRAGMA quick_check", [], |r| r.get::<_, String>(0))? == "ok",
+                "Sauvegarde invalide"
+            );
+            drop(check);
+            tmp.as_file().sync_all()?;
+            tmp.persist_noclobber(folder.join(format!(
+                "roomify-before-v{current}-{}.sqlite3",
+                uuid::Uuid::new_v4()
+            )))?;
+        }
+    }
     let tx = db.transaction()?;
     let version: usize = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
     ensure!(
@@ -76,6 +109,11 @@ pub fn open_data(root: &std::path::Path, old: &std::path::Path) -> Result<Connec
         copy_result?;
     }
     let mut db = Connection::open(target)?;
+    let mode: String = db.query_row("PRAGMA journal_mode=WAL", [], |r| r.get(0))?;
+    ensure!(
+        mode.eq_ignore_ascii_case("wal"),
+        "Journal SQLite indisponible"
+    );
     db.pragma_update(None, "foreign_keys", true)?;
     migrate(&mut db)?;
     Ok(db)
@@ -84,6 +122,36 @@ pub fn open_data(root: &std::path::Path, old: &std::path::Path) -> Result<Connec
 #[cfg(test)]
 mod migration_tests {
     use super::*;
+    #[test]
+    fn snapshot_preserves_wal_before_upgrade_and_is_not_repeated() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("roomify.sqlite3");
+        let old = Connection::open(&path)?;
+        old.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE settings(name TEXT PRIMARY KEY,value TEXT); PRAGMA user_version=1; INSERT INTO settings VALUES('language','en');")?;
+        let db = open_data(dir.path(), &path)?;
+        drop(old);
+        drop(db);
+        drop(open_data(dir.path(), &path)?);
+        let snapshots = std::fs::read_dir(dir.path())?
+            .filter_map(|e| e.ok())
+            .filter(|e| {
+                e.file_name()
+                    .to_string_lossy()
+                    .starts_with("roomify-before-")
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(snapshots.len(), 1);
+        let saved = Connection::open(snapshots[0].path())?;
+        assert_eq!(
+            saved.query_row("PRAGMA user_version", [], |r| r.get::<_, usize>(0))?,
+            1
+        );
+        assert_eq!(
+            saved.query_row("SELECT value FROM settings", [], |r| r.get::<_, String>(0))?,
+            "en"
+        );
+        Ok(())
+    }
     #[test]
     fn copies_existing_database_without_overwriting() -> Result<()> {
         let root = std::env::temp_dir().join(format!("roomify-migrate-{}", uuid::Uuid::new_v4()));

@@ -2,6 +2,8 @@
 
 ## En développement · phase B, non publiée
 
+Historique paginé et virtualisé, journal WAL, copie vérifiée avant migration et politique Proposer si le choix de mise à jour de la CLI est absent.
+
 Chargement différé des comptes et des documents intégrés. Conservation du retour à la ligne pendant le flux et nettoyage de la coloration syntaxique. Mesures du JavaScript dans docs/performance.md.
 
 ## 0.5.0 — stable

@@ -297,6 +297,10 @@ pub enum Action {
     History {
         id: String,
     },
+    Earlier {
+        id: String,
+        before: i64,
+    },
     Search {
         query: String,
     },
@@ -448,9 +452,20 @@ pub fn apply(
             }
             return Ok(json!(crate::continuity::threshold(db)?));
         }
-        History { id } => {
-            ensure!(id_ok(&id));
-            return rows(db,"SELECT json_object('messageId',m.id,'mode',m.effective_mode,'model',m.actual_model,'activity',json(m.activity),'role',m.role,'body',m.body,'created',m.created,'session',s.id,'account',s.label,'provider',s.provider_name,'providerId',s.provider,'reason',s.reason) FROM messages m LEFT JOIN provider_sessions s ON s.id=m.session WHERE m.conversation=? ORDER BY m.id",&id);
+        History { .. } | Earlier { .. } => {
+            let (id, before) = match action {
+                History { id } => (id, i64::MAX),
+                Earlier { id, before } => (id, before),
+                _ => unreachable!(),
+            };
+            ensure!(id_ok(&id) && before > 0);
+            let mut query=db.prepare("SELECT json_object('messageId',m.id,'mode',m.effective_mode,'model',m.actual_model,'activity',json(m.activity),'role',m.role,'body',m.body,'created',m.created,'session',s.id,'account',s.label,'provider',s.provider_name,'providerId',s.provider,'reason',s.reason) FROM messages m LEFT JOIN provider_sessions s ON s.id=m.session WHERE m.conversation=?1 AND m.id<?2 ORDER BY m.id DESC LIMIT 50")?;
+            let mut page = Vec::new();
+            for row in query.query_map(rusqlite::params![id, before], |r| r.get::<_, String>(0))? {
+                page.push(serde_json::from_str(&row?)?);
+            }
+            page.reverse();
+            return Ok(Value::Array(page));
         }
         Search { query } => {
             ensure!(query.len() <= 160);
@@ -515,6 +530,41 @@ pub async fn workspace(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn history_cursor_handles_new_rows_without_duplicates() -> Result<()> {
+        let mut db = Connection::open_in_memory()?;
+        crate::database::migrate(&mut db)?;
+        let id = Uuid::new_v4().to_string();
+        db.execute_batch("INSERT INTO projects(id,name,folder) VALUES('p','example','folder')")?;
+        db.execute(
+            "INSERT INTO conversations(id,project,title) VALUES(?,'p','test')",
+            [&id],
+        )?;
+        let insert = || {
+            db.execute(
+                "INSERT INTO messages(conversation,role,body) VALUES(?,'user','test')",
+                [&id],
+            )
+        };
+        for _ in 0..103 {
+            insert()?;
+        }
+        let run = |a| apply(&db, Path::new("."), a, None);
+        let first = run(Action::History { id: id.clone() })?;
+        assert_eq!(first.as_array().unwrap().len(), 50);
+        assert_eq!(first[0]["messageId"], 54);
+        insert()?;
+        let next = run(Action::Earlier {
+            id: id.clone(),
+            before: 54,
+        })?;
+        assert_eq!(next[49]["messageId"], 53);
+        assert_eq!(next[0]["messageId"], 4);
+        let last = run(Action::Earlier { id, before: 4 })?;
+        assert_eq!(last.as_array().unwrap().len(), 3);
+        assert_eq!(last[0]["messageId"], 1);
+        Ok(())
+    }
     #[test]
     fn upgrade_and_history() -> Result<()> {
         let mut db = Connection::open_in_memory()?;

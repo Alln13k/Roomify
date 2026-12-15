@@ -284,6 +284,7 @@ export const glossary = {
   nouveau_projet: "Nouveau projet",
   projets_recents: "Projets récents",
   chargement: "Chargement…",
+  earlierMessages: "Charger les messages précédents",
   projet: "Projet",
   ctrl: "Ctrl +",
   ctrl_entree_pour_envoyer_echap_pour:

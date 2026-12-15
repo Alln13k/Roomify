@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import {
   cleanup,
   fireEvent,
@@ -7,7 +7,47 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { AboutDocument, App } from "./App";
-import { Answer } from "./Conversation";
+import { Answer, HistoryRow } from "./Conversation";
+import { act } from "react";
+
+it("virtualise hors écran, protège le focus et libère l’observateur", () => {
+  let notify!: (visible: boolean) => void;
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(update: (events: unknown[]) => void) {
+        notify = (isIntersecting) =>
+          update([{ isIntersecting, boundingClientRect: { height: 145 } }]);
+      }
+      observe() {}
+      disconnect = disconnect;
+    },
+  );
+  try {
+    const view = render(
+      <HistoryRow>
+        <button>message</button>
+      </HistoryRow>,
+    );
+    const button = screen.getByRole("button");
+    button.focus();
+    act(() => notify(false));
+    expect(document.activeElement).toBe(button);
+    button.blur();
+    act(() => notify(false));
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(view.container.firstElementChild?.getAttribute("style")).toContain(
+      "145px",
+    );
+    act(() => notify(true));
+    expect(screen.getByRole("button").textContent).toBe("message");
+    view.unmount();
+    expect(disconnect).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 afterEach(cleanup);
 
