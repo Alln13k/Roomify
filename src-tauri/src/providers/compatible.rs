@@ -281,6 +281,7 @@ pub fn register(registry: &mut Registry) -> Result<(), RegistryError> {
     Ok(())
 }
 const ENDPOINTS: &[Endpoint] = &[
+    Endpoint::remote("deepseek.chat", "DeepSeek", "https://api.deepseek.com"),
     Endpoint::remote("mistral.chat", "Mistral", "https://api.mistral.ai/v1"),
     Endpoint {
         check_key: true,
