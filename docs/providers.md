@@ -2,6 +2,7 @@
 
 Texte uniquement, réponse finale sans flux, sans outils ni historique distant. Origines dans compatible.rs, aucune URL fournie par le frontend. GET models filtre les noms, sans garantie que chaque référence accepte le chat. POST chat/completions restitue le modèle annoncé et usage.total_tokens si disponible. Refus des réponses partielles, appels d'outils et redirections. Seules les erreurs catégorisées remontent. Vérification avec serveurs de test en boucle locale. Aucun compte réel validé.
 
+- [Mistral](https://docs.mistral.ai/api) · [conditions](https://mistral.ai/terms/). Origine https://api.mistral.ai/v1 avec clé individuelle. GET models sans clé a renvoyé 401. Aucun essai facturable.
 - [OpenRouter](https://openrouter.ai/docs/api/reference/overview) · [conditions](https://openrouter.ai/terms). GET /api/v1/key en plus du catalogue public. La clé reste dans le trousseau entre deux requêtes HTTPS. Envoi à des opérateurs tiers selon le routage OpenRouter.
 - [Ollama](https://docs.ollama.com/api/openai-compatibility) · [conditions](https://ollama.com/terms). Serveur personnel sans authentification sur la boucle locale IPv4, port 11434, sans proxy. Un profil de connexion par serveur. Le serveur choisi peut relayer des demandes à distance, vérifier les modèles et le service qui écoute avant l'envoi. La déconnexion ne ferme pas le serveur.
 
