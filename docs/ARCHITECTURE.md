@@ -5,3 +5,7 @@ Tauri 2 héberge une interface React/TypeScript/Vite sur WebView2 et un cœur Ru
 `src-tauri/src/main.rs` configure les commandes et le plugin de mise à jour. `commands.rs` orchestre les opérations ; `accounts.rs` et `database.rs` gèrent métadonnées et migrations SQLite ; `environment.rs` construit les dossiers isolés ; `process.rs` supervise les enfants directs ; `secrets.rs` utilise le trousseau Windows. `providers/` contient le registre, le trait générique et l’adaptateur Codex. Voir [providers.md](providers.md).
 
 Les migrations numérotées sont dans `src-tauri/migrations`, les capacités Tauri dans `src-tauri/capabilities`, la configuration et la CSP dans `tauri.conf.json`, les scripts dans `scripts/`, les workflows dans `.github/workflows/`. Projects.tsx et workspace.rs gèrent les projets. Conversation.tsx, conversation.rs et providers/session.rs gèrent les tours Codex et le flux IPC. Détails et limites dans [problèmes connus](KNOWN_ISSUES.md).
+
+## Reprise 0.8.0-rc.2 · frontière des adaptateurs
+
+Le registre fournit les capacités et les opérations par compte. Le cœur conserve le paquet de reprise manuelle, la persistance et le suivi des processus. Actuellement prepare_turn et stream_turn distinguent texte et app-server. Un autre client doit ajouter son propre transport côté providers, sans se faire passer pour Codex ni être envoyé par défaut vers app-server. Une définition texte ne constitue pas un adaptateur officiel. Ne jamais identifier un compte en lisant ses fichiers de connexion.

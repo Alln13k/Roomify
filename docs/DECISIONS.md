@@ -1,3 +1,7 @@
+## Ordre rc.2
+
+Allan a confirmé la poursuite avec les autres fournisseurs et l’interface quand une intégration centrale est bloquée. Conserver la séparation des branches et une seule candidate de validation. Les contrôles par processus ne valent pas validation par compte réel.
+
 ## Fournisseurs avant skills
 
 Phase sur feat/providers issue de main, indépendante de feat/v0.7.0. Contrat texte strict sans chemin ni argument en JSON, confirmation native à chaque lancement, pas de vérification automatique pour ces programmes. Le contrat impose un client de confiance compatible. Les quatre outils étudiés sont reportés pour les motifs détaillés dans providers.md.
