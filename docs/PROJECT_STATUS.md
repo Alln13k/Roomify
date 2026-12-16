@@ -1,3 +1,7 @@
+## v1/mac-performance · fluidité des discussions
+
+Base Cursor 9b27022. En automatique sur Mac, profil minimal jusqu’à quatre processeurs logiques, équilibré au-delà. Réduction des effets lourds, conservation des préférences explicites. Historique mémorisé et affichage groupé du flux. 103 tests web réussis. Mesures Chromium de développement dans docs/performance.md. Vérifier la CI et le ressenti sur MacBook Intel et Apple Silicon avant livraison. Pas de publication.
+
 ## v1/cursor · essai Windows
 
 Cursor Agent de cursor.com/install?win32=true, version 2026.12.15-99da7c2. Installation contrôlée, connexion terminal et Plan sur documents sélectionnés. Un profil. Aucun compte réel validé. Clippy Windows croisé réussi. Vérifier la CI et le parcours avec un vrai compte avant publication. Build, autres systèmes et multi-comptes Cursor reportés.

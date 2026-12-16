@@ -6,20 +6,22 @@ export const displayPath = (s: string = "") =>
     : s.startsWith("\\\\?\\")
       ? s.slice(4)
       : s;
-export const localDate = (s: string = "") =>
-  s
-    ? new Date(s.includes("T") ? s : s.replace(" ", "T") + "Z").toLocaleString(
-        locale,
-        {
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        },
-      )
-    : uiText("date_inconnue");
+// Creating a formatter for each message is particularly costly on WebKit.
+const clock = new Intl.DateTimeFormat(locale, {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+export function localDate(s = "") {
+  if (!s) return uiText("date_inconnue");
+  const date = new Date(s.includes("T") ? s : s.replace(" ", "T") + "Z");
+  return Number.isNaN(date.getTime())
+    ? uiText("date_inconnue")
+    : clock.format(date);
+}
 export const channel = (version: string) =>
   version.includes("-rc.")
     ? uiText("pre_release_rc") + version.split("-rc.")[1]

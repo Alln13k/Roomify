@@ -1,3 +1,5 @@
+import { effectProfile } from "./effectProfile";
+import { Sky } from "./Sky";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -84,4 +86,15 @@ it("garde le retour à la ligne et présente le dernier fragment pendant le flux
   expect(
     container.querySelector("pre.wrapCode code")?.textContent?.trim(),
   ).toBe("abcdef");
+});
+
+it("limits automatic Mac compositing while respecting explicit effects", () => {
+  expect(effectProfile("Automatique", true, 4)).toBe("Minimale");
+  expect(effectProfile("Automatique", true, 12)).toBe("Équilibrée");
+  expect(effectProfile("Automatique", false, 12)).toBe("Élevée");
+  expect(effectProfile("Élevée", true, 4)).toBe("Élevée");
+  const view = render(<Sky staticSky />);
+  expect(view.container.querySelector("svg")).toBeNull();
+  view.rerender(<Sky />);
+  expect(view.container.querySelector("feTurbulence")).toBeTruthy();
 });

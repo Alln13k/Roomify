@@ -18,7 +18,7 @@ import { RefreshCw } from "lucide-react";
 import { useAttachments } from "./Attachments";
 import { refreshCatalog } from "./features/accounts/service";
 import { recheck, useAccounts } from "./features/accounts/store";
-import { memo, useLayoutEffect } from "react";
+import { memo, useLayoutEffect, useMemo } from "react";
 import { WrapText, RotateCcw } from "lucide-react";
 import { Inspector } from "./Inspector";
 
@@ -399,6 +399,8 @@ export function Conversation({
   const [pending, start] = useState("");
   const [loading, loaded] = useState(true);
   const [answer, append] = useState("");
+  const channelOwner = useRef<Channel<Frame> | undefined>(undefined);
+  const streamPaint = useRef<number | undefined>(undefined);
   const [temporary, keepUntilNextTurn] = useState("");
   const [error, fail] = useState("");
   const [frame, update] = useState<Frame>({});
@@ -664,6 +666,9 @@ export function Conversation({
     return () => {
       active = false;
       generation.current++;
+      channelOwner.current = undefined;
+      window.clearTimeout(streamPaint.current);
+      streamPaint.current = undefined;
       if (live.current)
         void invoke("control", { id, ticket: null, accept: false }).catch(
           () => {},
@@ -710,7 +715,9 @@ export function Conversation({
     update({});
     const events = new Channel<Frame>();
     let first = true;
+    channelOwner.current = events;
     events.onmessage = (f) => {
+      if (channelOwner.current !== events) return;
       if (f.activity) update((prev) => ({ ...prev, activity: f.activity }));
       if (f.diagnostic) {
         diagnose(f.diagnostic);
@@ -753,7 +760,15 @@ export function Conversation({
           first = false;
         }
         received += f.delta;
-        append(received);
+        // Preserve every chunk immediately for persistence and temporary replies.
+        // Markdown only needs to be laid out once per short burst.
+        if (received.length === f.delta.length) append(received);
+        else if (streamPaint.current === undefined) {
+          streamPaint.current = window.setTimeout(() => {
+            streamPaint.current = undefined;
+            append(received);
+          }, 40);
+        }
       } else if (f.approval) {
         sound("autorisation");
         ask(f);
@@ -831,6 +846,9 @@ export function Conversation({
     } finally {
       query(undefined);
       live.current = false;
+      channelOwner.current = undefined;
+      window.clearTimeout(streamPaint.current);
+      streamPaint.current = undefined;
       ask(undefined);
       start("");
       append("");
@@ -874,6 +892,97 @@ export function Conversation({
       )}
     </small>
   );
+  // Keep the entire history stable on each keystroke or streaming delta.
+  const retryDisabled = !!pending || !!text;
+  const dates = useMemo(
+    () => history.map((m) => localDate(m.created)),
+    [history],
+  );
+  const historyItems = useMemo(() => {
+    return history.map((m, i) => (
+      <HistoryRow key={m.messageId ?? i}>
+        {m.created &&
+          (!i ||
+            !history[i - 1].created ||
+            dates[i - 1].slice(0, 10) !== dates[i].slice(0, 10)) && (
+            <div className="dateRule">{dates[i].slice(0, 10)}</div>
+          )}
+        {i > 0 && m.session !== history[i - 1].session && (
+          <div className="dateRule">
+            {labelText("switched")}{" "}
+            {history[i - 1].account ?? labelText("previous_account")} →{" "}
+            {m.account} · {history[i - 1].reason}
+          </div>
+        )}
+        <article className={m.role}>
+          <h3 className="row">
+            {m.role === "user" ? (
+              <>
+                <UserRound />
+                {uiText("vous")}
+              </>
+            ) : (
+              <>
+                <ProviderLogo id={m.providerId} />
+                <Clip text={m.account || account || uiText("codex")} />
+              </>
+            )}
+            <small>
+              {m.role === "user" && m.account ? m.account + " · " : ""}
+              {m.provider ??
+                providers.find((p) => p.id === m.providerId)?.name ??
+                labelText("unknown_provider")}{" "}
+              · {m.created && dates[i].slice(11)}
+            </small>
+            <span className="messageActions row">
+              <Button
+                title={uiText("copier_le_message")}
+                aria-label={uiText("copier_le_message")}
+                onClick={() =>
+                  void navigator.clipboard
+                    .writeText(m.body)
+                    .then(() => mark(m.messageId ?? i))
+                    .catch(() => fail(uiText("copie_impossible")))
+                }
+              >
+                {copied === (m.messageId ?? i) ? uiText("copie") : <Copy />}
+              </Button>
+              {m.role === "user" && (
+                <Button
+                  title={uiText("reessayer_reprendre_dans_le_brouillon")}
+                  aria-label={uiText("reessayer")}
+                  disabled={retryDisabled}
+                  onClick={() => {
+                    edit(m.body);
+                    document
+                      .querySelector<HTMLTextAreaElement>(".composer textarea")
+                      ?.focus();
+                  }}
+                >
+                  <RotateCcw />
+                </Button>
+              )}
+            </span>
+          </h3>
+          {m.mode === "text"
+            ? m.model && <small>{m.model}</small>
+            : m.mode && (
+                <small>
+                  {m.mode} · {m.model}
+                </small>
+              )}
+          {m.role === "assistant" ? (
+            <>
+              <Activity log={m.activity} message={m.messageId} />
+              <Answer body={m.body} />
+            </>
+          ) : (
+            <div className="prose">{m.body}</div>
+          )}
+        </article>
+      </HistoryRow>
+    ));
+  }, [history, dates, retryDisabled, account, copied, providers]);
   return (
     <div className="stage" onPaste={files.paste}>
       {files.overlay}
@@ -980,98 +1089,7 @@ export function Conversation({
               {uiText("earlierMessages")}
             </Button>
           )}
-          {history.map((m, i) => (
-            <HistoryRow key={m.messageId ?? i}>
-              {m.created &&
-                (!i ||
-                  !history[i - 1].created ||
-                  localDate(history[i - 1].created!).slice(0, 10) !==
-                    localDate(m.created).slice(0, 10)) && (
-                  <div className="dateRule">
-                    {localDate(m.created).slice(0, 10)}
-                  </div>
-                )}
-              {i > 0 && m.session !== history[i - 1].session && (
-                <div className="dateRule">
-                  {labelText("switched")}{" "}
-                  {history[i - 1].account ?? labelText("previous_account")} →{" "}
-                  {m.account} · {history[i - 1].reason}
-                </div>
-              )}
-              <article className={m.role}>
-                <h3 className="row">
-                  {m.role === "user" ? (
-                    <>
-                      <UserRound />
-                      {uiText("vous")}
-                    </>
-                  ) : (
-                    <>
-                      <ProviderLogo id={m.providerId} />
-                      <Clip text={m.account || account || uiText("codex")} />
-                    </>
-                  )}
-                  <small>
-                    {m.role === "user" && m.account ? m.account + " · " : ""}
-                    {m.provider ??
-                      providers.find((p) => p.id === m.providerId)?.name ??
-                      labelText("unknown_provider")}{" "}
-                    · {m.created && localDate(m.created).slice(11)}
-                  </small>
-                  <span className="messageActions row">
-                    <Button
-                      title={uiText("copier_le_message")}
-                      aria-label={uiText("copier_le_message")}
-                      onClick={() =>
-                        void navigator.clipboard
-                          .writeText(m.body)
-                          .then(() => mark(m.messageId ?? i))
-                          .catch(() => fail(uiText("copie_impossible")))
-                      }
-                    >
-                      {copied === (m.messageId ?? i) ? (
-                        uiText("copie")
-                      ) : (
-                        <Copy />
-                      )}
-                    </Button>
-                    {m.role === "user" && (
-                      <Button
-                        title={uiText("reessayer_reprendre_dans_le_brouillon")}
-                        aria-label={uiText("reessayer")}
-                        disabled={!!pending || !!text}
-                        onClick={() => {
-                          edit(m.body);
-                          document
-                            .querySelector<HTMLTextAreaElement>(
-                              ".composer textarea",
-                            )
-                            ?.focus();
-                        }}
-                      >
-                        <RotateCcw />
-                      </Button>
-                    )}
-                  </span>
-                </h3>
-                {m.mode === "text"
-                  ? m.model && <small>{m.model}</small>
-                  : m.mode && (
-                      <small>
-                        {m.mode} · {m.model}
-                      </small>
-                    )}
-                {m.role === "assistant" ? (
-                  <>
-                    <Activity log={m.activity} message={m.messageId} />
-                    <Answer body={m.body} />
-                  </>
-                ) : (
-                  <div className="prose">{m.body}</div>
-                )}
-              </article>
-            </HistoryRow>
-          ))}
+          {historyItems}
           {!pending &&
             frame.previews?.map((pic, i) => (
               <PictureView key={i} index={i} initial={pic} />

@@ -2414,3 +2414,13 @@ main > .toastStack:empty {
   background: var(--accent);
   border-radius: 8px;
 }
+
+/* Keep the glass tint, but avoid recompositing overlapping blur layers in WebKit. */
+.app[data-light-compositing="true"] :is(.glass, .rmx-menu, dialog),
+.app[data-light-compositing="true"] dialog::backdrop {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.app[data-light-compositing="true"] .rmx-AI * {
+  animation: none !important;
+}

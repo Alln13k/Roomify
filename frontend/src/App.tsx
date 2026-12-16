@@ -1,10 +1,11 @@
 import { ProviderLogo } from "./ProviderLogo";
 
-import { unixDesktop } from "./platform";
+import { mac, unixDesktop } from "./platform";
 import { Choice } from "./Choice";
 import { glossary } from "./strings";
 import { labelText, locale } from "./i18n";
 import { uiText } from "./i18n";
+import { effectProfile } from "./effectProfile";
 import { Sky } from "./Sky";
 import { Tabs } from "./components/uiverse/Tabs";
 import { Vertical } from "./components/uiverse/Vertical";
@@ -458,14 +459,9 @@ export function App() {
       document.documentElement.style.removeProperty("font-size");
     };
   }, [size]);
-  const profile =
-    level === glossary.automatique
-      ? navigator.hardwareConcurrency <= 2
-        ? glossary.minimale
-        : navigator.hardwareConcurrency >= 8
-          ? glossary.elevee
-          : glossary.equilibree
-      : level;
+  const profile = effectProfile(level, mac, navigator.hardwareConcurrency);
+  const still = !!(off || system || reduce || profile === glossary.minimale);
+  const lightCompositing = mac && profile !== glossary.elevee;
   const audio = mix(),
     write = useMode((s) => s.activeWrite);
   useEffect(() => {
@@ -573,6 +569,7 @@ export function App() {
         }
         data-mini={mini}
         data-level={profile}
+        data-light-compositing={lightCompositing}
         data-compact={dense}
         data-lines={lines}
         data-still={
@@ -595,7 +592,7 @@ export function App() {
         }}
       >
         <div className="skyHost">
-          <Sky />
+          <Sky staticSky={still || lightCompositing} />
         </div>
         <header className="title">
           <div className="row brand">

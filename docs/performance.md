@@ -1,3 +1,16 @@
+# Profil Mac et historique · v1/mac-performance
+
+Comparaison locale de deux builds Vite avec TAURI_ENV_PLATFORM=macos, avant (9b27022) et après, via Chromium 156 sous Linux. Pour reproduire, exécuter `CHROMIUM=/usr/bin/chromium node scripts/compare-history.mjs chemin/avant/dist chemin/apres/dist`. Cinq paires alternées. Fenêtre 1220 × 900, animations réduites, données de test, thème Nuit, historique de 200 messages. Le délai d’ouverture court du retour du jeu de données jusqu’à deux frames après insertion. Le test de saisie mesure une rafale synthétique de 20 événements input en attendant une microtâche après chacun. Il exclut le temps de peinture à l’écran et ne représente pas une latence de frappe physique.
+
+| Mesure en ms       | Avant | Après |
+| ------------------ | ----- | ----- |
+| Ouverture, médiane | 446,8 | 277,5 |
+| Rafale, médiane    | 1 516 | 49,1  |
+
+Ouvertures avant 682,5 / 446,8 / 392,3 / 554,6 / 420,3 et après 204,8 / 277,5 / 301,1 / 258,7 / 287,6. Rafales avant 1 722,1 / 1 516 / 1 420 / 1 638,3 / 1 504,3 et après 37,2 / 49 / 49,1 / 89,8 / 80,8.
+
+Contrôler sur Mac réel avec WebKit, en Automatique puis en Élevée, en branchant et débranchant le secteur. Comparer repos, saisie, défilement et flux. Ces chiffres ne mesurent ni le GPU Retina, ni la batterie, ni les éventuels plantages de la version de bureau.
+
 # Windows x64 · installateurs de validation
 
 Deux builds sur runners Windows GitHub Actions. Numéro temporaire 1.0.0-validation.1, aucune signature de mise à jour ni diffusion. Les deux installateurs ont passé la vérification GUI, l’installation silencieuse et la lecture de version. Les jobs de relecture ont comparé le SHA-256 du ZIP au digest GitHub et celui du NSIS au relevé SHA256SUMS.txt, sans réexécution.
