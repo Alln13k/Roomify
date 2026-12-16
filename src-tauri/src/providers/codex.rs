@@ -379,6 +379,13 @@ impl Provider for CodexProvider {
         &'a self,
         account: &'a str,
     ) -> ProviderFuture<'a, (tokio::process::Command, std::fs::File, String)> {
+        self.agent_command(account, &self.provider_id)
+    }
+    fn agent_command<'a>(
+        &'a self,
+        account: &'a str,
+        provider: &'a str,
+    ) -> ProviderFuture<'a, (tokio::process::Command, std::fs::File, String)> {
         Box::pin(async move {
             let version = self
                 .detect()
@@ -390,7 +397,7 @@ impl Provider for CodexProvider {
             if parsed < [0, 173, 0] {
                 return Err(ProviderError::Unsupported);
             }
-            let home = environment::account_home(&self.data_root, &self.provider_id, account)
+            let home = environment::account_home(&self.data_root, provider, account)
                 .map_err(|_| ProviderError::OperationFailed)?;
             let guard = self.verify_executable().await?;
             let mut cmd = tokio::process::Command::new(&self.executable);
@@ -424,6 +431,7 @@ impl Provider for CodexProvider {
                 logout: true,
                 isolated_config: true,
                 streaming: self.sessions,
+                agent_runtime: self.sessions && self.provider_id == "openai.codex",
                 text_only: false,
                 quota: self.sessions,
                 model_selection: self.sessions,

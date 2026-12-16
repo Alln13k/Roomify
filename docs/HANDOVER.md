@@ -1,3 +1,7 @@
+## v1/provider-tools · Agent de projet via Codex CLI
+
+Développement expérimental pour sept origines Responses. Vérifier la CLI Codex, choisir un modèle compatible, puis activer l’option en discussion. 40 tests Rust dans un harnais isolé, quatre parcours frontend, build web et Clippy Windows croisé réussis. Vérifier les CI, notamment les installateurs Windows et la mise à jour des paquets Linux qui a échoué avant compilation sur 61b9188. Aucun modèle réel validé.
+
 ## v1/provider-tools · Installation des CLI
 
 Installation Windows du paquet Codex complet et des CLI autonomes Gemini, OpenCode et Freebuff, en plus de Claude et Antigravity. Liens officiels pour les serveurs locaux. Build web, tests du catalogue et Clippy Windows croisé réussis. Vérifier le job Windows des six paquets après le push. Pas de connexion Cursor, OpenCode ou Freebuff annoncée.

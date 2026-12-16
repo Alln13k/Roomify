@@ -196,11 +196,22 @@ pub async fn exchange(
 }
 async fn exchange_platform(
     r: impl AsyncRead + Unpin,
+    w: impl AsyncWrite + Unpin,
+    req: Request,
+    controls: mpsc::Receiver<Control>,
+    emit: impl FnMut(Value) -> Result<()>,
+    windows: bool,
+) -> Result<String> {
+    routed(r, w, req, controls, emit, windows, None).await
+}
+pub(super) async fn routed(
+    r: impl AsyncRead + Unpin,
     mut w: impl AsyncWrite + Unpin,
     req: Request,
     mut controls: mpsc::Receiver<Control>,
     mut emit: impl FnMut(Value) -> Result<()>,
     windows: bool,
+    target: Option<super::project_agent::Target>,
 ) -> Result<String> {
     let mut reader = BufReader::new(r);
     send(&mut w,json!({"id":1,"method":"initialize","params":{"clientInfo":{"name":"roomify","version":env!("CARGO_PKG_VERSION")},"capabilities":{"experimentalApi":true}}})).await?;
@@ -274,7 +285,10 @@ async fn exchange_platform(
                     // can persist implicit trust in Codex 0.177.4 (thread_processor.rs:1573).
                     // Always require the returned cwd to match before starting any turn.
                     let mut params = json!({"developerInstructions":req.instructions,"approvalPolicy":policy(&req),"approvalsReviewer":"user","sandbox":if req.write{"workspace-write"}else{"read-only"}});
-                    if req.probe_only {
+                    if let Some(target) = target {
+                        params["modelProvider"] = json!(target.id());
+                    }
+                    if req.probe_only || target.is_some() {
                         params["ephemeral"] = json!(true);
                     }
                     if let Some(model) = &req.model {
@@ -290,6 +304,9 @@ async fn exchange_platform(
                     send(&mut w, json!({"method":name,"id":2,"params":params})).await?;
                 }
                 2 => {
+                    if let Some(target) = target {
+                        target.verify(result)?;
+                    }
                     let protection = verify_session(result, &req, windows.then_some(readiness));
                     if req.write {
                         let sandbox = match result["sandbox"]["type"].as_str() {
@@ -438,7 +455,7 @@ async fn exchange_platform(
                     emit(json!({"contextWindow":window}))?
                 }
             }
-            "account/rateLimits/updated" => {
+            "account/rateLimits/updated" if target.is_none() => {
                 emit(json!({"windows":super::codex_rpc::windows(&p["rateLimits"])}))?
             }
             "item/completed" if !req.write && p["item"]["type"] == "plan" => {
@@ -495,19 +512,22 @@ async fn exchange_platform(
                 if !output.is_empty() && crate::activity::safe(&output) {
                     emit(json!({"output":output}))?
                 }
-                // Best effort, bounded, using the same isolated child. Never recheck credentials.
-                if let Ok(Ok(snapshot)) = tokio::time::timeout(Duration::from_secs(3), async {
-                    send(&mut w, json!({"method":"account/rateLimits/read","id":5})).await?;
-                    loop {
-                        let v = packet(&mut reader).await?;
-                        if v["id"] == 5 {
-                            break Ok::<_, &str>(v["result"]["rateLimits"].clone());
+                // Never attribute ChatGPT quota windows to a third-party endpoint.
+                if target.is_none() {
+                    // Best effort, bounded, using the same isolated child. Never recheck credentials.
+                    if let Ok(Ok(snapshot)) = tokio::time::timeout(Duration::from_secs(3), async {
+                        send(&mut w, json!({"method":"account/rateLimits/read","id":5})).await?;
+                        loop {
+                            let v = packet(&mut reader).await?;
+                            if v["id"] == 5 {
+                                break Ok::<_, &str>(v["result"]["rateLimits"].clone());
+                            }
                         }
+                    })
+                    .await
+                    {
+                        emit(json!({"windows":super::codex_rpc::windows(&snapshot)}))?
                     }
-                })
-                .await
-                {
-                    emit(json!({"windows":super::codex_rpc::windows(&snapshot)}))?
                 }
                 return match p["turn"]["status"].as_str() {
                     Some("completed") if !text.is_empty() => Ok(text),
@@ -539,6 +559,48 @@ mod tests {
             images: vec![],
         }
     }
+    #[tokio::test]
+    async fn routed_project_verifies_destination_before_turn_and_never_uses_chatgpt_quota() {
+        let target =
+            super::super::project_agent::Target::from_origin("http://127.0.0.1:11434/v1").unwrap();
+        for correct in [false, true] {
+            let mut req = request();
+            req.model = Some("test:4b".into());
+            let (_tx, rx) = mpsc::channel(1);
+            let reply=[
+                json!({"id":1,"result":{}}),
+                json!({"id":2,"result":{"model":"test:4b","modelProvider":if correct{target.id()}else{"openai"},"thread":{"id":uuid::Uuid::new_v4()},"approvalPolicy":"untrusted","approvalsReviewer":"user","sandbox":{"type":"readOnly","networkAccess":false},"cwd":"project"}}),
+                json!({"id":3,"result":{"turn":{"id":"a"}}}),
+                json!({"method":"account/rateLimits/updated","params":{"rateLimits":{"primary":{"usedPercent":35}}}}),
+                json!({"method":"item/agentMessage/delta","params":{"delta":"bonjour"}}),
+                json!({"method":"turn/completed","params":{"turn":{"status":"completed"}}}),
+            ].map(|e|format!("{e}\n")).join("");
+            let mut output = vec![];
+            let res = routed(
+                reply.as_bytes(),
+                &mut output,
+                req,
+                rx,
+                |e| {
+                    assert!(e.get("windows").is_none());
+                    Ok(())
+                },
+                false,
+                Some(target),
+            )
+            .await;
+            let sent = String::from_utf8(output).unwrap();
+            assert!(sent.contains(target.id()));
+            assert!(!sent.contains("account/rateLimits/read"));
+            assert_eq!(sent.contains("turn/start"), correct);
+            if correct {
+                assert_eq!(res.unwrap(), "bonjour");
+            } else {
+                assert!(res.unwrap_err().contains("fournisseur"));
+            }
+        }
+    }
+
     #[test]
     fn image_effort_and_unchanged_review_policy() {
         let mut req = request();

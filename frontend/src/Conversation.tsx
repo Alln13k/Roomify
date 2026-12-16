@@ -362,7 +362,14 @@ export function Conversation({
       (p) => p.id === s.accounts.find((a) => a.id === accountId)?.providerId,
     ),
   );
-  const textOnly = !!activeProvider?.capabilities?.textOnly;
+  const supportsAgent = !!activeProvider?.capabilities?.projectAgent;
+  const engineReady = useAccounts((s) =>
+    s.providers.some((p) => p.available && p.capabilities.agentRuntime),
+  );
+  const [agentProfile, setAgentProfile] = useState<string>();
+  const agentActive =
+    supportsAgent && engineReady && !!accountId && agentProfile === accountId;
+  const textOnly = !!activeProvider?.capabilities?.textOnly && !agentActive;
   const requiresModel = activeProvider?.capabilities?.modelRequired;
   const textMode = activeProvider?.description || labelText("text_only");
   const meta = useMetadata((s) => s[accountId ?? ""]);
@@ -478,10 +485,11 @@ export function Conversation({
     diagnose(undefined);
     authorize(undefined);
     confirmFull(false);
+    setAgentProfile(undefined);
     enable(false);
     setPlan("");
     showGuide(false);
-  }, [accountId]);
+  }, [accountId, id]);
 
   useEffect(() => {
     if (!ready) return;
@@ -757,7 +765,8 @@ export function Conversation({
         write: build,
         options: {
           ...(switching ? { transfer } : {}),
-          automatic: !textOnly && useMode.getState().automatic,
+          ...(agentActive ? { project_agent: true } : {}),
+          automatic: !agentActive && !textOnly && useMode.getState().automatic,
           ...(build && full ? { full } : {}),
           ...(localStorage.getItem("roomify.output")
             ? { output_limit: Number(localStorage.getItem("roomify.output")) }
@@ -1176,6 +1185,41 @@ export function Conversation({
               </Button>
             </div>
           )}
+          {supportsAgent &&
+            (engineReady ? (
+              <>
+                <label className="row">
+                  <input
+                    type="checkbox"
+                    checked={agentActive}
+                    disabled={!!pending || !ready}
+                    onChange={(e) => {
+                      setAgentProfile(e.target.checked ? accountId : undefined);
+                      authorize(undefined);
+                      enable(false);
+                      setPlan("");
+                      update({});
+                    }}
+                  />
+                  {locale === "en-US"
+                    ? "Project agent via Codex CLI"
+                    : "Agent de projet via Codex CLI"}
+                </label>
+                {agentActive && (
+                  <small>
+                    {locale === "en-US"
+                      ? "Requires Responses and tool support. Each turn starts a new session. The approved Codex CLI receives your API key if needed. Project data can reach the selected provider."
+                      : "Le modèle doit accepter Responses et les outils. Une session par tour. La CLI Codex approuvée reçoit votre clé API si nécessaire. Des données du projet peuvent être transmises au fournisseur choisi."}
+                  </small>
+                )}
+              </>
+            ) : (
+              <small>
+                {locale === "en-US"
+                  ? "Approve Codex CLI in Accounts to use the project agent."
+                  : "Vérifiez la CLI Codex dans Comptes pour activer l’agent de projet."}
+              </small>
+            ))}
           {textOnly && <small>{textMode}</small>}
           {!textOnly && !full && (
             <small>
@@ -1215,7 +1259,9 @@ export function Conversation({
                   value={choice}
                   onChange={(v) => save(preference, v)}
                   items={[
-                    { value: "", label: uiText("automatique") },
+                    ...(requiresModel
+                      ? []
+                      : [{ value: "", label: uiText("automatique") }]),
                     ...(models ?? []).map((value) => ({
                       value,
                       label: value,
@@ -1238,7 +1284,9 @@ export function Conversation({
                       : []),
                   ]}
                 >
-                  {models?.length && !models.includes("gpt-6.3-astra") ? (
+                  {!agentActive &&
+                  models?.length &&
+                  !models.includes("gpt-6.3-astra") ? (
                     <small>{uiText("gpt_6_3_astra_absent_sur")}</small>
                   ) : null}
                 </Choice>
@@ -1272,7 +1320,7 @@ export function Conversation({
                           : uiText("build"),
                       detail: uiText("modifier_le_projet"),
                     },
-                    ...(!unixDesktop
+                    ...(!unixDesktop && !agentActive
                       ? [
                           {
                             value: labelText("full_access"),

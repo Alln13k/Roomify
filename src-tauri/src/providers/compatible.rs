@@ -198,14 +198,21 @@ async fn receive(request: reqwest::RequestBuilder, chat: bool) -> Reply<Value> {
     Err(BAD)
 }
 impl Provider for Endpoint {
+    fn project_target(&self) -> Option<project_agent::Target> {
+        project_agent::Target::from_origin(self.root)
+    }
     fn descriptor(&self) -> Descriptor {
         Descriptor {
             id: self.id.into(),
             name: self.name.into(),
-            description: format!(
-                "{} · texte seul, sans accès aux fichiers · tours indépendants",
-                self.name
-            ),
+            description: if self.project_target().is_some() {
+                format!("{} · chat direct sans fichiers · agent Plan/Build via la CLI Codex approuvée avec un modèle compatible Responses et outils",self.name)
+            } else {
+                format!(
+                    "{} · texte seul, sans accès aux fichiers · tours indépendants",
+                    self.name
+                )
+            },
             icon: "terminal".into(),
             integration_version: "1".into(),
             available: true,
@@ -219,6 +226,7 @@ impl Provider for Endpoint {
                 single_account: self.local,
                 model_selection: true,
                 model_required: true,
+                project_agent: self.project_target().is_some(),
                 team_plan: true,
                 startup_check: true,
                 cancellation: true,

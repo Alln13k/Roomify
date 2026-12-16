@@ -5,6 +5,7 @@ pub mod codex_rpc;
 pub mod compatible;
 pub mod custom;
 pub mod gemini;
+pub mod project_agent;
 pub mod session;
 pub mod terminal;
 pub mod text;
@@ -41,6 +42,10 @@ pub struct Capabilities {
     pub tool_detection: bool,
     #[serde(default)]
     pub cli_installer: bool,
+    #[serde(default)]
+    pub project_agent: bool,
+    #[serde(default)]
+    pub agent_runtime: bool,
     #[serde(default)]
     pub cli_present: bool,
     #[serde(default)]
@@ -187,6 +192,16 @@ impl TextApi {
 }
 
 pub trait Provider: Send + Sync {
+    fn project_target(&self) -> Option<project_agent::Target> {
+        None
+    }
+    fn agent_command<'a>(
+        &'a self,
+        _account: &'a str,
+        _provider: &'a str,
+    ) -> ProviderFuture<'a, (tokio::process::Command, std::fs::File, String)> {
+        Box::pin(async { Err(ProviderError::Unsupported) })
+    }
     fn text_api(&self) -> Option<TextApi> {
         None
     }

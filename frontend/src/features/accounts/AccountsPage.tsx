@@ -467,6 +467,10 @@ export function AccountsPage() {
                         {[
                           p.capabilities.accountLogin && uiText("compte"),
                           p.capabilities.apiKey && labelText("api_key"),
+                          p.capabilities.projectAgent &&
+                            (en
+                              ? "Project agent via Codex CLI"
+                              : "Agent de projet via Codex CLI"),
                         ]
                           .filter(Boolean)
                           .join(" · ") || labelText("unavailable")}{" "}

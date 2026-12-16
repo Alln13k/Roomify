@@ -1,3 +1,15 @@
+## Agent de projet via Codex CLI · option expérimentale
+
+Dans Comptes, faire détecter et approuver la CLI officielle Codex. Dans une discussion avec un modèle compatible, cocher « Agent de projet via Codex CLI ». Le compte sélectionné fournit le modèle. Aucun abonnement ChatGPT requis pour ce chemin. Le chat direct reste disponible. Les changements de profil réinitialisent cette option.
+
+Le moteur officiel utilise le [protocole app-server](https://developers.openai.com/codex/app-server/) et un [fournisseur Responses](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/core/config.schema.json) sur une origine fixe. Dossier de configuration propre au compte, tour éphémère, réseau du bac à sable fermé, vérification du fournisseur, du modèle, du dossier et des approbations avant le prompt. Plan en lecture seule ou Build avec approbations. Aucun Accès complet. Aucun quota ChatGPT attribué au tiers. La Room reste distincte.
+
+- Sans clé sur boucle locale uniquement · [Ollama](https://docs.ollama.com/api/openai-compatibility) et [LM Studio](https://lmstudio.ai/docs/developer/openai-compat/responses).
+- Avec clé API utilisateur · [OpenRouter](https://openrouter.ai/docs/cookbook/coding-agents/codex-cli), [Groq](https://console.groq.com/docs/responses-api), [Mistral](https://docs.mistral.ai/llms/api/endpoint/responses/llms.txt), [Together](https://docs.together.ai/docs/inference/responses-api) et [xAI](https://docs.grok.com/developers/model-capabilities/text/comparison). La CLI approuvée reçoit la clé du trousseau par variable de processus. Exclusion explicite de la variable pour les commandes, instantanés shell et hooks désactivés. Refus des configurations .codex/config.toml rencontrées dans le projet. Ne choisir qu’un binaire officiel et un projet de confiance.
+- L’API Responses n’est pas à elle seule une garantie de compatibilité des modèles, des outils, des paramètres ou des offres. Aucun renvoi automatique au chat et aucun transfert vers OpenAI après échec. DeepSeek n’est pas inscrit sur ces routes. Le protocole Chat Completions seul ne suffit pas.
+
+Vérifications locales avec le vrai client Codex 0.177.3 et un serveur Responses de test sur la boucle locale, avec et sans clé synthétique. Pas de service payant ni de modèle local réel testé. Contrôler chaque service et son modèle sur un dépôt jetable avant toute distribution.
+
 ## Windows x64 · installation depuis le catalogue
 
 L’installateur accepte uniquement l’identifiant du fournisseur. Confirmation native, PowerShell visible sans profil, répertoire temporaire, SHA-512 avant extraction, contrôle de version dans un environnement séparé puis déplacement sans écrasement vers LOCALAPPDATA/Roomify/tools. Aucun changement de PATH. L’approbation du binaire pour les conversations reste distincte.

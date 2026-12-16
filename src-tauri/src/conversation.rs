@@ -80,6 +80,8 @@ pub struct Options {
     #[serde(default)]
     automatic: bool,
     #[serde(default)]
+    project_agent: bool,
+    #[serde(default)]
     full: Option<String>,
     #[serde(default)]
     output_limit: Option<usize>,
@@ -202,7 +204,27 @@ pub async fn ask(
         }
     }
     let effort = effort.or_else(|| target.and_then(|m| report.features.defaults.get(m).cloned()));
-    let text_only = provider.descriptor().capabilities.text_only;
+    let agent = if options.project_agent {
+        if options.full.is_some()
+            || options.automatic
+            || options.summarize
+            || effort.is_some()
+            || model.is_none()
+        {
+            return Err(
+                "L’agent de projet exige un modèle et des approbations individuelles.".into(),
+            );
+        }
+        thread = None;
+        Some(
+            provider
+                .project_target()
+                .ok_or("Agent indisponible pour ce fournisseur.")?,
+        )
+    } else {
+        None
+    };
+    let text_only = agent.is_none() && provider.descriptor().capabilities.text_only;
     if text_only && (write || !attachments.is_empty() || refs.trim() != "[]" || options.summarize) {
         return Err(
             "Ce compte accepte uniquement du texte. Retirez les références et les pièces jointes."
@@ -296,7 +318,19 @@ pub async fn ask(
         log.push(json!({"kind":"Effort demandé","state":level}))
     }
 
-    let prepared = if provider.text_api().is_some() {
+    let prepared = if let Some(target) = agent {
+        let runtime = state
+            .providers
+            .read()
+            .map_err(|_| DB)?
+            .get("openai.codex")
+            .map_err(|_| CLI)?;
+        Some(
+            target
+                .prepare(runtime.as_ref(), &owner, &account.provider_id, &req)
+                .await?,
+        )
+    } else if provider.text_api().is_some() {
         None
     } else {
         Some(crate::providers::prepare_turn(provider.as_ref(), &owner, cwd, write).await?)
@@ -415,8 +449,11 @@ pub async fn ask(
         let _registration = crate::process::owned::track(&child).ok_or(CLI)?;
         let out = child.stdout.take().ok_or(CLI)?;
         let stdin = child.stdin.take().ok_or(CLI)?;
-        let result =
-            crate::providers::stream_turn(provider.as_ref(), out, stdin, req, rx, record).await;
+        let result = if let Some(target) = agent {
+            target.exchange(out, stdin, req, rx, record).await
+        } else {
+            crate::providers::stream_turn(provider.as_ref(), out, stdin, req, rx, record).await
+        };
         let _ = child.kill().await;
         let _ = child.wait().await;
         result
