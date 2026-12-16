@@ -2,3 +2,4 @@ src-tauri/gen
 src-tauri/target
 dist
 package-lock.json
+frontend/src/logos/*.svg
