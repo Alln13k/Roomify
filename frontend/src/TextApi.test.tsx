@@ -165,3 +165,30 @@ it("opts into the local agent with individual approvals and a required model", a
     ),
   );
 });
+
+it("offers an explicit file review without enabling Build or folder access", async () => {
+  await openChat("google.gemini");
+  const [base] = useAccounts.getState().providers;
+  act(() => {
+    useAccounts.setState({
+      providers: [
+        {
+          ...base,
+          capabilities: {
+            ...base.capabilities,
+            documents: true,
+            inlineImages: true,
+          },
+        },
+      ],
+    });
+  });
+  expect(
+    screen.getByRole("button", { name: "Joindre des fichiers pour la revue" }),
+  ).toBeTruthy();
+  expect(screen.getByText(/quatre aperçus/)).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Joindre un dossier" }),
+  ).toBeNull();
+  expect(screen.queryByText("Build")).toBeNull();
+});

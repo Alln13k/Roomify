@@ -370,6 +370,7 @@ export function Conversation({
   const agentActive =
     supportsAgent && engineReady && !!accountId && agentProfile === accountId;
   const textOnly = !!activeProvider?.capabilities?.textOnly && !agentActive;
+  const reviewMode = textOnly && activeProvider?.capabilities?.documents;
   const requiresModel = activeProvider?.capabilities?.modelRequired;
   const textMode = activeProvider?.description || labelText("text_only");
   const meta = useMetadata((s) => s[accountId ?? ""]);
@@ -674,6 +675,7 @@ export function Conversation({
       return;
     if (
       textOnly &&
+      !reviewMode &&
       (files.files.length ||
         (references.length && !(switching && transfer && !transfer.references)))
     ) {
@@ -1221,6 +1223,17 @@ export function Conversation({
               </small>
             ))}
           {textOnly && <small>{textMode}</small>}
+          {reviewMode && (
+            <small>
+              {locale === "en-US"
+                ? "Only confirmed file copies are sent. Up to 12 items, 128 KiB of UTF-8 text. No folder or write access."
+                : "Seules les copies confirmées sont envoyées. 12 fichiers maximum, 128 Kio de texte UTF-8. Aucun dossier ni écriture."}{" "}
+              {activeProvider?.capabilities.inlineImages &&
+                (locale === "en-US"
+                  ? "Up to four image previews."
+                  : "Jusqu’à quatre aperçus d’images.")}
+            </small>
+          )}
           {!textOnly && !full && (
             <small>
               {write
@@ -1396,7 +1409,7 @@ export function Conversation({
             value={text}
             rows={1}
             placeholder={
-              (textOnly
+              (textOnly && !reviewMode
                 ? labelText("text_prompt")
                 : t("conversation.message")) + uiText("ctrl_entree")
             }
@@ -1406,6 +1419,20 @@ export function Conversation({
             onChange={(e) => edit(e.target.value)}
           />
           <div className="row">
+            {reviewMode && (
+              <Button
+                className="attachPlus"
+                aria-label={
+                  locale === "en-US"
+                    ? "Attach files for review"
+                    : "Joindre des fichiers pour la revue"
+                }
+                disabled={!!pending || files.busy}
+                onClick={files.pick}
+              >
+                <Plus />
+              </Button>
+            )}
             {!textOnly && (
               <>
                 {" "}

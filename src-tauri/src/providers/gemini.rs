@@ -126,7 +126,7 @@ impl Provider for Gemini {
         Descriptor {
             id: ID.into(),
             name: "Gemini · Google AI Studio".into(),
-            description: "Clé API · texte seul, sans accès aux fichiers · tours indépendants"
+            description: "Clé API · documents et images sur accord, sans outils · tours indépendants"
                 .into(),
             icon: "terminal".into(),
             integration_version: "1".into(),
@@ -139,10 +139,11 @@ impl Provider for Gemini {
                 team_plan: true,
                 startup_check: true,
                 cancellation: true,
-                api_notice: Some("Clé Google AI Studio stockée dans le trousseau système. Les clés d’un même projet Google partagent leurs limites. Les messages peuvent être facturés. Texte seul, sans accès aux fichiers.".into()),
+                api_notice: Some("Clé Google AI Studio stockée dans le trousseau système. Les clés d’un même projet Google partagent leurs limites. Les messages peuvent être facturés. Copies de documents et d’images sur accord. Aucun outil projet.".into()),
                 status: true,
                 logout: true,
                 isolated_config: true,
+                documents:true, inline_images:true,
                 text_only: true,
                 ..Default::default()
             },
@@ -175,7 +176,7 @@ pub async fn turn(
     mut rx: tokio::sync::mpsc::Receiver<session::Control>,
     mut emit: impl FnMut(Value) -> Result<(), &'static str>,
 ) -> Result<String, &'static str> {
-    if r.write || r.full || !r.images.is_empty() || r.effort.is_some() {
+    if r.write || r.full || r.automatic || r.effort.is_some() {
         return Err(BAD);
     }
     let model = r
@@ -183,7 +184,7 @@ pub async fn turn(
         .filter(|m| valid(m))
         .ok_or("Choisissez un modèle Gemini.")?;
     let key = crate::secrets::retrieve(id).map_err(|_| OFFLINE)?;
-    let mut payload = json!({"contents":[{"role":"user","parts":[{"text":r.input}]}]});
+    let mut payload = image_payload(r.input, r.images)?;
     if !r.instructions.is_empty() {
         payload["systemInstruction"] = json!({"parts":[{"text":r.instructions}]});
     }
@@ -291,4 +292,22 @@ async fn mock_server_returns_only_safe_errors() -> anyhow::Result<()> {
         server.join().unwrap();
     }
     Ok(())
+}
+
+fn image_payload(input: String, images: Vec<String>) -> Result<Value, &'static str> {
+    let mut parts = vec![json!({"text":input})];
+    for image in images {
+        let data = image.strip_prefix("data:image/png;base64,").ok_or(BAD)?;
+        parts.push(json!({"inlineData":{"mimeType":"image/png","data":data}}));
+    }
+    Ok(json!({"contents":[{"role":"user","parts":parts}]}))
+}
+#[test]
+fn images_are_inlined_without_local_paths() {
+    let body = image_payload("Décris".into(), vec!["data:image/png;base64,QUJD".into()]).unwrap();
+    assert_eq!(
+        body["contents"][0]["parts"][1]["inlineData"]["data"],
+        "QUJD"
+    );
+    assert!(image_payload("Décris".into(), vec!["file:///test.png".into()]).is_err());
 }

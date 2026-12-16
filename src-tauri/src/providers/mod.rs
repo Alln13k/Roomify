@@ -45,6 +45,10 @@ pub struct Capabilities {
     #[serde(default)]
     pub project_agent: bool,
     #[serde(default)]
+    pub documents: bool,
+    #[serde(default)]
+    pub inline_images: bool,
+    #[serde(default)]
     pub agent_runtime: bool,
     #[serde(default)]
     pub cli_present: bool,

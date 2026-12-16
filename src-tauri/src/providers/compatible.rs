@@ -206,10 +206,10 @@ impl Provider for Endpoint {
             id: self.id.into(),
             name: self.name.into(),
             description: if self.project_target().is_some() {
-                format!("{} · chat direct sans fichiers · agent Plan/Build via la CLI Codex approuvée avec un modèle compatible Responses et outils",self.name)
+                format!("{} · chat avec documents sur accord · agent Plan/Build via la CLI Codex approuvée avec un modèle compatible Responses et outils",self.name)
             } else {
                 format!(
-                    "{} · texte seul, sans accès aux fichiers · tours indépendants",
+                    "{} · documents sur accord, sans outils · tours indépendants",
                     self.name
                 )
             },
@@ -230,6 +230,8 @@ impl Provider for Endpoint {
                 team_plan: true,
                 startup_check: true,
                 cancellation: true,
+                documents: true,
+                inline_images: false,
                 text_only: true,
                 api_notice: Some(if self.local {
                     format!("Serveur local {} sans clé. Un profil par serveur. Vérifiez le processus qui écoute sur ce port avant l'envoi. La déconnexion ne l'arrête pas.",self.root)

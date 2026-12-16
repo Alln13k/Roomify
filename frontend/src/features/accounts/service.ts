@@ -15,6 +15,8 @@ export interface ProviderDescriptor {
     toolDetection: boolean;
     cliInstaller?: boolean;
     projectAgent?: boolean;
+    documents?: boolean;
+    inlineImages?: boolean;
     agentRuntime?: boolean;
     cliPresent?: boolean;
     managedCli?: string | null;

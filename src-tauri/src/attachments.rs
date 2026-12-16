@@ -77,7 +77,25 @@ fn protected(path: &Path) -> bool {
                 .to_string_lossy()
                 .to_ascii_lowercase()
                 .as_str(),
-            ".codex"
+            ".claude"
+                | ".gemini"
+                | ".cursor"
+                | ".opencode"
+                | ".antigravity"
+                | ".config"
+                | ".local"
+                | ".kube"
+                | ".gnupg"
+                | "oauth_creds.json"
+                | "credentials.json"
+                | "credentials"
+                | "cookies"
+                | "login data"
+                | ".env"
+                | ".env.local"
+                | ".env.production"
+                | ".env.development"
+                | ".codex"
                 | ".ssh"
                 | ".aws"
                 | "auth.json"
@@ -851,4 +869,157 @@ fn job(
         let _ = dir.keep();
     }
     Ok(list)
+}
+
+/// Approved attachment tickets and validated project references only. Build
+/// the exact outbound copy before consent so a later edit cannot change it.
+pub struct Review {
+    pub documents: Vec<serde_json::Value>,
+    pub images: Vec<String>,
+}
+
+pub fn review_files(
+    paths: &[PathBuf],
+    pasted: &[String],
+    images_allowed: bool,
+    provider: &str,
+    approve: impl FnOnce(String) -> bool,
+) -> Result<Review> {
+    const UNSAFE:&str="Revue refusée. Sélectionnez uniquement des fichiers source ou documents UTF-8 sans secret, sans dossier.";
+    const LIMIT: usize = 128 * 1024;
+    if paths.len() + pasted.len() > 12 {
+        return Err("Maximum de 12 documents par envoi.");
+    }
+    let mut review = Review {
+        documents: vec![],
+        images: vec![],
+    };
+    let mut labels = Vec::new();
+    let mut total = 0;
+    for (path, paste) in paths
+        .iter()
+        .map(|p| (p.as_path(), false))
+        .chain(pasted.iter().map(|p| (Path::new(p), true)))
+    {
+        let name = if paste {
+            "Presse-papiers"
+        } else {
+            path.file_name().and_then(|n| n.to_str()).ok_or(UNSAFE)?
+        };
+        if !paste
+            && (protected(path)
+                || sensitive(path)
+                || !crate::activity::safe(name)
+                || name.contains(char::is_control))
+        {
+            return Err(UNSAFE);
+        }
+        let ext = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let meta = fs::symlink_metadata(path).map_err(|_| PATH)?;
+        regular(&meta)?;
+        if !meta.is_file() {
+            return Err(UNSAFE);
+        }
+        if paste || matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "gif" | "webp") {
+            if !images_allowed {
+                return Err("Ce fournisseur ne déclare pas de prise en charge des images.");
+            }
+            if review.images.len() >= 4 || meta.len() > 12 * 1024 * 1024 {
+                return Err("Limite de quatre images, 12 Mio maximum par image.");
+            }
+            // Rasterize and strip metadata. No file path or original EXIF goes to the API.
+            review.images.push(thumbnail(path)?);
+            labels.push(format!("• {name} (aperçu PNG)"));
+        } else {
+            if !matches!(
+                ext.as_str(),
+                "rs" | "ts"
+                    | "tsx"
+                    | "js"
+                    | "jsx"
+                    | "mjs"
+                    | "cjs"
+                    | "vue"
+                    | "svelte"
+                    | "css"
+                    | "scss"
+                    | "html"
+                    | "md"
+                    | "txt"
+                    | "py"
+                    | "java"
+                    | "c"
+                    | "h"
+                    | "cpp"
+                    | "go"
+                    | "cs"
+                    | "kt"
+                    | "swift"
+                    | "rb"
+                    | "php"
+                    | "sql"
+                    | "xml"
+                    | "yaml"
+                    | "yml"
+                    | "toml"
+                    | "json"
+            ) {
+                return Err(UNSAFE);
+            }
+            let mut body = String::new();
+            open(path)?
+                .take((LIMIT - total + 1) as u64)
+                .read_to_string(&mut body)
+                .map_err(|_| UNSAFE)?;
+            total += body.len();
+            if total > LIMIT {
+                return Err("Les documents dépassent 128 Kio au total.");
+            }
+            if !crate::activity::safe(&body) {
+                return Err(UNSAFE);
+            }
+            labels.push(format!("• {name} ({} octets)", body.len()));
+            review
+                .documents
+                .push(serde_json::json!({"name":name,"content":body}));
+        }
+    }
+    if !approve(format!("Envoyer ces copies à {provider} ?\n{}\n\nLe fournisseur recevra le contenu, sans le chemin local. Vérifiez notamment les secrets visibles sur les images. La réponse ne sera pas conservée dans Roomify.",labels.join("\n"))){return Err("Envoi annulé.");}
+    Ok(review)
+}
+
+#[test]
+fn review_is_bounded_and_frozen_before_native_consent() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("view.ts");
+    fs::write(&file, "let a = 1").unwrap();
+    let files = std::slice::from_ref(&file);
+    assert!(review_files(files, &[], false, "test", |_| false).is_err());
+    let sent = review_files(files, &[], false, "test", |info| {
+        assert!(info.contains("view.ts"));
+        fs::write(&file, "changed").unwrap();
+        true
+    })
+    .unwrap();
+    assert_eq!(sent.documents[0]["content"], "let a = 1");
+    assert!(!sent.documents[0]
+        .to_string()
+        .contains(dir.path().to_str().unwrap()));
+    for text in ["password=synthetic".into(), "a".repeat(131073)] {
+        fs::write(&file, text).unwrap();
+        assert!(review_files(files, &[], false, "test", |_| panic!()).is_err());
+    }
+    assert!(review_files(&[dir.path().to_owned()], &[], false, "test", |_| panic!()).is_err());
+    assert!(review_files(
+        &[dir.path().join("auth.json")],
+        &[],
+        false,
+        "test",
+        |_| panic!()
+    )
+    .is_err());
 }

@@ -1,3 +1,7 @@
+## v1/provider-tools · Revue de fichiers
+
+Fichiers explicitement confirmés et images réencodées sur Gemini et Claude. 100 tests web réussis. Clippy Windows croisé réussi avant extraction du test de sérialisation Gemini. Vérifier les essais natifs sur Windows et le refus de pièces jointes par modèle.
+
 ## v1/provider-tools · Agent de projet via Codex CLI
 
 Développement expérimental pour sept origines Responses. Vérifier la CLI Codex, choisir un modèle compatible, puis activer l’option en discussion. 40 tests Rust dans un harnais isolé, quatre parcours frontend, build web et Clippy Windows croisé réussis. Vérifier les CI, notamment les installateurs Windows et la mise à jour des paquets Linux qui a échoué avant compilation sur 61b9188. Aucun modèle réel validé.

@@ -285,7 +285,7 @@ impl Provider for Native {
             description: if self.google() {
                 "Plan · compte Windows partagé avec agy · un seul compte · sans reprise"
             } else {
-                "Texte sans outils · profils isolés · sans reprise"
+                "Documents et images sur accord · sans outils ni reprise"
             }
             .into(),
             icon: "terminal".into(),
@@ -305,6 +305,8 @@ impl Provider for Native {
                 team_plan: !self.google(),
                 startup_check: true,
                 streaming: true,
+                documents: true,
+                inline_images: !self.google(),
                 text_only: true,
                 ..Default::default()
             },
@@ -408,7 +410,7 @@ pub async fn exchange(
     if req.write
         || req.full
         || req.probe_only
-        || !req.images.is_empty()
+        || (google && !req.images.is_empty())
         || req
             .model
             .as_ref()
@@ -425,8 +427,17 @@ pub async fn exchange(
         };
         let input = if google {
             json!({"event":"user","message":{"content":content}})
-        } else {
+        } else if req.images.is_empty() {
             json!({"type":"user","message":{"role":"user","content":content}})
+        } else {
+            let mut blocks = vec![json!({"type":"text","text":content})];
+            for image in &req.images {
+                let data = image
+                    .strip_prefix("data:image/png;base64,")
+                    .ok_or(INVALID)?;
+                blocks.push(json!({"type":"image","source":{"type":"base64","media_type":"image/png","data":data}}));
+            }
+            json!({"type":"user","message":{"role":"user","content":blocks}})
         };
         stdin
             .write_all(format!("{input}\n").as_bytes())

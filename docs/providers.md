@@ -1,3 +1,7 @@
+## Documents et images en discussion
+
+Les adaptateurs intégrés Gemini, Claude Code, Antigravity et les API compatibles acceptent des fichiers sélectionnés. Limites de 12 fichiers et 128 Kio de texte UTF-8. Les dossiers, liens et contenus suspects sont refusés. Les aperçus PNG pour [Gemini](https://ai.google.dev/gemini-api/docs/image-understanding) et [Claude](https://platform.claude.com/docs/en/build-with-claude/vision) sont réencodés à 720 × 480 maximum, quatre images au plus. Une confirmation native rappelle la destination et la liste des fichiers. Les copies envoyées sont figées avant confirmation. Le filtrage ne sait pas repérer les secrets visibles sur une image. La réponse reste temporaire dans Roomify. Aucun accès général au projet ou droit d’écriture par cette voie. Les images nécessitent un modèle compatible, certaines offres peuvent les refuser.
+
 ## Agent de projet via Codex CLI · option expérimentale
 
 Dans Comptes, faire détecter et approuver la CLI officielle Codex. Dans une discussion avec un modèle compatible, cocher « Agent de projet via Codex CLI ». Le compte sélectionné fournit le modèle. Aucun abonnement ChatGPT requis pour ce chemin. Le chat direct reste disponible. Les changements de profil réinitialisent cette option.
