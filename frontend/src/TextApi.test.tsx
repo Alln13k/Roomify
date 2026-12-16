@@ -187,6 +187,8 @@ it("offers an explicit file review without enabling Build or folder access", asy
     screen.getByRole("button", { name: "Joindre des fichiers pour la revue" }),
   ).toBeTruthy();
   expect(screen.getByText(/quatre aperçus/)).toBeTruthy();
+  expect(screen.getByText(/les copies de fichiers confirmées/)).toBeTruthy();
+  expect(screen.queryByText(/Aucune référence de fichier/)).toBeNull();
   expect(
     screen.queryByRole("button", { name: "Joindre un dossier" }),
   ).toBeNull();

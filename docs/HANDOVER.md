@@ -1,3 +1,7 @@
+## v1/provider-tools · Consentement et diagnostic
+
+Les copies de fichiers confirmées sont annoncées dans la discussion. 5 tests TextApi réussis. Les six versions Windows sont vérifiées dans le job 153198791509. Linux atteint désormais cargo test et échoue au commit c09cf16. Identifier le test ou le code du compilateur par les annotations du nouveau job.
+
 ## v1/provider-tools · OpenCode Console
 
 La fiche OpenCode accepte une clé API Console par profil. Chat direct et agent via Codex sur les modèles Responses déclarés par OpenCode. Aucun accès aux identifiants de la CLI. 41 tests Rust isolés réussis. CI Linux limitée aux sources Ubuntu officielles après deux échecs apt, sans retirer de contrôle. Tester la connexion réelle et les actions Windows.

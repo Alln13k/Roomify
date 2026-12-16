@@ -456,8 +456,9 @@ export function AccountsPage() {
                   {p.capabilities.singleAccount &&
                     p.capabilities.toolDetection && (
                       <small>
-                        Un seul compte, car agy partage la connexion Windows.
-                        Roomify ne reprend pas les tours précédents.
+                        {en
+                          ? "One account. Isolation between agy logins has not been verified on Windows. Each turn is independent."
+                          : "Un seul compte. L’isolation des connexions agy sous Windows reste à vérifier. Chaque tour est indépendant."}
                       </small>
                     )}
                   {(p.available || p.capabilities.toolDetection) && (

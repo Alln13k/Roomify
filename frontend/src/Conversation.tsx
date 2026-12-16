@@ -1397,7 +1397,13 @@ export function Conversation({
           {error && <div role="alert">{error}</div>}
           {textOnly && (
             <details>
-              <summary>{labelText("text_review")}</summary>
+              <summary>
+                {reviewMode
+                  ? locale === "en-US"
+                    ? "The provider receives your message, these instructions and any confirmed file copies."
+                    : "Le fournisseur reçoit le message, ces instructions et les copies de fichiers confirmées."
+                  : labelText("text_review")}
+              </summary>
               <pre>{switching ? transfer?.instructions : instructions}</pre>
             </details>
           )}
