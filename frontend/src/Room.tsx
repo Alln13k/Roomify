@@ -219,6 +219,7 @@ export function Room() {
       accountId: used.account,
       account:
         account?.displayName ?? tr("Choisir un compte", "Select account"),
+      providerId: p?.id,
       provider: p?.name ?? "–",
       model:
         event?.model ??

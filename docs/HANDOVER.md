@@ -1,3 +1,7 @@
+## v1/provider-tools · Identité des fournisseurs
+
+14 logos locaux issus de Lobe Icons 1.107.0 dans le catalogue, les comptes, les messages et la Room. Les fournisseurs inconnus gardent un pictogramme neutre. Build web et 14 tests ciblés réussis. Aucune publication.
+
 # Passation V1 · v1/hardening
 
 Le code applicatif se termine à 9264ddf. La branche cumule v1/audit, v1/providers, v1/interface, v1/room et v1/utilities. Ne pas repartir de feat/providers. Le dépôt reste versionné 0.8.1. Aucun tag 1.0, aucune fusion, aucune publication V1. [Bilan par fournisseur et preuves](V1_STATUS.md).

@@ -9,27 +9,12 @@ import { Glow } from "../../components/uiverse/Glow";
 import { Manager } from "./Manager";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Plus,
-  Users,
-  Terminal,
-  Box,
-  Sparkles,
-  Command,
-  MousePointer2,
-  CodeXml,
-} from "lucide-react";
+import { Plus, Users } from "lucide-react";
+import { ProviderLogo } from "../../ProviderLogo";
 import { Button, Modal } from "../../ui";
 import { accountService, type ProviderDescriptor } from "./service";
 import { useAccounts } from "./store";
 
-const marks: Record<string, typeof Terminal> = {
-  "openai.codex": Command,
-  "anthropic.claude-code": Sparkles,
-  "cursor.agent": MousePointer2,
-  "google.gemini": Box,
-  "opencode.cli": CodeXml,
-};
 function Details({ text }: { text: string }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -392,11 +377,11 @@ export function AccountsPage() {
                 "anthropic.claude-code",
                 "google.antigravity",
               ].includes(p.id);
-              const Mark = marks[p.id] ?? Terminal;
+
               return (
                 <section className="tile stack rmx-glasscard" key={p.id}>
                   <h3 className="row">
-                    <Mark aria-hidden />
+                    <ProviderLogo id={p.id} size={24} />
                     <span>{p.name}</span>
                   </h3>
                   <small className="providerState" data-ready={p.available}>

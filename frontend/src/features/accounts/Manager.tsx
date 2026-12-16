@@ -1,3 +1,5 @@
+import { ProviderLogo } from "../../ProviderLogo";
+
 import { labelText } from "../../i18n";
 import { uiText } from "./../../i18n";
 import { Square } from "../../components/uiverse/Square";
@@ -8,13 +10,7 @@ import { Choice } from "../../Choice";
 import { useInspection } from "./store";
 import { localDate } from "../../display";
 import { sound } from "../../sound";
-import {
-  Terminal,
-  MoreHorizontal,
-  CheckCircle,
-  RefreshCw,
-  Info,
-} from "lucide-react";
+import { MoreHorizontal, CheckCircle, RefreshCw, Info } from "lucide-react";
 import { useMetadata, remaining } from "./metadata";
 import { motion } from "motion/react";
 import { useState, useRef } from "react";
@@ -270,6 +266,7 @@ export function Manager({
         return (
           <section key={id} aria-label={source?.name ?? id}>
             <div className="group row">
+              <ProviderLogo id={id} size={24} />
               <h2>{source?.name ?? id}</h2>
               <span className="count" title={uiText("profiles")}>
                 {group.filter(match).length}
@@ -310,7 +307,7 @@ export function Manager({
                     disabled={!!busy}
                     onClick={() => inspect(a.id)}
                   >
-                    <Terminal />
+                    <ProviderLogo id={a.providerId} />
                     <Clip text={a.displayName} />
                   </Glass>
                   <div>

@@ -1,3 +1,5 @@
+import { ProviderLogo } from "./ProviderLogo";
+
 import { unixDesktop } from "./platform";
 import { locale } from "./i18n";
 import { glossary } from "./strings";
@@ -953,7 +955,11 @@ export function Conversation({
           )}
           {!loading && !history.length && !pending && (
             <div className="empty">
-              <Bot />
+              {activeProvider ? (
+                <ProviderLogo id={activeProvider.id} size={30} />
+              ) : (
+                <Bot />
+              )}
               <h2>{uiText("nouvelle_conversation")}</h2>
               <p>{uiText("decrivez_votre_demande_et_joignez_les")}</p>
             </div>
@@ -990,7 +996,7 @@ export function Conversation({
                     </>
                   ) : (
                     <>
-                      <Bot />
+                      <ProviderLogo id={m.providerId} />
                       <Clip text={m.account || account || uiText("codex")} />
                     </>
                   )}

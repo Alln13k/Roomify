@@ -1,3 +1,5 @@
+import { ProviderLogo } from "./ProviderLogo";
+
 import {
   CheckCircle2,
   Circle,
@@ -25,6 +27,7 @@ export type Member = {
   name: string;
   role: string;
   provider: string;
+  providerId?: string;
   accountId: string;
   account: string;
   model: string;
@@ -187,6 +190,7 @@ export function TeamView({
                   {label}
                 </span>
                 <small>
+                  {m.providerId && <ProviderLogo id={m.providerId} size={13} />}{" "}
                   {shared && <Users size={12} />} {m.provider} · {m.account}
                 </small>
                 <small>{m.model}</small>
