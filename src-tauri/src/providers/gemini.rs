@@ -147,7 +147,7 @@ impl Provider for Gemini {
                 ..Default::default()
             },
             install_command: None,
-            installation_url: None,
+            installation_url: Some("https://geminicli.com/docs/get-started/installation/".into()),
         }
     }
     fn login_with_api_key<'a>(

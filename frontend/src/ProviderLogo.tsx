@@ -1,4 +1,5 @@
 import { Terminal } from "lucide-react";
+import freebuff from "./logos/freebuff.png";
 import codex from "./logos/codex.svg";
 import claudecode from "./logos/claudecode.svg";
 import antigravity from "./logos/antigravity.svg";
@@ -38,6 +39,8 @@ export function ProviderLogo({
   id?: string;
   size?: number;
 }) {
+  if (id === "freebuff.cli")
+    return <img width={size} height={size} aria-hidden alt="" src={freebuff} />;
   const mark = id && logos.get(id);
   if (!mark) return <Terminal size={size} aria-hidden />;
   return (

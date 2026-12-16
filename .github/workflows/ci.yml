@@ -45,6 +45,11 @@ jobs:
           Invoke-WebRequest 'https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.31-6688508300099584/windows-x64/cli_windows_x64.exe' -OutFile "$bin/agy.exe"
           "ROOMIFY_EMPTY_TOOLS=$bin" >> $env:GITHUB_ENV
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Validate official Windows packages in a disposable directory
+        if: github.ref == 'refs/heads/v1/provider-tools' && github.event_name == 'push'
+        env:
+          ROOMIFY_TEST_PACKAGES: "1"
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml installer::windows_packages_without_accounts -- --nocapture
       - run: cargo build --locked --manifest-path src-tauri/Cargo.toml
       - name: Check prerelease NSIS on Windows without publishing
         if: github.ref == 'refs/heads/wip/rc3'

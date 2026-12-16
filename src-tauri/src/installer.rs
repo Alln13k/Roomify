@@ -1,5 +1,10 @@
 //! Windows only. Provider IDs select fixed commands, never shell input.
 use crate::providers::terminal::{CLAUDE, GOOGLE};
+pub const CODEX: &str = "openai.codex";
+pub const GEMINI: &str = "google.gemini";
+pub const OPEN_CODE: &str = "opencode.cli";
+pub const FREEBUFF: &str = "freebuff.cli";
+pub const IDS: [&str; 6] = [GOOGLE, CLAUDE, CODEX, GEMINI, OPEN_CODE, FREEBUFF];
 struct Package {
     url: &'static str,
     hash: &'static str,
@@ -7,22 +12,65 @@ struct Package {
     version: &'static str,
 }
 fn package(id: &str) -> Result<Package, &'static str> {
-    match id{
- GOOGLE=>Ok(Package{url:"https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.31-6688508300099584/windows-x64/cli_windows_x64.exe",hash:"3908c615d207cade5a119d94c91dfd00de7e23013fffa5fc7892911991de0fe9a24bd4b0a68a191fdf0cc510d44eb03dfd1ddd801973ee62bc5218986782a65f",file:"agy.exe",version:"1.5.31"}),
- CLAUDE=>Ok(Package{url:"https://registry.npmjs.org/@anthropic-ai/claude-code-win32-x64/-/claude-code-win32-x64-2.1.347.tgz",hash:"vzXroKHb0puGbXM+di816WKxdRh307fgvvjmxJKVCR31XqQkgHBW4wSZHAdmRS7nMta+VpZT68+aNmbwk72a8g==",file:"claude.exe",version:"2.1.347"}),
+    match id {
+ GOOGLE => Ok(Package {
+url: "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.31-6688508300099584/windows-x64/cli_windows_x64.exe",
+hash: "3908c615d207cade5a119d94c91dfd00de7e23013fffa5fc7892911991de0fe9a24bd4b0a68a191fdf0cc510d44eb03dfd1ddd801973ee62bc5218986782a65f",
+file: "agy.exe",
+version: "1.5.31",
+}),
+ CLAUDE => Ok(Package {
+url: "https://registry.npmjs.org/@anthropic-ai/claude-code-win32-x64/-/claude-code-win32-x64-2.1.347.tgz",
+hash: "vzXroKHb0puGbXM+di816WKxdRh307fgvvjmxJKVCR31XqQkgHBW4wSZHAdmRS7nMta+VpZT68+aNmbwk72a8g==",
+file: "claude.exe",
+version: "2.1.347",
+}),
+ CODEX => Ok(Package {
+url: "https://registry.npmjs.org/@openai/codex/-/codex-0.177.4-win32-x64.tgz",
+hash: "0d8b300c6fffe45e84d7f6b9835eb2999579971e7fcdd862634b48306aa3da660e0f6fcb3b7ff29ae6ea8cffc715d31f62fdcbc77d2662bcfc171fd8b1c2fe76",
+file: "codex/bin/codex.exe",
+version: "0.177.4",
+}),
+ GEMINI => Ok(Package {
+url: "https://registry.npmjs.org/@google/gemini-cli/-/gemini-cli-0.73.0.tgz",
+hash: "83984a094f08c4b952f0f4c37f277dd639043bdb7984ceb88e0687aa2b741082ef6f95cfa5a991dbbd434f017c235796b09d73d7cf4378cf647748620860ad09",
+file: "gemini/bundle/gemini.js",
+version: "0.73.0",
+}),
+ OPEN_CODE => Ok(Package {
+url: "https://registry.npmjs.org/opencode-windows-x64/-/opencode-windows-x64-1.19.6.tgz",
+hash: "a82877e213615f8c9a36639f5d95e3c5b6a2e58fc75e04e058a69393fe537c3100b3ed105abf4e16279b254fc9dedbd99c22e4b63b043005c9b28630288da6c6",
+file: "opencode.exe",
+version: "1.19.6",
+}),
+ FREEBUFF => Ok(Package {
+url: "https://github.com/CodebuffAI/codebuff-community/releases/download/freebuff-v0.2.39/freebuff-win32-x64-baseline.tar.gz",
+hash: "0ca33a513ceeb3764f4d3d137c2a7b5d10246db85b2746af147a9bdb67f78693d18380d8e036007192f190db9b09bdf6055cab1235fa6c9a481c4f82fb0a2a13",
+file: "freebuff/freebuff.exe",
+version: "0.2.39",
+}),
  _=>Err("Installation non prise en charge.")
  }
 }
 fn script(p: &Package) -> String {
-    let unpack = if p.file == "agy.exe" {
-        "Move-Item download agy.exe".to_owned()
-    } else {
-        r#"& "$env:SystemRoot\System32\tar.exe" -xzf download package/claude.exe
-if ($LASTEXITCODE) {throw 'archive'}
-Move-Item package/claude.exe claude.exe"#
-            .into()
+    let unpack = match p.file {
+        "agy.exe" => "Move-Item download agy.exe".to_owned(),
+        _ => {
+            let (members,place) = match p.file {
+                "claude.exe"=>("package/claude.exe","Move-Item package/claude.exe claude.exe"),
+                "codex/bin/codex.exe"=>("package/vendor/x86_64-pc-windows-msvc","Move-Item package/vendor/x86_64-pc-windows-msvc codex"),
+                "opencode.exe"=>("package/bin/opencode.exe","Move-Item package/bin/opencode.exe opencode.exe"),
+                "gemini/bundle/gemini.js"=>("package","Move-Item package gemini"),
+                _=>("freebuff.exe tree-sitter.wasm", "New-Item -ItemType Directory freebuff | Out-Null\nMove-Item freebuff.exe,tree-sitter.wasm freebuff"),
+            };
+            format!(
+                r#"& "$env:SystemRoot\System32\tar.exe" -xzf download {members}
+if ($LASTEXITCODE) {{throw 'archive'}}
+{place}"#
+            )
+        }
     };
-    let hash = if p.file == "agy.exe" {
+    let hash = if p.hash.len() == 128 {
         p.hash.to_owned()
     } else {
         use base64::Engine;
@@ -35,47 +83,111 @@ Move-Item package/claude.exe claude.exe"#
     };
     format!(
         r#"$ErrorActionPreference='Stop'
+$ProgressPreference='SilentlyContinue'
 Write-Host 'Installation de {file} {version}'
 Invoke-WebRequest -UseBasicParsing -Uri '{url}' -OutFile download
 if ((Get-FileHash download -Algorithm SHA512).Hash -ne '{hash}') {{exit 12}}
 {unpack}
-& '.\{file}' --version
-exit $LASTEXITCODE"#,
+Write-Host 'Archive controlee. Verification de la version par Roomify.'
+exit 0"#,
         file = p.file,
         version = p.version,
         url = p.url
     )
 }
 #[cfg(windows)]
+pub fn root() -> Option<std::path::PathBuf> {
+    std::env::var_os("LOCALAPPDATA")
+        .map(std::path::PathBuf::from)
+        .filter(|p| p.is_absolute() && !crate::providers::codex_discovery::is_network_path(p))
+        .map(|p| p.join("Roomify/tools"))
+}
+#[cfg(windows)]
+pub fn managed_path(id: &str) -> Option<std::path::PathBuf> {
+    Some(root()?.join(package(id).ok()?.file))
+}
+
+#[cfg(windows)]
 #[tauri::command]
 pub async fn install_terminal(provider_id: String) -> Result<String, String> {
+    install_into(
+        provider_id,
+        root().ok_or("Profil Windows indisponible")?,
+        |info| crate::attachments::confirm("Installer cet outil ?", info),
+    )
+    .await
+}
+
+#[cfg(windows)]
+async fn install_into(
+    provider_id: String,
+    root: std::path::PathBuf,
+    consent: impl FnOnce(String) -> bool + Send + 'static,
+) -> Result<String, String> {
     use std::path::PathBuf;
     let p = package(&provider_id)?;
     let system = PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows indisponible")?)
         .join("System32");
     let shell = system.join(r"WindowsPowerShell\v1.0\powershell.exe");
-    if !shell.is_file() || (provider_id == CLAUDE && !system.join("tar.exe").is_file()) {
+    if !shell.is_file() || (provider_id != GOOGLE && !system.join("tar.exe").is_file()) {
         return Err(
             "PowerShell ou tar absent. Consultez https://learn.microsoft.com/windows/".into(),
         );
     }
-    let root =
-        PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Profil Windows indisponible")?)
-            .join("Roomify/tools");
-    let target = root.join(p.file);
+
+    let node = system
+        .parent()
+        .and_then(|w| w.parent())
+        .ok_or("Disque système indisponible")?
+        .join(r"Program Files\nodejs\node.exe");
+    if provider_id == GEMINI && !node.is_file() {
+        return Err(
+            "Gemini CLI nécessite Node.js 20+ dans Program Files/nodejs. https://nodejs.org/"
+                .into(),
+        );
+    }
+    if provider_id == GEMINI {
+        let version = tokio::process::Command::new(&node)
+            .env_clear()
+            .arg("--version")
+            .creation_flags(0x08000000)
+            .kill_on_drop(true)
+            .output()
+            .await
+            .map_err(|_| "Node.js inaccessible")?;
+        if !version.status.success()
+            || !String::from_utf8_lossy(&version.stdout)
+                .trim_start_matches('v')
+                .split('.')
+                .next()
+                .and_then(|v| v.parse::<u32>().ok())
+                .is_some_and(|v| v >= 20)
+        {
+            return Err("Gemini CLI nécessite Node.js 20+ · https://nodejs.org/".into());
+        }
+    }
+    let entry = p.file.split('/').next().ok_or("Paquet invalide")?;
+    let target = root.join(entry);
+    if target.exists() {
+        return Err("Outil déjà présent. Vérifiez le dossier Roomify/tools.".into());
+    }
+    let probe = if provider_id == GEMINI {
+        format!("\"{}\" \"{}\" --version", node.display(), p.file)
+    } else {
+        format!("{} --version", p.file)
+    };
     let code = script(&p);
-    let info=format!("Installation locale dans {}. Aucun changement de PATH. Téléchargement et vérification SHA-512 avant lancement. Source et commande exacte\n\npowershell.exe -NoProfile -NonInteractive -Command\n{code}",target.display());
-    let accepted = tokio::task::spawn_blocking(move || {
-        crate::attachments::confirm("Installer cet outil ?", info)
-    })
-    .await
-    .map_err(|_| "Confirmation indisponible")?;
+    let info=format!("Installation locale dans {}. Aucun changement de PATH. Téléchargement et vérification SHA-512 avant lancement. Source et commande exacte\n\npowershell.exe -NoProfile -NonInteractive -Command\n{code}\n\n{probe}",target.display());
+    let accepted = tokio::task::spawn_blocking(move || consent(info))
+        .await
+        .map_err(|_| "Confirmation indisponible")?;
     if !accepted {
         return Err("Installation annulée.".into());
     }
     std::fs::create_dir_all(&root).map_err(|_| "Dossier inaccessible.")?;
     let stage = tempfile::tempdir_in(&root).map_err(|_| "Dossier temporaire inaccessible.")?;
     let mut cmd = tokio::process::Command::new(shell);
+    clean_environment(&mut cmd, stage.path(), &system);
     cmd.current_dir(stage.path())
         .args(["-NoProfile", "-NonInteractive", "-Command", &code])
         .creation_flags(0x10)
@@ -91,9 +203,19 @@ pub async fn install_terminal(provider_id: String) -> Result<String, String> {
         .map_err(|_| "Terminal interrompu.")?;
     let path = stage.path().join(p.file);
     let version = if status.success() {
+        let mut check = if provider_id == GEMINI {
+            let mut c = tokio::process::Command::new(node);
+            c.arg(&path);
+            c
+        } else {
+            tokio::process::Command::new(&path)
+        };
+        clean_environment(&mut check, stage.path(), &system);
         let output = tokio::time::timeout(
             std::time::Duration::from_secs(30),
-            tokio::process::Command::new(&path)
+            check
+                .current_dir(stage.path())
+                .stdin(std::process::Stdio::null())
                 .arg("--version")
                 .creation_flags(0x08000000)
                 .kill_on_drop(true)
@@ -110,13 +232,60 @@ pub async fn install_terminal(provider_id: String) -> Result<String, String> {
         String::new()
     };
     verify(status.code(), &version, p.version)?;
-    std::fs::hard_link(path, target).map_err(|_| {
+    if entry != p.file {
+        // Keep the entire distribution, in particular Codex sandbox helpers.
+        std::fs::rename(stage.path().join(entry), &target)
+            .map_err(|_| "Impossible de déplacer le dossier de l’outil.")?;
+    } else {
+        std::fs::hard_link(path,&target).map_err(|_| {
         "Installation impossible. Un fichier existe déjà ou le disque refuse les liens physiques."
     })?;
+    }
+    if !root.join(p.file).is_file() {
+        return Err("Binaire installé non retrouvé.".into());
+    }
     Ok(format!(
-        "Version {} installée. Vérifiez le binaire avant connexion.",
-        p.version
+        "Version {} installée et vérifiée · {}",
+        p.version,
+        root.join(p.file).display()
     ))
+}
+#[cfg(windows)]
+fn clean_environment(
+    cmd: &mut tokio::process::Command,
+    stage: &std::path::Path,
+    system: &std::path::Path,
+) {
+    cmd.env_clear()
+        .env("PATH", system)
+        .env("TEMP", stage)
+        .env("TMP", stage);
+    for name in [
+        "SystemRoot",
+        "WINDIR",
+        "ProgramFiles",
+        "ProgramData",
+        "ComSpec",
+        "PATHEXT",
+    ] {
+        if let Some(value) = std::env::var_os(name) {
+            cmd.env(name, value);
+        }
+    }
+    for name in [
+        "USERPROFILE",
+        "HOME",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "CODEX_HOME",
+        "GEMINI_CLI_HOME",
+        "CLAUDE_CONFIG_DIR",
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME",
+        "XDG_CACHE_HOME",
+    ] {
+        cmd.env(name, stage);
+    }
 }
 fn verify(status: Option<i32>, output: &str, expected: &str) -> Result<(), &'static str> {
     match status {
@@ -138,7 +307,7 @@ fn verify(status: Option<i32>, output: &str, expected: &str) -> Result<(), &'sta
 #[test]
 fn closed_installer_policy() {
     assert!(package("bad;cmd").is_err());
-    for id in [GOOGLE, CLAUDE] {
+    for id in IDS {
         let p = package(id).unwrap();
         let s = script(&p);
         assert!(s.contains("Get-FileHash") && s.contains(p.url) && !s.contains("RunAs"));
@@ -147,4 +316,42 @@ fn closed_installer_policy() {
             assert!(verify(status, "9.9.9", p.version).is_err());
         }
     }
+}
+
+#[cfg(all(test, windows))]
+#[tokio::test]
+async fn cancelled_install_leaves_no_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("tools");
+    let result = install_into(CODEX.into(), target.clone(), |info| {
+        assert!(info.contains("SHA-512"));
+        false
+    })
+    .await;
+    assert_eq!(result.unwrap_err(), "Installation annulée.");
+    assert!(!target.exists());
+}
+
+#[cfg(all(test, windows))]
+#[tokio::test]
+async fn windows_packages_without_accounts() {
+    if std::env::var("ROOMIFY_TEST_PACKAGES").as_deref() != Ok("1") {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let mut failures = Vec::new();
+    for id in IDS {
+        let result = install_into(id.into(), dir.path().to_owned(), |_| true).await;
+        if let Err(error) = result {
+            println!("::error::{id} {error}");
+            failures.push(id);
+        } else {
+            println!("::notice::{} {} verified", id, package(id).unwrap().version);
+        }
+    }
+    assert!(failures.is_empty(), "{failures:?}");
+    assert!(dir
+        .path()
+        .join("codex/codex-resources/codex-windows-sandbox-setup.exe")
+        .is_file());
 }

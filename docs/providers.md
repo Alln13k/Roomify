@@ -1,3 +1,18 @@
+## Windows x64 · installation depuis le catalogue
+
+L’installateur accepte uniquement l’identifiant du fournisseur. Confirmation native, PowerShell visible sans profil, répertoire temporaire, SHA-512 avant extraction, contrôle de version dans un environnement séparé puis déplacement sans écrasement vers LOCALAPPDATA/Roomify/tools. Aucun changement de PATH. L’approbation du binaire pour les conversations reste distincte.
+
+| Distribution                                                                               | Version | Portée                                                                                                                                        |
+| ------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Codex Windows](https://www.npmjs.com/package/@openai/codex/v/0.177.4-win32-x64)           | 0.177.4 | Ensemble vendor complet avec assistants du bac à sable.                                                                                       |
+| [Antigravity](https://antigravity.google/cli/install.ps1)                                  | 1.5.31  | Client approuvable.                                                                                                                           |
+| [Claude Code](https://www.npmjs.com/package/@anthropic-ai/claude-code-win32-x64)           | 2.1.347 | Client approuvable.                                                                                                                           |
+| [Gemini CLI](https://geminicli.com/docs/get-started/installation/)                         | 0.73.0  | Bundle autonome, Node 20+ dans Program Files/nodejs. Lancer avec node et le chemin affiché. La clé de la fiche REST ne lui est pas transmise. |
+| [OpenCode](https://www.npmjs.com/package/opencode-windows-x64/v/1.19.6)                    | 1.19.6  | Exécutable indépendant.                                                                                                                       |
+| [Freebuff](https://github.com/CodebuffAI/codebuff-community/releases/tag/freebuff-v0.2.39) | 0.2.39  | Exécutable x64 baseline et tree-sitter.wasm. Digest GitHub contrôlé avant épinglage.                                                          |
+
+Les commandes indépendantes ne deviennent pas des connexions approuvées. Le lien [Cursor CLI](https://cursor.com/docs/cli/installation) redirige vers Grok Build lors de cette vérification. Pas de substitution automatique. [Ollama](https://ollama.com/download) et [LM Studio](https://lmstudio.ai/download) gardent leur installateur officiel distinct. Sur Mac et Linux suivre les liens d’installation disponibles.
+
 ## V1 · contrôle d'envoi et politique de clés CLI
 
 Correction de la condition d'envoi de Projects.tsx. Une API texte peut répondre en une fois. Le streaming n'est plus nécessaire pour autoriser l'envoi ou la sélection de ce profil comme destination. Régression testée par appels IPC de test sur Gemini, Ollama et Mistral.

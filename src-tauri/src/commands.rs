@@ -106,10 +106,18 @@ fn installation_dirs(provider_id: &str) -> Vec<PathBuf> {
         .map(|value| std::env::split_paths(&value).collect())
         .unwrap_or_default();
     #[cfg(windows)]
-    if providers::terminal::supported(provider_id) {
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            directories.push(PathBuf::from(local).join("Roomify/tools"));
+    if let Some(path) = crate::installer::managed_path(provider_id) {
+        if let Some(dir) = path.parent() {
+            directories.push(dir.to_owned());
         }
+    }
+    if let Some(profile) = std::env::var_os("USERPROFILE") {
+        directories.extend(providers::codex_discovery::standalone(
+            std::path::Path::new(&profile),
+        ));
+    }
+    if let Some(prefix) = std::env::var_os("NPM_CONFIG_PREFIX") {
+        directories.push(prefix.into());
     }
     if let Some(appdata) = std::env::var_os("APPDATA") {
         let npm = PathBuf::from(appdata).join("npm");
@@ -144,11 +152,34 @@ fn installation_dirs(provider_id: &str) -> Vec<PathBuf> {
 pub async fn list_providers(state: tauri::State<'_, AppState>) -> Result<Vec<Descriptor>, String> {
     state.restore_tools().await;
     let detected = tokio::task::spawn_blocking(|| {
-        [providers::terminal::GOOGLE, providers::terminal::CLAUDE].map(|id| {
-            (
-                id,
-                !providers::terminal::discover(id, &installation_dirs(id)).is_empty(),
-            )
+        #[cfg(windows)]
+        let ids = crate::installer::IDS;
+        #[cfg(unix)]
+        let ids = ["openai.codex"];
+        ids.map(|id| {
+            let dirs = installation_dirs(id);
+            let present = match id {
+                "google.gemini" | "freebuff.cli" | "opencode.cli" => {
+                    let names: &[&str] = match id {
+                        "google.gemini" => &["gemini.exe", "gemini.cmd"],
+                        "opencode.cli" => &["opencode.exe", "opencode.cmd"],
+                        _ => &["freebuff.exe", "freebuff.cmd"],
+                    };
+                    dirs.iter().any(|d| {
+                        d.is_absolute()
+                            && !providers::codex_discovery::is_network_path(d)
+                            && names.iter().any(|name| d.join(name).is_file())
+                    })
+                }
+                _ => tooling::discover(id, &dirs).is_ok_and(|tools| !tools.is_empty()),
+            };
+            #[cfg(windows)]
+            let managed = crate::installer::managed_path(id)
+                .filter(|p| p.is_file())
+                .map(|p| p.display().to_string());
+            #[cfg(unix)]
+            let managed: Option<String> = None;
+            (id, present || managed.is_some(), managed)
         })
     })
     .await
@@ -162,9 +193,15 @@ pub async fn list_providers(state: tauri::State<'_, AppState>) -> Result<Vec<Des
             list.retain(|p| {
                 p.id == "openai.codex" || registry.get(&p.id).is_ok_and(|p| p.text_api().is_some())
             });
-            for (id, present) in detected {
-                if let Some(item) = list.iter_mut().find(|p| p.id == id && !p.available) {
-                    item.availability = if present { "installed" } else { "toolMissing" }.into();
+            for (id, present, managed) in detected {
+                if let Some(item) = list.iter_mut().find(|p| p.id == id) {
+                    item.capabilities.cli_installer = cfg!(windows);
+                    item.capabilities.cli_present = present;
+                    item.capabilities.managed_cli = managed;
+                    if item.capabilities.tool_detection && !item.available {
+                        item.availability =
+                            if present { "installed" } else { "toolMissing" }.into();
+                    }
                 }
             }
             if let Ok(errors) = state.restore_errors.lock() {
@@ -202,17 +239,9 @@ pub async fn discover_provider_tools(
     {
         return Err("Fournisseur invalide.".into());
     }
-    let mut directories = installation_dirs(&provider_id);
     let provider = provider_id.clone();
     let discovered = tokio::task::spawn_blocking(move || {
-        if let Some(profile) = std::env::var_os("USERPROFILE") {
-            directories.extend(providers::codex_discovery::standalone(
-                std::path::Path::new(&profile),
-            ));
-        }
-        if let Some(prefix) = std::env::var_os("NPM_CONFIG_PREFIX") {
-            directories.push(prefix.into());
-        }
+        let directories = installation_dirs(&provider);
         tooling::discover(&provider, &directories)
     })
     .await

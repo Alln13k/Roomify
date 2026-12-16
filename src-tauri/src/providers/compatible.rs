@@ -231,7 +231,11 @@ impl Provider for Endpoint {
                 ..Default::default()
             },
             install_command: None,
-            installation_url: None,
+            installation_url: match self.id {
+                "ollama.local" => Some("https://ollama.com/download".into()),
+                "lmstudio.local" => Some("https://lmstudio.ai/download".into()),
+                _ => None,
+            },
         }
     }
     fn text_api(&self) -> Option<TextApi> {

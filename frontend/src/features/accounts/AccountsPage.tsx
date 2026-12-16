@@ -50,7 +50,8 @@ export function AccountsPage() {
       (filter === "all" ||
         (filter === "ready" && p.available) ||
         (filter === "key" && p.capabilities.apiKey) ||
-        (filter === "tools" && p.capabilities.toolDetection) ||
+        (filter === "tools" &&
+          (p.capabilities.toolDetection || p.capabilities.cliInstaller)) ||
         (filter === "profiles" && accounts.some((a) => a.providerId === p.id))),
   );
   const [group, setGroup] = useState("");
@@ -78,7 +79,12 @@ export function AccountsPage() {
   const [detecting, setDetecting] = useState(false);
   const [toolError, setToolError] = useState(false);
   const [consent, agree] = useState(false);
+  const [installing, setInstalling] = useState(false);
+  const canInstall = (p: ProviderDescriptor) =>
+    !unixDesktop && p.capabilities.cliInstaller && !p.capabilities.cliPresent;
   async function install(p: ProviderDescriptor) {
+    setReport("");
+    setInstalling(true);
     setDetectProvider(p);
     setCandidates([]);
     setCandidate("");
@@ -90,6 +96,10 @@ export function AccountsPage() {
         providerId: p.id,
       });
       await refresh();
+      if (!p.capabilities.toolDetection) {
+        setReport(version);
+        return;
+      }
       const found = await accountService.discover(p.id);
       setCandidates(found);
       setReport(
@@ -99,8 +109,10 @@ export function AccountsPage() {
       );
     } catch (e) {
       setReport(typeof e === "string" ? e : t("accounts.toolError"));
+      setToolError(true);
     } finally {
       setDetecting(false);
+      setInstalling(false);
     }
   }
   const terminal =
@@ -202,66 +214,91 @@ export function AccountsPage() {
           onClose={() => setDetectProvider(null)}
         >
           {detecting ? (
-            <div className="skeleton">{t("accounts.detecting")}</div>
+            <div className="skeleton">
+              {installing
+                ? en
+                  ? "Installing and checking the version…"
+                  : "Installation et vérification de la version…"
+                : t("accounts.detecting")}
+            </div>
           ) : (
             <>
-              {candidates.length ? (
-                <>
-                  <p role="note">{t("accounts.confirmWarning")}</p>
-                  <fieldset className="stack">
-                    <legend>{uiText("selectBinary")}</legend>
-                    {candidates.map((c) => (
-                      <label className="binaryChoice" key={c.id}>
-                        <input
-                          type="radio"
-                          name="tool"
-                          checked={candidate === c.id}
-                          onChange={() => setCandidate(c.id)}
-                        />
-                        <span>{displayPath(c.path)}</span>
-                      </label>
-                    ))}
-                  </fieldset>
-                  {terminal && (
-                    <>
-                      <p>
-                        {detectProvider.id === "google.antigravity"
-                          ? "Un compte Google partagé avec Antigravity sur Windows. La déconnexion et la suppression affectent aussi la CLI. Le mode Plan utilise son bac à sable. Vérifie que ton offre permet cet usage dans une application tierce."
-                          : "Chaque compte Claude utilise un dossier distinct. Connecte-toi personnellement dans la CLI officielle. L’intégration dans un produit est soumise aux conditions commerciales d’Anthropic. Aucun partage d’abonnement ni contournement des limites."}
-                      </p>
-                      <Button
-                        onClick={() =>
-                          void invoke("terminal_terms", {
-                            providerId: detectProvider.id,
-                          }).catch(() => setReport("Ouverture impossible."))
-                        }
-                      >
-                        Consulter les conditions du fournisseur
-                      </Button>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={consent}
-                          onChange={(e) => agree(e.target.checked)}
-                        />{" "}
-                        Roomify pilote l'outil officiel installé sur ton PC et
-                        ne manipule jamais tes jetons ; tu restes responsable du
-                        respect des conditions de ton fournisseur. J’accepte
-                        pour ce fournisseur.
-                      </label>
-                    </>
-                  )}
-                  <Button
-                    className="primary"
-                    disabled={!candidate || (terminal && !consent)}
-                    onClick={() => void approve()}
-                  >
-                    {t("accounts.confirmTool")}
-                  </Button>
-                </>
-              ) : (
-                <p>{t("accounts.noTool")}</p>
+              {report && (
+                <p
+                  role={toolError ? "alert" : "status"}
+                  style={{ overflowWrap: "anywhere" }}
+                >
+                  {report}
+                </p>
               )}
+              {detectProvider.capabilities.toolDetection &&
+                (candidates.length ? (
+                  <>
+                    <p role="note">{t("accounts.confirmWarning")}</p>
+                    <fieldset className="stack">
+                      <legend>{uiText("selectBinary")}</legend>
+                      {candidates.map((c) => (
+                        <label className="binaryChoice" key={c.id}>
+                          <input
+                            type="radio"
+                            name="tool"
+                            checked={candidate === c.id}
+                            onChange={() => setCandidate(c.id)}
+                          />
+                          <span>{displayPath(c.path)}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                    {terminal && (
+                      <>
+                        <p>
+                          {detectProvider.id === "google.antigravity"
+                            ? "Un compte Google partagé avec Antigravity sur Windows. La déconnexion et la suppression affectent aussi la CLI. Le mode Plan utilise son bac à sable. Vérifie que ton offre permet cet usage dans une application tierce."
+                            : "Chaque compte Claude utilise un dossier distinct. Connecte-toi personnellement dans la CLI officielle. L’intégration dans un produit est soumise aux conditions commerciales d’Anthropic. Aucun partage d’abonnement ni contournement des limites."}
+                        </p>
+                        <Button
+                          onClick={() =>
+                            void invoke("terminal_terms", {
+                              providerId: detectProvider.id,
+                            }).catch(() => setReport("Ouverture impossible."))
+                          }
+                        >
+                          Consulter les conditions du fournisseur
+                        </Button>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={consent}
+                            onChange={(e) => agree(e.target.checked)}
+                          />{" "}
+                          Roomify pilote l'outil officiel installé sur ton PC et
+                          ne manipule jamais tes jetons ; tu restes responsable
+                          du respect des conditions de ton fournisseur.
+                          J’accepte pour ce fournisseur.
+                        </label>
+                      </>
+                    )}
+                    <Button
+                      className="primary"
+                      disabled={!candidate || (terminal && !consent)}
+                      onClick={() => void approve()}
+                    >
+                      {t("accounts.confirmTool")}
+                    </Button>
+                  </>
+                ) : (
+                  <p>{t("accounts.noTool")}</p>
+                ))}
+              {canInstall(detectProvider) &&
+                !candidates.length &&
+                (!report || toolError) && (
+                  <Button
+                    disabled={detecting}
+                    onClick={() => void install(detectProvider)}
+                  >
+                    {en ? "Install" : "Installer"}
+                  </Button>
+                )}
               {detectProvider.installationUrl && (
                 <>
                   <small>{detectProvider.installationUrl}</small>
@@ -289,7 +326,9 @@ export function AccountsPage() {
                   </div>
                 </>
               )}
-              {toolError && <p role="alert">{t("accounts.toolError")}</p>}
+              {toolError && !report && (
+                <p role="alert">{t("accounts.toolError")}</p>
+              )}
               <Details
                 text={displayPath(
                   report ||
@@ -297,9 +336,11 @@ export function AccountsPage() {
                     t("accounts.unapproved"),
                 )}
               />
-              <Button onClick={() => void detect(detectProvider)}>
-                {t("accounts.retry")}
-              </Button>
+              {detectProvider.capabilities.toolDetection && (
+                <Button onClick={() => void detect(detectProvider)}>
+                  {t("accounts.retry")}
+                </Button>
+              )}
             </>
           )}
         </Modal>
@@ -373,10 +414,8 @@ export function AccountsPage() {
               const count = accounts.filter(
                 (a) => a.providerId === p.id,
               ).length;
-              const native = [
-                "anthropic.claude-code",
-                "google.antigravity",
-              ].includes(p.id);
+              const native =
+                p.capabilities.toolDetection && p.capabilities.cliInstaller;
 
               return (
                 <section className="tile stack rmx-glasscard" key={p.id}>
@@ -399,6 +438,21 @@ export function AccountsPage() {
                             defaultValue: t("accounts.unavailable"),
                           })}
                   </small>
+                  {p.capabilities.cliInstaller &&
+                    !p.capabilities.toolDetection && (
+                      <small>
+                        {p.capabilities.cliPresent
+                          ? en
+                            ? "Standalone CLI detected"
+                            : "CLI indépendante détectée"
+                          : en
+                            ? "Optional standalone CLI · installation does not connect an account"
+                            : "CLI indépendante en option · l’installation ne connecte aucun compte"}
+                      </small>
+                    )}
+                  {p.capabilities.managedCli && (
+                    <Details text={p.capabilities.managedCli} />
+                  )}
                   {p.capabilities.singleAccount &&
                     p.capabilities.toolDetection && (
                       <small>
@@ -455,14 +509,34 @@ export function AccountsPage() {
                         {t("accounts.detect")}
                       </Button>
                     )}
-                    {native &&
-                      p.availability === "toolMissing" &&
-                      !unixDesktop && (
+                    {canInstall(p) && (
+                      <Button
+                        disabled={detecting}
+                        onClick={() => void install(p)}
+                      >
+                        {p.capabilities.toolDetection
+                          ? en
+                            ? "Install"
+                            : "Installer"
+                          : en
+                            ? "Install CLI"
+                            : "Installer la CLI"}
+                      </Button>
+                    )}
+                    {p.installationUrl &&
+                      (!p.capabilities.toolDetection || unixDesktop) && (
                         <Button
-                          disabled={detecting}
-                          onClick={() => void install(p)}
+                          onClick={() =>
+                            void accountService
+                              .help(p.id)
+                              .catch(() =>
+                                setImportError(t("accounts.toolError")),
+                              )
+                          }
                         >
-                          Installer
+                          {en
+                            ? "Official installation guide"
+                            : "Installation officielle"}
                         </Button>
                       )}
                   </div>

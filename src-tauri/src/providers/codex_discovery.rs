@@ -121,7 +121,7 @@ fn discover_for(directories: &[PathBuf], os: &str) -> Vec<Discovered> {
     }
     result
 }
-fn is_network_path(path: &Path) -> bool {
+pub(crate) fn is_network_path(path: &Path) -> bool {
     let s = path.to_string_lossy().to_ascii_uppercase();
     s.starts_with(r"\\?\UNC\") || (s.starts_with(r"\\") && !s.starts_with(r"\\?\"))
 }

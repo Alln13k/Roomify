@@ -450,3 +450,47 @@ it("combine recherche et filtre sans proposer les outils indisponibles", async (
   expect(screen.queryByText("Fournisseur futur")).toBeNull();
   expect(screen.getByText("Aucun fournisseur correspondant")).toBeTruthy();
 });
+
+it("offers the local installer only for absent supported tools", async () => {
+  const [base] = await accountService.listProviders();
+  vi.mocked(accountService.listProviders).mockResolvedValue([
+    {
+      ...base,
+      id: "openai.codex",
+      name: "Codex",
+      availability: "toolMissing",
+      capabilities: {
+        ...base.capabilities,
+        toolDetection: true,
+        cliInstaller: true,
+      },
+    },
+    {
+      ...base,
+      id: "opencode.cli",
+      name: "OpenCode",
+      availability: "unavailable",
+      capabilities: { ...base.capabilities, cliInstaller: true },
+    },
+    {
+      ...base,
+      id: "freebuff.cli",
+      name: "Freebuff",
+      availability: "unavailable",
+      capabilities: {
+        ...base.capabilities,
+        cliInstaller: true,
+        cliPresent: true,
+      },
+    },
+  ]);
+  render(<AccountsPage />);
+  await screen.findByText("Aucun compte configuré");
+  fireEvent.click(screen.getAllByText("Ajouter un compte")[0]);
+  expect(screen.getAllByRole("button", { name: "Installer" })).toHaveLength(1);
+  expect(
+    screen.getAllByRole("button", { name: "Installer la CLI" }),
+  ).toHaveLength(1);
+  expect(screen.getByText("CLI indépendante détectée")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /connecter/i })).toBeNull();
+});

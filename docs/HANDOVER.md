@@ -1,3 +1,7 @@
+## v1/provider-tools · Installation des CLI
+
+Installation Windows du paquet Codex complet et des CLI autonomes Gemini, OpenCode et Freebuff, en plus de Claude et Antigravity. Liens officiels pour les serveurs locaux. Build web, tests du catalogue et Clippy Windows croisé réussis. Vérifier le job Windows des six paquets après le push. Pas de connexion Cursor, OpenCode ou Freebuff annoncée.
+
 ## v1/provider-tools · Identité des fournisseurs
 
 14 logos locaux issus de Lobe Icons 1.107.0 dans le catalogue, les comptes, les messages et la Room. Les fournisseurs inconnus gardent un pictogramme neutre. Build web et 14 tests ciblés réussis. Aucune publication.

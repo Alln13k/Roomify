@@ -13,6 +13,9 @@ export interface ProviderDescriptor {
   installationUrl: string | null;
   capabilities: {
     toolDetection: boolean;
+    cliInstaller?: boolean;
+    cliPresent?: boolean;
+    managedCli?: string | null;
     accountLogin: boolean;
     apiKey: boolean;
     status: boolean;

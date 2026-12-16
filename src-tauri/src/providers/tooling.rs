@@ -100,5 +100,10 @@ pub fn trusted_documentation(url: &str) -> bool {
         "https://developers.openai.com/codex/cli/"
             | "https://code.claude.com/docs/en/setup"
             | "https://antigravity.google/docs/install/"
+            | "https://opencode.ai/docs/cli/"
+            | "https://geminicli.com/docs/get-started/installation/"
+            | "https://freebuff.com/"
+            | "https://ollama.com/download"
+            | "https://lmstudio.ai/download"
     )
 }

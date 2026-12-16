@@ -39,6 +39,12 @@ pub fn valid_id(id: &str) -> bool {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Capabilities {
     pub tool_detection: bool,
+    #[serde(default)]
+    pub cli_installer: bool,
+    #[serde(default)]
+    pub cli_present: bool,
+    #[serde(default)]
+    pub managed_cli: Option<String>,
     pub account_login: bool,
     pub api_key: bool,
     pub status: bool,
@@ -323,7 +329,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
         (
             "openai.codex",
             "OpenAI Codex",
-            "Codex CLI ≥ 0.57.0 · Connexion ChatGPT",
+            "Codex CLI ≥ 0.173.0 · Connexion ChatGPT",
             "toolMissing",
             Some("https://developers.openai.com/codex/cli/"),
         ),
@@ -346,7 +352,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
             "Gemini",
             "Non disponible · isolation du trousseau Google non établie.",
             "unavailable",
-            None,
+            Some("https://geminicli.com/docs/get-started/installation/"),
         ),
         (
             "cursor.agent",
@@ -360,7 +366,14 @@ pub fn builtins() -> Result<Registry, RegistryError> {
             "OpenCode",
             "Non disponible · auth list réussit même sans compte dans OpenCode 1.19.6.",
             "unavailable",
-            None,
+            Some("https://opencode.ai/docs/cli/"),
+        ),
+        (
+            "freebuff.cli",
+            "Freebuff",
+            "Connexion Roomify non disponible · isolation et statut des comptes non vérifiés.",
+            "unavailable",
+            Some("https://freebuff.com/"),
         ),
         (
             "custom.provider",
