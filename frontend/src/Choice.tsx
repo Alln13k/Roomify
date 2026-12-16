@@ -11,6 +11,7 @@ export type Option = {
   group?: string;
   detail?: string;
   badge?: string;
+  icon?: ReactNode;
 };
 export function Choice({
   label,
@@ -210,7 +211,7 @@ export function Choice({
                     className={index === n ? "highlight" : ""}
                     onClick={() => pick(i)}
                   >
-                    <CircleDot />
+                    {i.icon ?? <CircleDot />}
                     <span className="grow" title={i.label}>
                       <span className="optionName">{i.label}</span>
                       {i.detail && <small title={i.detail}>{i.detail}</small>}

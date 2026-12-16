@@ -1,3 +1,7 @@
+## v1/provider-tools · séparation des capacités
+
+La présence d’une CLI indépendante ne vaut ni authentification ni accès aux fichiers. Un agent tiers passe par un moteur Codex approuvé, une destination fixe et une activation explicite. Le fournisseur doit confirmer la route et les permissions attendues avant le premier message. Les fichiers d’environnement sont bloqués au transfert même quand ils ont déjà un ticket local. L’interface embarque les logos sans accepter d’URL de fournisseur.
+
 ## V1 · revue Plan isolée
 
 Une seule revue à la fois et un tour par rôle, sans accès au projet. La réaffectation est bornée aux profils de l'équipe sélectionnée, avant toute réponse, en cas de limite ou de perte de connexion. Aucun contournement d'un refus ou d'une approbation. Les conversations ordinaires restent manuelles. Aucun parcours Codex par clé sur stdin ni modification des trousseaux existants.

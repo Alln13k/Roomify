@@ -1,3 +1,5 @@
+import { ProviderLogo } from "./ProviderLogo";
+
 import { AI } from "./Orb";
 import { labelText, locale } from "./i18n";
 import { uiText } from "./i18n";
@@ -849,7 +851,13 @@ export function useProjects(
           accountPicker={(select) => (
             <Choice
               label={uiText("compte")}
-              icon={<UserPlus />}
+              icon={
+                owner ? (
+                  <ProviderLogo id={owner.providerId} size={16} />
+                ) : (
+                  <UserPlus />
+                )
+              }
               value={owner?.id ?? ""}
 
               items={[...accounts]
@@ -865,6 +873,7 @@ export function useProjects(
                       .find((p) => p.id === a.providerId)
                       ?.name.replace(/^OpenAI /, "") ?? uiText("providerLabel"),
                   label: a.displayName,
+                  icon: <ProviderLogo id={a.providerId} size={16} />,
                   detail: a.lastUsedAt
                     ? localDate(a.lastUsedAt).slice(0, 16)
                     : a.lastCheckedAt

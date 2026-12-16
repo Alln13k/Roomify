@@ -91,10 +91,6 @@ fn protected(path: &Path) -> bool {
                 | "credentials"
                 | "cookies"
                 | "login data"
-                | ".env"
-                | ".env.local"
-                | ".env.production"
-                | ".env.development"
                 | ".codex"
                 | ".ssh"
                 | ".aws"
@@ -106,6 +102,31 @@ fn protected(path: &Path) -> bool {
         )
     })
 }
+// A local attachment ticket does not grant permission to send a path.
+// Reject environment files even inside folders and even after local consent.
+pub(crate) fn environment_file(path: &Path) -> bool {
+    path.components().any(|part| {
+        let n = part.as_os_str().to_string_lossy().to_ascii_lowercase();
+        n == ".env" || n.starts_with(".env.")
+    })
+}
+
+pub fn check_outbound(paths: &[PathBuf]) -> Result<()> {
+    for path in paths {
+        if environment_file(path) {
+            return Err(PATH);
+        }
+        if path.is_dir() {
+            for entry in entries(path) {
+                if environment_file(entry?.path()) {
+                    return Err(PATH);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn sensitive(path: &Path) -> bool {
     let n = path
         .file_name()
@@ -908,6 +929,7 @@ pub fn review_files(
         };
         if !paste
             && (protected(path)
+                || environment_file(path)
                 || sensitive(path)
                 || !crate::activity::safe(name)
                 || name.contains(char::is_control))
@@ -1022,4 +1044,20 @@ fn review_is_bounded_and_frozen_before_native_consent() {
         |_| panic!()
     )
     .is_err());
+}
+
+#[test]
+fn env_tickets_never_grant_outbound_access() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().to_owned();
+    for file in [".env", ".ENV.production", ".env.local", ".env.staging"] {
+        let path = folder.join(file);
+        fs::write(&path, "EXAMPLE=demo").unwrap();
+        let paths = std::slice::from_ref(&path);
+        assert!(check_outbound(paths).is_err());
+        assert!(check_outbound(std::slice::from_ref(&folder)).is_err());
+        assert!(review_files(paths, &[], false, "test", |_| panic!()).is_err());
+        fs::remove_file(path).unwrap();
+    }
+    assert!(check_outbound(&[folder]).is_ok());
 }

@@ -1,3 +1,7 @@
+## v1/provider-tools · Sélecteurs et fichiers sensibles
+
+La navigation, le sélecteur et la confirmation de bascule utilisent les logos. Chromium a décodé 15 logos sur le frontend compilé avec données de test. 101 tests web, TypeScript, build Vite, format et Clippy Windows croisé réussis. Linux a identifié attachments::explicit_files_only sur 612bfea. Contrôle .env déplacé au transfert avec régression supplémentaire. Recontrôler la CI des quatre cibles sur ce commit. Les connexions réelles, Cursor, Freebuff en conversation, ACP natif et la livraison restent reportés. Voir docs/test-1.0.0.md.
+
 ## v1/provider-tools · Consentement et diagnostic
 
 Les copies de fichiers confirmées sont annoncées dans la discussion. 5 tests TextApi réussis. Les six versions Windows sont vérifiées dans le job 153198791509. Linux atteint désormais cargo test et échoue au commit c09cf16. Identifier le test ou le code du compilateur par les annotations du nouveau job.

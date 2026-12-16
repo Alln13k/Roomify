@@ -1,3 +1,5 @@
+import { ProviderLogo } from "./ProviderLogo";
+
 import { labelText, uiText } from "./i18n";
 import { useEffect, useState } from "react";
 import { Channel, invoke } from "@tauri-apps/api/core";
@@ -176,8 +178,10 @@ export function TransferDialog({
   return (
     <Modal title={labelText("switch_account")} locked={busy} onClose={close}>
       <strong>
+        {a && <ProviderLogo id={a.providerId} size={16} />}{" "}
         {a?.displayName ?? labelText("previous_account")} ({name(a?.providerId)}
-        ) → {b?.displayName} ({name(b?.providerId)})
+        ) → {b && <ProviderLogo id={b.providerId} size={16} />} {b?.displayName}{" "}
+        ({name(b?.providerId)})
       </strong>
       <p>{labelText("your_next_message_starts_a_new")}</p>
       {a?.providerId !== b?.providerId && (

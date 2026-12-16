@@ -281,6 +281,12 @@ pub async fn ask(
         images = copy.images;
         sensitive = true;
     }
+    if texts
+        .iter()
+        .any(|name| crate::attachments::environment_file(std::path::Path::new(name)))
+    {
+        return Err("Les fichiers d’environnement ne peuvent pas être transmis.".into());
+    }
     live.extend(
         texts
             .iter()
@@ -293,7 +299,8 @@ pub async fn ask(
             crate::attachments::live_references(&live, &app, || {
                 crate::attachments::confirm("Vérifiez les références", format!(
                     "Joindre les dossiers et références conservées ({}) ? Leur contenu a pu changer et contenir des données sensibles. Codex pourra les lire et les conserver dans son historique. La réponse ne sera pas enregistrée dans Roomify.", live.len()))
-            })
+            })?;
+            crate::attachments::check_outbound(&live)
         }).await.map_err(|_| CLI)??;
         if rx.try_recv().is_ok() {
             return Err(crate::providers::session::STOP.into());

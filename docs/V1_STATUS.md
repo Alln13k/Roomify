@@ -1,5 +1,9 @@
 # Roomify 1.0 · bilan intermédiaire
 
+Sur [v1/provider-tools](https://github.com/Alln13k/Roomify/tree/v1/provider-tools), le catalogue intègre 15 logos locaux et six installateurs Windows x64. OpenCode Console utilise une clé par profil. Huit fournisseurs proposent un agent de projet expérimental via Codex CLI sur les modèles compatibles Responses et outils. Voir les [capacités et limites](providers.md). La connexion native Cursor, Freebuff et OpenCode, l’agent Gemini ACP et les installations intégrées hors Windows restent reportés.
+
+## État antérieur à la branche fournisseurs
+
 **Version de travail uniquement.** Le [plan](V1_PLAN.md) distingue les critères de publication de l'état constaté ici. Les changements sont sur [v1/hardening](https://github.com/Alln13k/Roomify/compare/main...v1/hardening). La [stable 0.8.1](https://github.com/Alln13k/Roomify/releases/tag/v0.8.1) et son [manifeste](https://github.com/Alln13k/Roomify/releases/latest/download/latest.json) restent en place. Aucun tag 1.0, aucune candidate, aucune signature ou empreinte de release 1.0 à vérifier.
 
 Les cinq fichiers du canal stable ont été téléchargés et vérifiés à nouveau. Les [signatures Tauri et SHA-256](security-audit.md) correspondent. Les 18 pré-releases sur 26 publications sont toutes dépourvues de latest.json.

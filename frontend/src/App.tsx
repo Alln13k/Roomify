@@ -1,3 +1,5 @@
+import { ProviderLogo } from "./ProviderLogo";
+
 import { unixDesktop } from "./platform";
 import { Choice } from "./Choice";
 import { glossary } from "./strings";
@@ -529,7 +531,7 @@ export function App() {
       title={active?.displayName ?? uiText("comptes")}
       onClick={() => toggle(true)}
     >
-      {active?.displayName.slice(0, 1).toUpperCase() || <CircleUserRound />}
+      {active ? <ProviderLogo id={active.providerId} /> : <CircleUserRound />}
     </Button>
   );
   return (
@@ -728,7 +730,11 @@ export function App() {
               aria-label={uiText("selectionner_un_compte")}
               onClick={() => toggle(true)}
             >
-              <CircleUserRound />
+              {active ? (
+                <ProviderLogo id={active.providerId} />
+              ) : (
+                <CircleUserRound />
+              )}
               <span className="grow">
                 <Clip text={active?.displayName ?? uiText("compte")} />
                 <small>{status}</small>
@@ -993,7 +999,7 @@ export function App() {
                           go("accounts");
                         }}
                       >
-                        <CircleUserRound />
+                        <ProviderLogo id={a.providerId} />
                         <Clip text={a.displayName} />
                         <small>
                           {state(a)} ·{" "}

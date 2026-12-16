@@ -1,5 +1,17 @@
 # Essais V1 · protocole de travail
 
+## Branche v1/provider-tools
+
+1. Sur un profil Windows x64 jetable, ouvrir Comptes et le catalogue. Comparer les logos et les noms avec la [liste des fournisseurs](providers.md).
+2. Sur chaque CLI manquante, cliquer sur Installer puis annuler. Vérifier que le dossier de l’outil reste absent. Recommencer en confirmant après lecture de la commande et de la source. Vérifier la version, puis relancer Roomify. Aucun changement de PATH attendu.
+3. Vérifier la distinction entre la détection des outils et les comptes. Les CLI Gemini, OpenCode et Freebuff sont indépendantes. Pour Gemini vérifier aussi l’indication de Node manquant.
+4. Ajouter deux profils OpenCode avec des clés Console distinctes. Tester une clé invalide, la liste des modèles, l’envoi puis la déconnexion ciblée. Ne jamais partager les clés ou des captures de la saisie.
+5. Avec Gemini et Claude, soumettre un document public et une image non sensible. Annuler puis autoriser. Vérifier le refus des dossiers et des fichiers protégés. Ne jamais soumettre de vrais secrets.
+6. Approuver Codex CLI, puis dans une discussion sélectionner un modèle compatible et cocher « Agent de projet via Codex CLI ». Sur un dépôt jetable tester Plan en lecture et Build avec approbation. Vérifier le refus, l’annulation et le diff. Contrôler la destination et le modèle à chaque tour. Les appels réels peuvent être facturés.
+7. Changer de compte. Vérifier que le mode agent se décoche. Tester un modèle incompatible et confirmer qu’aucun autre service ne reçoit la demande. Consigner les résultats par version et plateforme.
+
+## Régression générale
+
 Aucune RC n’est annoncée par ce document. Noter la plateforme, la version de Roomify, celle du binaire, le scénario et le résultat. Garder les captures et rapports exempts de contenu privé.
 
 1. Sauvegarder les données, tester sur un profil Windows jetable. Vérifier la signature Tauri et le SHA-256 de l'installateur avant installation.

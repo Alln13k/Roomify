@@ -37,7 +37,11 @@ L’installateur accepte uniquement l’identifiant du fournisseur. Confirmation
 
 Les commandes indépendantes ne deviennent pas des connexions approuvées. Le lien [Cursor CLI](https://cursor.com/docs/cli/installation) redirige vers Grok Build lors de cette vérification. Pas de substitution automatique. [Ollama](https://ollama.com/download) et [LM Studio](https://lmstudio.ai/download) gardent leur installateur officiel distinct. Sur Mac et Linux suivre les liens d’installation disponibles.
 
-## V1 · contrôle d'envoi et politique de clés CLI
+## Historique antérieur à v1/provider-tools
+
+Les sections suivantes décrivent les étapes précédentes. Pour OpenCode, les pièces jointes, le mode agent et les installations, consulter les sections ci-dessus.
+
+### V1 · contrôle d'envoi et politique de clés CLI
 
 Correction de la condition d'envoi de Projects.tsx. Une API texte peut répondre en une fois. Le streaming n'est plus nécessaire pour autoriser l'envoi ou la sélection de ce profil comme destination. Régression testée par appels IPC de test sur Gemini, Ollama et Mistral.
 

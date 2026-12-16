@@ -6,6 +6,8 @@
 
 Roomify regroupe vos projets et vos comptes IA. Vérifiez le résumé avant tout changement de compte. Dans une discussion ordinaire, le changement de compte reste manuel. Dans la [Room expérimentale](docs/V1_STATUS.md), un tour sans réponse peut être réattribué à un autre compte sélectionné dans l’équipe en cas de limite ou de déconnexion. **Accès complet peut modifier ou supprimer les fichiers du projet sans nouvelle confirmation.**
 
+**Branche de développement uniquement.** Sur [v1/provider-tools](https://github.com/Alln13k/Roomify/tree/v1/provider-tools), le catalogue intègre 15 logos locaux et six installateurs Windows x64. OpenCode Console utilise une clé par profil. Huit fournisseurs proposent un agent de projet expérimental via Codex CLI sur les modèles compatibles Responses et outils. Voir les [capacités et limites](docs/providers.md). La connexion native Cursor, Freebuff et OpenCode, l’agent Gemini ACP et les installations intégrées hors Windows restent reportés.
+
 La série 0.8 propose Codex et Gemini par clé AI Studio en texte seul. Sous Windows x64, les terminaux Claude Code et Antigravity sont limités aux versions vérifiées. Cursor et OpenCode restent reportés. Les ports macOS Intel, Apple Silicon et Linux amd64 sont expérimentaux. Les DMG portent une signature ad hoc sans notarisation Apple.
 
 ## Mises à jour
