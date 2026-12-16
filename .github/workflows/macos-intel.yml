@@ -30,6 +30,7 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        continue-on-error: true
         with:
           workspaces: src-tauri
           cache-on-failure: true
