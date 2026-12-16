@@ -14,13 +14,17 @@ use tokio::{
 };
 type Result<T> = std::result::Result<T, ProviderError>;
 const BAD: ProviderError = ProviderError::OperationFailed;
+pub const CURSOR: &str = "cursor.agent";
+const CURSOR_NODE: &str = "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e";
 pub const GOOGLE: &str = "google.antigravity";
 pub const CLAUDE: &str = "anthropic.claude-code";
 pub fn supported(id: &str) -> bool {
-    matches!(id, GOOGLE | CLAUDE)
+    matches!(id, GOOGLE | CLAUDE | CURSOR)
 }
 fn binary(id: &str) -> &'static str {
-    if id == GOOGLE {
+    if id == CURSOR {
+        "node.exe"
+    } else if id == GOOGLE {
         "agy.exe"
     } else {
         "claude.exe"
@@ -33,6 +37,14 @@ pub fn discover(id: &str, dirs: &[PathBuf]) -> Vec<Discovered> {
             continue;
         }
         let path = dir.join(binary(id));
+        if id == CURSOR {
+            #[cfg(windows)]
+            if Some(&path) != crate::installer::managed_path(id).as_ref() {
+                continue;
+            }
+            #[cfg(not(windows))]
+            continue;
+        }
         if path
             .symlink_metadata()
             .is_ok_and(|m| m.is_file() && !m.is_symlink())
@@ -63,6 +75,10 @@ async fn guard(t: ToolIdentity) -> Result<std::fs::File> {
         }
         let (f, sha) = super::text::lock(&path)?;
         let expected = match t.provider_id.as_str() {
+            CURSOR => {
+                verify_cursor_tree(path.parent().ok_or(BAD)?)?;
+                CURSOR_NODE
+            }
             GOOGLE => "398ebccb80f95b5f181b8217efaa871d32ef98b4675b1d1188327102325e9c8b",
             CLAUDE => "b5a0a64845ce97f00069a31c10278ac5eb66dab56f186e53cd33a12ff66ea7d6",
             _ => return Err(BAD),
@@ -88,7 +104,9 @@ pub async fn init(
         provider_id: id.into(),
         path: path.to_str().ok_or(BAD)?.into(),
         fingerprint: expected.unwrap_or_else(|| {
-            if id == GOOGLE {
+            if id == CURSOR {
+                CURSOR_NODE
+            } else if id == GOOGLE {
                 "398ebccb80f95b5f181b8217efaa871d32ef98b4675b1d1188327102325e9c8b"
             } else {
                 "b5a0a64845ce97f00069a31c10278ac5eb66dab56f186e53cd33a12ff66ea7d6"
@@ -112,11 +130,14 @@ struct Native {
     running: Mutex<BTreeMap<String, watch::Sender<bool>>>,
 }
 impl Native {
+    fn cursor(&self) -> bool {
+        self.tool.provider_id == CURSOR
+    }
     fn google(&self) -> bool {
         self.tool.provider_id == GOOGLE
     }
     async fn catalog(&self, account: &str) -> Vec<String> {
-        if !self.google() {
+        if !self.google() && !self.cursor() {
             return ["sonnet", "opus", "haiku"].map(String::from).to_vec();
         }
         let Ok((mut cmd, _guard)) = self.command(account).await else {
@@ -181,7 +202,24 @@ impl Native {
         if let Some(root) = std::env::var_os("SystemRoot") {
             cmd.env("PATH", PathBuf::from(root).join("System32"));
         }
-        if !self.google() {
+        if self.cursor() {
+            let entry = PathBuf::from(&self.tool.path).with_file_name("index.js");
+            cmd.arg(entry)
+                .env("CURSOR_INVOKED_AS", "cursor-agent.cmd")
+                .env("CURSOR_CONFIG_DIR", home.join("profile"))
+                .env("NO_OPEN_BROWSER", "1");
+            for key in [
+                "HOME",
+                "USERPROFILE",
+                "APPDATA",
+                "LOCALAPPDATA",
+                "XDG_CONFIG_HOME",
+                "XDG_DATA_HOME",
+                "XDG_CACHE_HOME",
+            ] {
+                cmd.env(key, &home);
+            }
+        } else if !self.google() {
             cmd.env("CLAUDE_CONFIG_DIR", home.join("profile"));
         }
         Ok((cmd, file))
@@ -198,7 +236,12 @@ impl Native {
         let operation = async {
             for op in [action, "status"] {
                 let (mut cmd, _file) = self.command(a).await?;
-                if self.google() {
+                if self.cursor() {
+                    cmd.arg(op);
+                    if op == "status" {
+                        cmd.args(["--format", "json"]);
+                    }
+                } else if self.google() {
                     if op == "status" {
                         cmd.args(["login", "--status"]);
                     } else {
@@ -218,11 +261,29 @@ impl Native {
                     #[cfg(windows)]
                     cmd.creation_flags(0x08000000);
                 }
+                if self.cursor() && op == "status" {
+                    cmd.stdout(Stdio::piped());
+                }
                 let mut child = cmd.spawn().map_err(|_| BAD)?;
                 #[cfg(windows)]
                 let _job = crate::conversation::contain(&child).map_err(|_| BAD)?;
                 #[cfg(windows)]
                 let _tracked = crate::process::owned::track(&child).ok_or(BAD)?;
+                if self.cursor() && op == "status" {
+                    let mut data = Vec::new();
+                    child
+                        .stdout
+                        .take()
+                        .ok_or(BAD)?
+                        .take(16385)
+                        .read_to_end(&mut data)
+                        .await
+                        .map_err(|_| BAD)?;
+                    if data.len() > 16384 || !child.wait().await.map_err(|_| BAD)?.success() {
+                        return Err(BAD);
+                    }
+                    return cursor_status(&data);
+                }
                 let code = child.wait().await.map_err(|_| BAD)?.code();
                 if op == "status" {
                     return match code {
@@ -276,13 +337,13 @@ impl Provider for Native {
     fn descriptor(&self) -> Descriptor {
         Descriptor {
             id: self.tool.provider_id.clone(),
-            name: if self.google() {
+            name: if self.cursor() {"Cursor"} else if self.google() {
                 "Antigravity CLI"
             } else {
                 "Claude Code"
             }
             .into(),
-            description: if self.google() {
+            description: if self.cursor() {"Cursor Agent · Plan en bac à sable, documents sur accord, sans reprise. Un profil, isolation entre connexions non vérifiée."} else if self.google() {
                 "Plan · compte Windows partagé avec agy · un seul compte · sans reprise"
             } else {
                 "Documents et images sur accord · sans outils ni reprise"
@@ -297,16 +358,16 @@ impl Provider for Native {
                 account_login: true,
                 status: true,
                 logout: true,
-                isolated_config: !self.google(),
-                single_account: self.google(),
+                isolated_config: !self.google() && !self.cursor(),
+                single_account: self.google() || self.cursor(),
                 model_selection: true,
                 cancellation: true,
-                sandbox: self.google(),
-                team_plan: !self.google(),
+                sandbox: self.google() || self.cursor(),
+                team_plan: !self.google() && !self.cursor(),
                 startup_check: true,
                 streaming: true,
                 documents: true,
-                inline_images: !self.google(),
+                inline_images: !self.google() && !self.cursor(),
                 text_only: true,
                 ..Default::default()
             },
@@ -351,6 +412,19 @@ impl Provider for Native {
     ) -> ProviderFuture<'a, (Command, std::fs::File, String)> {
         Box::pin(async move {
             let (mut c, f) = self.command(a).await?;
+            if self.cursor() {
+                c.args([
+                    "-p",
+                    "--mode",
+                    "plan",
+                    "--sandbox",
+                    "enabled",
+                    "--output-format",
+                    "stream-json",
+                    "--stream-partial-output",
+                ]);
+                return Ok((c, f, "stream-json".into()));
+            }
             c.args([
                 "--input-format",
                 "stream-json",
@@ -399,18 +473,94 @@ fn official_model_rows_only() {
         ["gemini-4-neon-high"]
     );
 }
+// Bind the entire Node distribution to the reviewed zip, not just node.exe.
+// Reject extra modules and links before hashing the allow-listed files.
+fn verify_cursor_tree(dir: &std::path::Path) -> Result<()> {
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    let mut files = std::collections::BTreeSet::new();
+    for entry in walkdir::WalkDir::new(dir).follow_root_links(false) {
+        let e = entry.map_err(|_| BAD)?;
+        if e.file_type().is_dir() {
+            continue;
+        }
+        if !e.file_type().is_file() {
+            return Err(BAD);
+        }
+        files.insert(
+            e.path()
+                .strip_prefix(dir)
+                .map_err(|_| BAD)?
+                .to_str()
+                .ok_or(BAD)?
+                .replace('\\', "/"),
+        );
+    }
+    let names = include_str!("cursor-files.txt").lines();
+    if !files.iter().map(String::as_str).eq(names.clone()) {
+        return Err(BAD);
+    }
+    for name in names {
+        let p = dir.join(name);
+        if p.canonicalize().map_err(|_| BAD)? != p {
+            return Err(BAD);
+        }
+        hash.update(name.as_bytes());
+        hash.update([0]);
+        hash.update(super::codex::locked_fingerprint(&p)?.1);
+    }
+    if format!("{:x}", hash.finalize())
+        != "4747ea07202c3928b8bb58d341f25bac00d5c3a4d5f2ba6a2b6823122edc3fce"
+    {
+        return Err(BAD);
+    }
+    Ok(())
+}
+fn cursor_status(bytes: &[u8]) -> Result<ConnectionState> {
+    #[derive(serde::Deserialize)]
+    struct Status {
+        #[serde(rename = "isAuthenticated")]
+        authenticated: bool,
+    }
+    let s: Status = serde_json::from_slice(bytes).map_err(|_| BAD)?;
+    Ok(if s.authenticated {
+        ConnectionState::Connected
+    } else {
+        ConnectionState::Disconnected
+    })
+}
 pub async fn exchange(
     google: bool,
+    out: impl AsyncRead + Unpin,
+    stdin: impl AsyncWrite + Unpin,
+    req: Request,
+    rx: mpsc::Receiver<Control>,
+    emit: impl FnMut(Value) -> std::result::Result<(), &'static str>,
+) -> std::result::Result<String, &'static str> {
+    exchange_for(
+        if google { GOOGLE } else { CLAUDE },
+        out,
+        stdin,
+        req,
+        rx,
+        emit,
+    )
+    .await
+}
+pub async fn exchange_for(
+    id: &str,
     out: impl AsyncRead + Unpin,
     mut stdin: impl AsyncWrite + Unpin,
     req: Request,
     mut rx: mpsc::Receiver<Control>,
     mut emit: impl FnMut(Value) -> std::result::Result<(), &'static str>,
 ) -> std::result::Result<String, &'static str> {
+    let cursor = id == CURSOR;
+    let google = id == GOOGLE;
     if req.write
         || req.full
         || req.probe_only
-        || (google && !req.images.is_empty())
+        || ((google || cursor) && !req.images.is_empty())
         || req
             .model
             .as_ref()
@@ -425,22 +575,27 @@ pub async fn exchange(
         } else {
             format!("{}\n\n{}", req.instructions, req.input)
         };
-        let input = if google {
-            json!({"event":"user","message":{"content":content}})
-        } else if req.images.is_empty() {
-            json!({"type":"user","message":{"role":"user","content":content}})
+        let payload = if cursor {
+            content
         } else {
-            let mut blocks = vec![json!({"type":"text","text":content})];
-            for image in &req.images {
-                let data = image
-                    .strip_prefix("data:image/png;base64,")
-                    .ok_or(INVALID)?;
-                blocks.push(json!({"type":"image","source":{"type":"base64","media_type":"image/png","data":data}}));
-            }
-            json!({"type":"user","message":{"role":"user","content":blocks}})
+            let input = if google {
+                json!({"event":"user","message":{"content":content}})
+            } else if req.images.is_empty() {
+                json!({"type":"user","message":{"role":"user","content":content}})
+            } else {
+                let mut blocks = vec![json!({"type":"text","text":content})];
+                for image in &req.images {
+                    let data = image
+                        .strip_prefix("data:image/png;base64,")
+                        .ok_or(INVALID)?;
+                    blocks.push(json!({"type":"image","source":{"type":"base64","media_type":"image/png","data":data}}));
+                }
+                json!({"type":"user","message":{"role":"user","content":blocks}})
+            };
+            input.to_string()
         };
         stdin
-            .write_all(format!("{input}\n").as_bytes())
+            .write_all(format!("{payload}\n").as_bytes())
             .await
             .map_err(|_| INVALID)?;
         stdin.shutdown().await.map_err(|_| INVALID)?;
@@ -508,6 +663,17 @@ pub async fn exchange(
                 }
             }
             let delta = match (google, kind) {
+                (false, "assistant") if cursor => v["message"]["content"][0]["text"].as_str(),
+                (false, "result")
+                    if cursor && v["subtype"] == "success" && v["is_error"] == false =>
+                {
+                    let result = v["result"].as_str().ok_or(INVALID)?;
+                    if !answer.is_empty() && result != answer {
+                        return Err(INVALID);
+                    }
+                    Some(result)
+                }
+                (false, "stream_event") if cursor => None,
                 (true, "step_update") if v["step_update"]["step_type"] == "agent_response" => {
                     v["step_update"]["text_delta"].as_str()
                 }
@@ -556,6 +722,44 @@ pub async fn exchange(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn cursor_stream_and_status() {
+        assert!(matches!(
+            cursor_status(br#"{"isAuthenticated":false}"#),
+            Ok(ConnectionState::Disconnected)
+        ));
+        assert!(matches!(
+            cursor_status(br#"{"isAuthenticated":true}"#),
+            Ok(ConnectionState::Connected)
+        ));
+        assert!(cursor_status(b"{}").is_err());
+        let data = concat!(
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"ok"}]}}"#,
+            "\n",
+            r#"{"type":"result","subtype":"success","is_error":false,"result":"ok"}"#,
+            "\n"
+        );
+        let (_tx, rx) = mpsc::channel(1);
+        let mut input = vec![];
+        let answer = exchange_for(CURSOR, data.as_bytes(), &mut input, req(), rx, |_| Ok(()))
+            .await
+            .unwrap();
+        assert_eq!(answer, "ok");
+        assert_eq!(input, b"Salut\n");
+        let (_tx, rx) = mpsc::channel(1);
+        let mut write = req();
+        write.write = true;
+        assert!(exchange_for(
+            CURSOR,
+            data.as_bytes(),
+            tokio::io::sink(),
+            write,
+            rx,
+            |_| Ok(())
+        )
+        .await
+        .is_err());
+    }
     fn req() -> Request {
         Request {
             probe_only: false,
@@ -577,7 +781,7 @@ mod tests {
         let mut db = rusqlite::Connection::open_in_memory()?;
         crate::database::migrate(&mut db)?;
         let mut registry = builtins()?;
-        for id in [CLAUDE, GOOGLE] {
+        for id in [CLAUDE, GOOGLE, CURSOR] {
             registry.replace(Box::new(Native {
                 root: PathBuf::new(),
                 tool: ToolIdentity {
@@ -590,7 +794,7 @@ mod tests {
             let first = crate::accounts::create(&db, &registry, id, "A", "account")?;
             for name in ["B", "C"] {
                 let next = crate::accounts::create(&db, &registry, id, name, "account");
-                if id == GOOGLE {
+                if matches!(id, GOOGLE | CURSOR) {
                     assert!(matches!(
                         next,
                         Err(crate::accounts::AccountError::Provider(

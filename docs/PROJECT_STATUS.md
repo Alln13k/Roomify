@@ -1,3 +1,7 @@
+## v1/cursor · essai Windows
+
+Cursor Agent de cursor.com/install?win32=true, version 2026.12.15-99da7c2. Installation contrôlée, connexion terminal et Plan sur documents sélectionnés. Un profil. Aucun compte réel validé. Clippy Windows croisé réussi. Vérifier la CI et le parcours avec un vrai compte avant publication. Build, autres systèmes et multi-comptes Cursor reportés.
+
 ## v1/provider-tools · Sélecteurs et fichiers sensibles
 
 La navigation, le sélecteur et la confirmation de bascule utilisent les logos. Chromium a décodé 15 logos sur le frontend compilé avec données de test. 101 tests web, TypeScript, build Vite, format et Clippy Windows croisé réussis. Linux a identifié attachments::explicit_files_only sur 612bfea. Contrôle .env déplacé au transfert avec régression supplémentaire. Recontrôler la CI des quatre cibles sur ce commit. Les connexions réelles, Cursor, Freebuff en conversation, ACP natif et la livraison restent reportés. Voir docs/test-1.0.0.md.

@@ -46,7 +46,7 @@ jobs:
           "ROOMIFY_EMPTY_TOOLS=$bin" >> $env:GITHUB_ENV
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Validate official Windows packages in a disposable directory
-        if: github.ref == 'refs/heads/v1/provider-tools' && github.event_name == 'push'
+        if: (github.ref == 'refs/heads/v1/provider-tools' || github.ref == 'refs/heads/v1/cursor') && github.event_name == 'push'
         env:
           ROOMIFY_TEST_PACKAGES: "1"
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml installer::windows_packages_without_accounts -- --nocapture

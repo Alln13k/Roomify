@@ -1,3 +1,11 @@
+## Cursor Agent · branche v1/cursor
+
+Le [script Windows spécifique](https://cursor.com/install?win32=true) distribue [Cursor Agent](https://downloads.cursor.com/lab/2026.12.15-99da7c2/windows/x64/agent-cli-package.zip) indépendamment du lien générique redirigé vers Grok. Roomify utilise le node.exe et index.js livrés ensemble, comme le lanceur officiel. SHA-512 avant extraction, puis contrôle de la liste de fichiers et du contenu de la distribution. Un agent.exe du PATH ou un runtime Node global ne convient pas.
+
+Dans Comptes, choisir Installer, puis vérifier l’outil et lire les [conditions](https://cursor.com/terms-of-service). Suivre le lien de login affiché dans le terminal. NO_OPEN_BROWSER est actif. Après connexion ou déconnexion, status --format json doit retourner isAuthenticated. Un code zéro seul ne suffit pas. Dossier CURSOR_CONFIG_DIR dédié. Un seul profil tant que l’isolation du stockage système n’est pas vérifiée. Aucune lecture des fichiers d’authentification.
+
+Plan uniquement, dans le répertoire isolé, sans ouvrir le projet entier. Les documents confirmés sont envoyés via stdin. Le flux stream-json exige un résultat complet. Aucun quota estimé. Tester le statut avant et après connexion, un fichier jetable, les modèles, l’annulation et logout. Linux sans identifiants a confirmé la version, les options et le statut déconnecté. Aucune preuve de connexion réelle. Expérimental, hors distribution.
+
 ## OpenCode Console · voie API
 
 Le client OpenCode installé et la connexion de la fiche sont distincts. Dans la [console officielle](https://opencode.ai/console), créer une clé API de portée minimale. Les sessions d’abonnement et les jetons échangés ne sont pas acceptés. Chaque profil utilise son entrée de trousseau. La déconnexion supprime cette entrée, sans révoquer la clé chez le fournisseur.

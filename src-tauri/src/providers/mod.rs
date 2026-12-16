@@ -283,6 +283,9 @@ pub async fn stream_turn(
     record: impl FnMut(serde_json::Value) -> Result<(), &'static str>,
 ) -> Result<String, &'static str> {
     let id = provider.descriptor().id;
+    if id == terminal::CURSOR {
+        return terminal::exchange_for(&id, out, stdin, req, rx, record).await;
+    }
     if terminal::supported(&id) {
         return terminal::exchange(id == terminal::GOOGLE, out, stdin, req, rx, record).await;
     }
@@ -376,9 +379,9 @@ pub fn builtins() -> Result<Registry, RegistryError> {
         (
             "cursor.agent",
             "Cursor",
-            "Non disponible · le binaire Windows testé annonce Grok, pas Cursor.",
+            "Cursor Agent 2026.12.15-99da7c2 · Windows x64 · installation Roomify requise, Plan uniquement.",
             "unavailable",
-            None,
+            Some("https://cursor.com/cli"),
         ),
         (
             "opencode.cli",
@@ -411,7 +414,7 @@ pub fn builtins() -> Result<Registry, RegistryError> {
             available: false,
             availability: availability.into(),
             capabilities: Capabilities {
-                single_account: id == terminal::GOOGLE,
+                single_account: matches!(id, terminal::GOOGLE | terminal::CURSOR),
                 tool_detection: id == "openai.codex" || terminal::supported(id),
                 ..Capabilities::default()
             },

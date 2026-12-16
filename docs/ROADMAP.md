@@ -1,3 +1,7 @@
+## v1/cursor · essai Windows
+
+Cursor Agent de cursor.com/install?win32=true, version 2026.12.15-99da7c2. Installation contrôlée, connexion terminal et Plan sur documents sélectionnés. Un profil. Aucun compte réel validé. Clippy Windows croisé réussi. Vérifier la CI et le parcours avec un vrai compte avant publication. Build, autres systèmes et multi-comptes Cursor reportés.
+
 # 1.0 · étapes ouvertes
 
 Suivre le [plan V1](V1_PLAN.md) et les [résultats par fournisseur](V1_STATUS.md). La première candidate devra être compilée sur Windows après avance rapide de main, avec NSIS et .sig uniquement. Une seconde candidate est réservée aux corrections après essai. La stable demande un ordre explicite ultérieur d'Allan.

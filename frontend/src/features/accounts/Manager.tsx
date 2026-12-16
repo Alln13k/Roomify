@@ -530,7 +530,11 @@ export function Manager({
                 )}
                 {auth === "account" ? (
                   current?.provider?.capabilities.apiNotice ? null : (
-                    <p>{label("signInInfo")}</p>
+                    <p>
+                      {current?.provider?.id === "cursor.agent"
+                        ? "Suis les instructions du terminal Cursor. Ouvre toi-même le lien officiel affiché pour te connecter."
+                        : label("signInInfo")}
+                    </p>
                   )
                 ) : (
                   <div className="row">

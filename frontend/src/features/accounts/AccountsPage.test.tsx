@@ -371,7 +371,7 @@ it("n’exécute pas le fournisseur texte au démarrage et affiche le refus d’
   expect(accountService.check).not.toHaveBeenCalled();
 });
 
-it.each(["anthropic.claude-code", "google.antigravity"])(
+it.each(["anthropic.claude-code", "google.antigravity", "cursor.agent"])(
   "exige un consentement pour %s avant lancement",
   async (id) => {
     HTMLDialogElement.prototype.showModal = function () {
@@ -420,6 +420,8 @@ it.each(["anthropic.claude-code", "google.antigravity"])(
     fireEvent.click(screen.getByRole("radio"));
     const verify = screen.getByText("Vérifier cet outil").closest("button");
     expect(verify?.disabled).toBe(true);
+    if (id === "cursor.agent")
+      expect(screen.getByText(/moteur Node fourni par Cursor/)).toBeTruthy();
     if (id === "google.antigravity")
       expect(screen.getByText(/Un compte Google partagé/)).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: /Roomify pilote/ }));

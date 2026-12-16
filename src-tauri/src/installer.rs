@@ -1,10 +1,10 @@
 //! Windows only. Provider IDs select fixed commands, never shell input.
-use crate::providers::terminal::{CLAUDE, GOOGLE};
+use crate::providers::terminal::{CLAUDE, CURSOR, GOOGLE};
 pub const CODEX: &str = "openai.codex";
 pub const GEMINI: &str = "google.gemini";
 pub const OPEN_CODE: &str = "opencode.cli";
 pub const FREEBUFF: &str = "freebuff.cli";
-pub const IDS: [&str; 6] = [GOOGLE, CLAUDE, CODEX, GEMINI, OPEN_CODE, FREEBUFF];
+pub const IDS: [&str; 7] = [CURSOR, GOOGLE, CLAUDE, CODEX, GEMINI, OPEN_CODE, FREEBUFF];
 struct Package {
     url: &'static str,
     hash: &'static str,
@@ -13,6 +13,12 @@ struct Package {
 }
 fn package(id: &str) -> Result<Package, &'static str> {
     match id {
+ CURSOR => Ok(Package {
+url:"https://downloads.cursor.com/lab/2026.12.15-99da7c2/windows/x64/agent-cli-package.zip",
+hash:"8065984b38075e46835d7957267cec28d14f0263f2f12aa723fc3c37526c90fa629b86012d0d49cd4c1b28278ceebb86ffdb533806762f0aad19d622a23661f8",
+file:"cursor/node.exe",
+version:"2026.12.15-99da7c2",
+}),
  GOOGLE => Ok(Package {
 url: "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.31-6688508300099584/windows-x64/cli_windows_x64.exe",
 hash: "3908c615d207cade5a119d94c91dfd00de7e23013fffa5fc7892911991de0fe9a24bd4b0a68a191fdf0cc510d44eb03dfd1ddd801973ee62bc5218986782a65f",
@@ -54,6 +60,10 @@ version: "0.2.39",
 }
 fn script(p: &Package) -> String {
     let unpack = match p.file {
+        "cursor/node.exe" => r#"& "$env:SystemRoot\System32\tar.exe" -xf download
+if ($LASTEXITCODE) {throw 'archive'}
+Move-Item dist-package cursor"#
+            .to_owned(),
         "agy.exe" => "Move-Item download agy.exe".to_owned(),
         _ => {
             let (members,place) = match p.file {
@@ -171,7 +181,9 @@ async fn install_into(
     if target.exists() {
         return Err("Outil déjà présent. Vérifiez le dossier Roomify/tools.".into());
     }
-    let probe = if provider_id == GEMINI {
+    let probe = if provider_id == CURSOR {
+        "cursor/node.exe cursor/index.js --version".to_owned()
+    } else if provider_id == GEMINI {
         format!("\"{}\" \"{}\" --version", node.display(), p.file)
     } else {
         format!("{} --version", p.file)
@@ -210,6 +222,9 @@ async fn install_into(
         } else {
             tokio::process::Command::new(&path)
         };
+        if provider_id == CURSOR {
+            check.arg(stage.path().join("cursor/index.js"));
+        }
         clean_environment(&mut check, stage.path(), &system);
         let output = tokio::time::timeout(
             std::time::Duration::from_secs(30),
@@ -292,9 +307,10 @@ fn verify(status: Option<i32>, output: &str, expected: &str) -> Result<(), &'sta
         None => Err("Terminal fermé."),
         Some(12) => Err("Empreinte SHA-512 incorrecte."),
         Some(0)
-            if output
-                .split(|c: char| !c.is_ascii_digit() && c != '.')
-                .any(|v| v == expected) =>
+            if output.trim() == expected
+                || output
+                    .split(|c: char| !c.is_ascii_digit() && c != '.')
+                    .any(|v| v == expected) =>
         {
             Ok(())
         }
@@ -348,6 +364,19 @@ async fn windows_packages_without_accounts() {
         } else {
             println!("::notice::{} {} verified", id, package(id).unwrap().version);
         }
+    }
+    if !failures.contains(&CURSOR) {
+        let path = dir.path().join("cursor/node.exe").canonicalize().unwrap();
+        let (provider, _) =
+            crate::providers::terminal::init(CURSOR, path, dir.path().to_owned(), None)
+                .await
+                .expect("cursor package");
+        let account = uuid::Uuid::new_v4().to_string();
+        assert!(matches!(
+            provider.status(&account).await,
+            Ok(crate::providers::ConnectionState::Disconnected)
+        ));
+        println!("::notice::Cursor status verified without sign-in");
     }
     assert!(failures.is_empty(), "{failures:?}");
     assert!(dir

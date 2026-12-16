@@ -240,7 +240,9 @@ function Preferences({ go, query }: { go: () => void; query: string }) {
   const terminals = useAccounts((s) => s.providers).filter(
     (p) =>
       p.available &&
-      ["anthropic.claude-code", "google.antigravity"].includes(p.id),
+      ["anthropic.claude-code", "google.antigravity", "cursor.agent"].includes(
+        p.id,
+      ),
   );
   const [revokeError, setRevokeError] = useState(false);
   const { level, reduce } = display(),

@@ -116,6 +116,7 @@ export function AccountsPage() {
     }
   }
   const terminal =
+    detectProvider?.id === "cursor.agent" ||
     detectProvider?.id === "anthropic.claude-code" ||
     detectProvider?.id === "google.antigravity";
   async function detect(provider: ProviderDescriptor) {
@@ -252,9 +253,11 @@ export function AccountsPage() {
                     {terminal && (
                       <>
                         <p>
-                          {detectProvider.id === "google.antigravity"
-                            ? "Un compte Google partagé avec Antigravity sur Windows. La déconnexion et la suppression affectent aussi la CLI. Le mode Plan utilise son bac à sable. Vérifie que ton offre permet cet usage dans une application tierce."
-                            : "Chaque compte Claude utilise un dossier distinct. Connecte-toi personnellement dans la CLI officielle. L’intégration dans un produit est soumise aux conditions commerciales d’Anthropic. Aucun partage d’abonnement ni contournement des limites."}
+                          {detectProvider.id === "cursor.agent"
+                            ? "Cursor Agent utilise le moteur Node fourni par Cursor. Vérifie le chemin Roomify/tools/cursor/node.exe. La connexion se fait dans le terminal officiel. Un seul profil, en mode Plan, avec les documents confirmés uniquement."
+                            : detectProvider.id === "google.antigravity"
+                              ? "Un compte Google partagé avec Antigravity sur Windows. La déconnexion et la suppression affectent aussi la CLI. Le mode Plan utilise son bac à sable. Vérifie que ton offre permet cet usage dans une application tierce."
+                              : "Chaque compte Claude utilise un dossier distinct. Connecte-toi personnellement dans la CLI officielle. L’intégration dans un produit est soumise aux conditions commerciales d’Anthropic. Aucun partage d’abonnement ni contournement des limites."}
                         </p>
                         <Button
                           onClick={() =>
@@ -457,8 +460,8 @@ export function AccountsPage() {
                     p.capabilities.toolDetection && (
                       <small>
                         {en
-                          ? "One account. Isolation between agy logins has not been verified on Windows. Each turn is independent."
-                          : "Un seul compte. L’isolation des connexions agy sous Windows reste à vérifier. Chaque tour est indépendant."}
+                          ? "One account. Isolation between logins has not been verified on Windows. Each turn is independent."
+                          : "Un seul compte. L’isolation des connexions sous Windows reste à vérifier. Chaque tour est indépendant."}
                       </small>
                     )}
                   {(p.available || p.capabilities.toolDetection) && (

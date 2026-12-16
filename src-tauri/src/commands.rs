@@ -718,6 +718,7 @@ pub async fn remove_account(
 pub fn terminal_terms(provider_id: String) -> Result<(), String> {
     open_fixed(match provider_id.as_str() {
         providers::terminal::CLAUDE => "https://code.claude.com/docs/en/legal-and-compliance",
+        providers::terminal::CURSOR => "https://cursor.com/terms-of-service",
         providers::terminal::GOOGLE => "https://antigravity.google/terms/",
         _ => return Err("Fournisseur inconnu.".into()),
     })
