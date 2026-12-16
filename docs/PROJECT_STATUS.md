@@ -1,3 +1,7 @@
+## v1/provider-tools · OpenCode Console
+
+La fiche OpenCode accepte une clé API Console par profil. Chat direct et agent via Codex sur les modèles Responses déclarés par OpenCode. Aucun accès aux identifiants de la CLI. 41 tests Rust isolés réussis. CI Linux limitée aux sources Ubuntu officielles après deux échecs apt, sans retirer de contrôle. Tester la connexion réelle et les actions Windows.
+
 ## v1/provider-tools · Revue de fichiers
 
 Fichiers explicitement confirmés et images réencodées sur Gemini et Claude. 100 tests web réussis. Clippy Windows croisé réussi avant extraction du test de sérialisation Gemini. Vérifier les essais natifs sur Windows et le refus de pièces jointes par modèle.

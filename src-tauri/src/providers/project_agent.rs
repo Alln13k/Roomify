@@ -16,6 +16,11 @@ pub struct Target {
 
 // Only documented Responses endpoints. No user-supplied server or API path.
 const ROUTES: &[(&str, &str, bool)] = &[
+    (
+        "roomify_opencode",
+        "https://opencode.ai/inference/openai/v1",
+        true,
+    ),
     ("roomify_ollama", "http://127.0.0.1:11434/v1", false),
     ("roomify_studio", "http://127.0.0.1:1234/v1", false),
     ("roomify_openrouter", "https://openrouter.ai/api/v1", true),

@@ -1,3 +1,11 @@
+## OpenCode Console · voie API
+
+Le client OpenCode installé et la connexion de la fiche sont distincts. Dans la [console officielle](https://opencode.ai/console), créer une clé API de portée minimale. Les sessions d’abonnement et les jetons échangés ne sont pas acceptés. Chaque profil utilise son entrée de trousseau. La déconnexion supprime cette entrée, sans révoquer la clé chez le fournisseur.
+
+[GET /console/api/v2/me](https://opencode.ai/console/api/v2/llms.txt) valide le statut sans génération. Le corps de la réponse n’est pas exploité. Le [catalogue public](https://opencode.ai/inference/v1/models) est ensuite interrogé sans clé. Seuls les modèles annonçant Responses à l’origine OpenCode épinglée sont proposés. [Documentation des routes et de la facturation](https://opencode.ai/docs/zen/). Le chat direct refuse les sorties incomplètes ou contenant un appel d’outil. L’agent de projet utilise la même origine via Codex CLI, sur activation explicite. Aucun quota restant estimé.
+
+Contrôle sans clé · 401 sur le profil et 200 sur la liste, avec 36 modèles Responses au relevé. L’accès aux modèles et la facturation dépendent de l’offre. Tests des filtres, du refus des jetons échangés et du décodage sans compte réel.
+
 ## Documents et images en discussion
 
 Les adaptateurs intégrés Gemini, Claude Code, Antigravity et les API compatibles acceptent des fichiers sélectionnés. Limites de 12 fichiers et 128 Kio de texte UTF-8. Les dossiers, liens et contenus suspects sont refusés. Les aperçus PNG pour [Gemini](https://ai.google.dev/gemini-api/docs/image-understanding) et [Claude](https://platform.claude.com/docs/en/build-with-claude/vision) sont réencodés à 720 × 480 maximum, quatre images au plus. Une confirmation native rappelle la destination et la liste des fichiers. Les copies envoyées sont figées avant confirmation. Le filtrage ne sait pas repérer les secrets visibles sur une image. La réponse reste temporaire dans Roomify. Aucun accès général au projet ou droit d’écriture par cette voie. Les images nécessitent un modèle compatible, certaines offres peuvent les refuser.

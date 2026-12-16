@@ -17,7 +17,16 @@ pub struct Endpoint {
     local: bool,
     check_key: bool,
 }
+pub const OPEN_CODE: Endpoint = Endpoint::remote(
+    "opencode.cli",
+    "OpenCode",
+    "https://opencode.ai/inference/openai/v1",
+);
 impl Endpoint {
+    fn opencode(self) -> bool {
+        self.id == OPEN_CODE.id
+    }
+
     const fn remote(id: &'static str, name: &'static str, root: &'static str) -> Self {
         Self {
             id,
@@ -48,6 +57,9 @@ impl Endpoint {
             .redirect(reqwest::redirect::Policy::none())
             .connect_timeout(std::time::Duration::from_secs(8))
             .timeout(std::time::Duration::from_secs(120));
+        if self.opencode() && !(key.starts_with(b"oc_sk_") || key.starts_with(b"sk-")) {
+            return Err(OFFLINE);
+        }
         if self.local {
             if !key.is_empty() || !self.root.starts_with("http://127.0.0.1:") {
                 return Err(BAD);
@@ -76,11 +88,44 @@ impl Endpoint {
                 return Err(OFFLINE);
             }
         }
-        let v = receive(client.get(format!("{}/models", self.root)), false).await?;
+        let v = if self.opencode() {
+            // The public model list is not proof of authentication. Do not
+            // deserialize the credential metadata returned by Console.
+            let status = client
+                .get("https://opencode.ai/console/api/v2/me")
+                .send()
+                .await
+                .map_err(|_| BAD)?
+                .status()
+                .as_u16();
+            match status {
+                200 => {}
+                401 | 403 => return Err(OFFLINE),
+                429 => return Err(LIMIT),
+                _ => return Err(BAD),
+            }
+            let public = Client::builder()
+                .https_only(true)
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(std::time::Duration::from_secs(30))
+                .build()
+                .map_err(|_| BAD)?;
+            receive(public.get("https://opencode.ai/inference/v1/models"), false).await?
+        } else {
+            receive(client.get(format!("{}/models", self.root)), false).await?
+        };
+        self.parse_models(&v, key)
+    }
+    fn parse_models(self, v: &Value, key: &[u8]) -> Reply<Vec<String>> {
         let mut list = v["data"]
             .as_array()
             .ok_or(BAD)?
             .iter()
+            .filter(|m| {
+                !self.opencode()
+                    || m.pointer("/api/responses/base_url").and_then(Value::as_str)
+                        == Some(self.root)
+            })
             .filter(|m| m.pointer("/capabilities/completion_chat") != Some(&Value::Bool(false)))
             .filter_map(|m| m["id"].as_str())
             .filter(|m| valid_model(m, key))
@@ -129,24 +174,34 @@ impl Endpoint {
             messages.push(json!({"role":"system","content":req.instructions}));
         }
         messages.push(json!({"role":"user","content":req.input}));
-        let request = self
-            .client(&key)?
-            .post(format!("{}/chat/completions", self.root))
-            .json(&json!({"model":model,"messages":messages,"stream":false}));
+        let client = self.client(&key)?;
+        let request = if self.opencode() {
+            client
+                .post(format!("{}/responses", self.root))
+                .json(&json!({"model":model,"input":messages,"stream":false,"store":false}))
+        } else {
+            client
+                .post(format!("{}/chat/completions", self.root))
+                .json(&json!({"model":model,"messages":messages,"stream":false}))
+        };
         let v = tokio::select! {biased;_=rx.recv()=>return Err(STOP),r=receive(request,true)=>r?};
-        let choice = &v["choices"][0];
-        let msg = &choice["message"];
-        if choice["finish_reason"] != "stop"
-            || msg["role"] != "assistant"
-            || !msg["tool_calls"].is_null()
-            || !msg["function_call"].is_null()
-        {
+        let text = if self.opencode() {
+            response_text(&v)?
+        } else {
+            let choice = &v["choices"][0];
+            let msg = &choice["message"];
+            if choice["finish_reason"] != "stop"
+                || msg["role"] != "assistant"
+                || !msg["tool_calls"].is_null()
+                || !msg["function_call"].is_null()
+            {
+                return Err(BAD);
+            }
+            msg["content"].as_str().ok_or(BAD)?.to_owned()
+        };
+        if text.trim().is_empty() || text.len() > 1024 * 1024 || !safe(&text, &key) {
             return Err(BAD);
         }
-        let text = msg["content"]
-            .as_str()
-            .filter(|s| !s.trim().is_empty() && s.len() <= 1024 * 1024 && safe(s, &key))
-            .ok_or(BAD)?;
         let actual = v["model"]
             .as_str()
             .filter(|s| valid_model(s, &key))
@@ -155,8 +210,32 @@ impl Endpoint {
             json!({"thread":req.thread.unwrap_or_else(||uuid::Uuid::new_v4().to_string()),"effectiveMode":"text","model":actual,"usageTokens":v["usage"]["total_tokens"].as_u64()}),
         )?;
         emit(json!({"delta":text}))?;
-        Ok(text.into())
+        Ok(text)
     }
+}
+fn response_text(v: &Value) -> Reply<String> {
+    if v["status"] != "completed" || !v["error"].is_null() {
+        return Err(BAD);
+    }
+    let mut answer = String::new();
+    for item in v["output"].as_array().ok_or(BAD)? {
+        if item["type"] == "reasoning" {
+            continue;
+        }
+        if item["type"] != "message" || item["role"] != "assistant" {
+            return Err(BAD);
+        }
+        for part in item["content"].as_array().ok_or(BAD)? {
+            if part["type"] != "output_text" {
+                return Err(BAD);
+            }
+            answer.push_str(part["text"].as_str().ok_or(BAD)?);
+        }
+    }
+    if answer.trim().is_empty() {
+        return Err(BAD);
+    }
+    Ok(answer)
 }
 fn safe(s: &str, key: &[u8]) -> bool {
     crate::workspace::clean(s)
@@ -233,7 +312,9 @@ impl Provider for Endpoint {
                 documents: true,
                 inline_images: false,
                 text_only: true,
-                api_notice: Some(if self.local {
+                api_notice: Some(if self.opencode() {
+                    "Clé API OpenCode Console uniquement, stockée dans le trousseau. Vérification du statut sans génération. Modèles Responses, facturation selon votre offre. La CLI OpenCode indépendante ne reçoit pas cette clé.".into()
+                } else if self.local {
                     format!("Serveur local {} sans clé. Un profil par serveur. Vérifiez le processus qui écoute sur ce port avant l'envoi. La déconnexion ne l'arrête pas.",self.root)
                 } else {
                     format!("Clé au trousseau système. Messages transmis à {} et potentiellement facturés. Vérification du catalogue sans génération.",self.root)
@@ -242,6 +323,7 @@ impl Provider for Endpoint {
             },
             install_command: None,
             installation_url: match self.id {
+                "opencode.cli" => Some("https://opencode.ai/docs/cli/".into()),
                 "ollama.local" => Some("https://ollama.com/download".into()),
                 "lmstudio.local" => Some("https://lmstudio.ai/download".into()),
                 _ => None,
@@ -453,4 +535,26 @@ mod tests {
             assert!(api.client(&[]).is_err());
         }
     }
+}
+
+#[test]
+fn opencode_checks_credential_kind_and_response_route() {
+    assert!(OPEN_CODE.client(b"oc_at_synthetic").is_err());
+    assert!(OPEN_CODE.client(b"oc_sk_synthetic").is_ok());
+    let list = json!({"data":[
+        {"id":"a","api":{"responses":{"base_url":OPEN_CODE.root}}},
+        {"id":"b","api":{"responses":{"base_url":"https://example.com"}}},
+        {"id":"c","api":{"messages":{"base_url":OPEN_CODE.root}}}
+    ]});
+    assert_eq!(OPEN_CODE.parse_models(&list, b"test").unwrap(), ["a"]);
+    assert!(OPEN_CODE
+        .parse_models(&json!({"data":[]}), b"test")
+        .is_err());
+    let mut response = json!({"status":"completed","output":[{"type":"reasoning","text":"hidden"},{"type":"message","role":"assistant","content":[{"type":"output_text","text":"visible"}]}]});
+    assert_eq!(response_text(&response).unwrap(), "visible");
+    response["status"] = json!("incomplete");
+    assert!(response_text(&response).is_err());
+    response["status"] = json!("completed");
+    response["output"][0]["type"] = json!("function_call");
+    assert!(response_text(&response).is_err());
 }

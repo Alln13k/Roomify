@@ -30,6 +30,7 @@ impl AppState {
         let mut registry = providers::builtins()?;
         registry.replace(Box::new(providers::gemini::Gemini))?;
         providers::compatible::register(&mut registry)?;
+        registry.replace(Box::new(providers::compatible::OPEN_CODE))?;
         #[cfg(windows)]
         providers::text::restore(&db, &root, &mut registry);
         #[cfg(windows)]

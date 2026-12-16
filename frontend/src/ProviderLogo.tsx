@@ -21,7 +21,7 @@ const logos = new Map([
   ["anthropic.claude-code", claudecode],
   ["google.antigravity", antigravity],
   ["google.gemini", gemini],
-  ["opencode.cli", opencode],
+
   ["cursor.agent", cursor],
   ["ollama.local", ollama],
   ["lmstudio.local", lmstudio],
@@ -39,6 +39,22 @@ export function ProviderLogo({
   id?: string;
   size?: number;
 }) {
+  if (id === "opencode.cli")
+    return (
+      <img
+        alt=""
+        aria-hidden
+        src={opencode}
+        width={size}
+        height={size}
+        style={{
+          objectFit: "contain",
+          background: "#f8f8f8",
+          padding: 2,
+          borderRadius: 3,
+        }}
+      />
+    );
   if (id === "freebuff.cli")
     return <img width={size} height={size} aria-hidden alt="" src={freebuff} />;
   const mark = id && logos.get(id);

@@ -1,6 +1,6 @@
 ## V1 · développement
 
-Les nouveaux écrans réutilisent les dépendances existantes, notamment Lucide et les polices embarquées. Les 14 logos monochromes sont embarqués à partir de [Lobe Icons](https://github.com/lobehub/lobe-icons), @lobehub/icons-static-svg 1.107.0. L’icône PNG de Freebuff provient du [site de Freebuff](https://freebuff.com/favicon/apple-touch-icon.png). Les noms de services appartiennent à leurs titulaires et n'impliquent aucune affiliation.
+Les nouveaux écrans réutilisent les dépendances existantes, notamment Lucide et les polices embarquées. Les 13 logos monochromes sont embarqués à partir de [Lobe Icons](https://github.com/lobehub/lobe-icons), @lobehub/icons-static-svg 1.107.0. Le [logo d’OpenCode](https://opencode.ai/brand/files/opencode-logo-light.svg) provient du site officiel. L’icône PNG de Freebuff provient du [site de Freebuff](https://freebuff.com/favicon/apple-touch-icon.png). Les noms de services appartiennent à leurs titulaires et n'impliquent aucune affiliation.
 
 ## 0.5.0
 

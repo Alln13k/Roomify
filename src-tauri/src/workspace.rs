@@ -116,6 +116,8 @@ pub fn clean(text: &str) -> bool {
         && ![
             "sk-",
             "ghp_",
+            "oc_sk_",
+            "oc_at_",
             "gho_",
             "ghs_",
             "xoxb-",
