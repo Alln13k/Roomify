@@ -1,3 +1,7 @@
+## Contrôle natif du 16 décembre 2026 UTC
+
+Sur le code 9264ddf, les [jobs Windows et Linux](https://github.com/Alln13k/Roomify/actions/runs/49678190039) ont réussi. Les deux jobs macOS restent en file à ce relevé. Le [build Windows](https://github.com/Alln13k/Roomify/actions/runs/49678225770) inclut la reprise Plan et passe le contrôle du sous-système graphique, l’installation silencieuse, la version et le lancement. [Archive de validation](https://github.com/Alln13k/Roomify/actions/runs/49678225770/artifacts/16945520670) contrôlée par [un job en lecture seule](https://github.com/Alln13k/Roomify/actions/runs/49679159500). Voir [les empreintes et mesures](performance.md). Aucun test avec compte réel.
+
 # État de la V1 · travail non publié
 
 [Bilan des phases, fournisseurs et validations](V1_STATUS.md) · [Critères de sortie](V1_PLAN.md) · [Tests à effectuer](test-1.0.0.md). L’état de la branche de développement ne décrit pas les fonctions de la stable.

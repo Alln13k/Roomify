@@ -1,6 +1,6 @@
 # Développement 1.0
 
-Aucun lien de distribution V1 à ce stade. [Essais des fournisseurs](test-1.0.0.md) et [revue en équipe](test-room.md). Les captures de la Room utilisent des données fictives et un transport IPC de test dans Chromium. Elles ne constituent pas une démonstration de compte authentifié. Ne pas coller de secret dans les consignes, le journal ou un rapport. Les notes suivantes sont historiques.
+Aucune candidate V1 distribuée. L’[archive de validation 9264ddf](https://github.com/Alln13k/Roomify/actions/runs/49678225770/artifacts/16945520670) est réservée à un environnement Windows jetable. Elle n’est pas signée pour les mises à jour. Comparer les [empreintes du second build](performance.md) avant toute installation, sans toucher au profil stable. Le numéro temporaire est supérieur à la stable actuelle. Ne pas tester une migration automatique vers ce paquet. [Essais des fournisseurs](test-1.0.0.md) et [revue en équipe](test-room.md). Les captures de la Room utilisent des données fictives et un transport IPC de test dans Chromium. Elles ne constituent pas une démonstration de compte authentifié. Ne pas coller de secret dans les consignes, le journal ou un rapport. Les notes suivantes sont historiques.
 
 # Test Windows 0.5.0-rc.1
 

@@ -1,3 +1,18 @@
+# Windows x64 · installateurs de validation
+
+Deux builds sur runners Windows GitHub Actions. Numéro temporaire 1.0.0-validation.1, aucune signature de mise à jour ni diffusion. Les deux installateurs ont passé la vérification GUI, l’installation silencieuse et la lecture de version. Les jobs de relecture ont comparé le SHA-256 du ZIP au digest GitHub et celui du NSIS au relevé SHA256SUMS.txt, sans réexécution.
+
+| Code                                                                                         | Fenêtre | Processus | Mémoire cumulée après 10 s | PID échantillonnés encore présents 3 s après fermeture |
+| -------------------------------------------------------------------------------------------- | ------: | --------: | -------------------------: | -----------------------------------------------------: |
+| [6ff0c8d](https://github.com/Alln13k/Roomify/actions/runs/49679028536), avant bascule        |  243 ms |         7 |         407 568 384 octets |                                                      0 |
+| [9264ddf](https://github.com/Alln13k/Roomify/actions/runs/49679159500), reprise Plan incluse |   86 ms |         7 |         387 698 688 octets |                                                      0 |
+
+- [Archive du second build](https://github.com/Alln13k/Roomify/actions/runs/49678225770/artifacts/16945520670) · SHA-256 ZIP `83a5087ab61c960fddc8c978327463225849759df3540d28cbcf81b8e988d7cd`.
+- Roomify_1.0.0-validation.1_x64-setup.exe de 9264ddf · SHA-256 `868538323601f699e5defc5f2af4389f9978273ad3cf633e55bba8001367cee4`.
+- L’exécutable de 6ff0c8d porte le même nom. SHA-256 `69da14be7ac51f9982bdf61c5088ed0c6282ac48b45fe7067000dd6833672b09`. Ne pas confondre les versions.
+
+Une observation par build, sans compte. scripts/measure.ps1 lance le binaire du dossier de compilation après vérification de l'installation. Il observe la présence d’une fenêtre par scrutation toutes les 25 ms. La saisie prête, l’absence de toute fuite et la disponibilité des CLI en session réelle restent à établir. La somme des working sets peut compter plusieurs fois les pages partagées.
+
 # Room V1 · charge de rendu sur 9264ddf
 
 Linux x64, Chromium 156.0.8078.79 sans interface graphique, conteneur limité à quatre CPU. Après `npm run build` et `npx vite preview --port 4215`, exécuter `CHROMIUM=/usr/bin/chromium ROOM_PERF=1 CAPTURES=/tmp/room-pressure node scripts/test-room.mjs`. Tests de géométrie réussis sur les 120 combinaisons. Les captures déjà suivies dans Git proviennent de la série précédente en mouvement réduit.

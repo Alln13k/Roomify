@@ -34,6 +34,8 @@ Les cinq fichiers du canal stable ont été téléchargés et vérifiés à nouv
 
 ## Validation et limites
 
+Sur le code 9264ddf, les [jobs Windows et Linux](https://github.com/Alln13k/Roomify/actions/runs/49678190039) ont réussi. Les deux jobs macOS restent en file à ce relevé. Le [build Windows](https://github.com/Alln13k/Roomify/actions/runs/49678225770) inclut la reprise Plan et passe le contrôle du sous-système graphique, l’installation silencieuse, la version et le lancement. [Archive de validation](https://github.com/Alln13k/Roomify/actions/runs/49678225770/artifacts/16945520670) contrôlée par [un job en lecture seule](https://github.com/Alln13k/Roomify/actions/runs/49679159500). Voir [les empreintes et mesures](performance.md). Aucun test avec compte réel.
+
 - Chaîne de branches issue de main 1566639. Audit b7bfd70, fournisseurs 9a44008, interface c7970d2, Room 6d70906, export 3166e43 et durcissement. Le [diff cumulatif](https://github.com/Alln13k/Roomify/compare/1566639...9264ddf) inclut la reprise Plan. Identité GitHub Alln13k vérifiée sur 9264ddf.
 - Code 9264ddf. ESLint, Prettier, build web, 96 tests frontend et Clippy Windows GNU croisé réussis. 20 tests Rust ciblés passés dans un harnais local isolé incluant moteur, transport, export et base de données. Le harnais n'exécute pas la totalité de Tauri. Voir [CI native](https://github.com/Alln13k/Roomify/actions/runs/49678190039) et [mesures](performance.md).
 - La reprise Plan écarte les comptes à zéro connu et peut réaffecter un tour après limite ou déconnexion avant le premier fragment. Seuls les comptes déjà sélectionnés dans l'équipe peuvent recevoir les consignes et les contributions filtrées. Le journal affiche le changement. Les discussions ordinaires gardent la bascule manuelle.
