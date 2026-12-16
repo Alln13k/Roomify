@@ -1,3 +1,7 @@
+## v1/cursor · profil de vérification
+
+Le job 153300725762 voit 364 fichiers après la sonde au lieu des 363 attendus. Le profil temporaire Windows est désormais séparé du dossier des binaires pour ne pas mélanger configuration et installation. Vérifier la liste exacte des fichiers puis le statut sans identifiants. Aucun assouplissement du contrôle de distribution.
+
 ## v1/cursor · vérification native
 
 Le job Windows 153294221430 a confirmé la version et les archives, puis échoué avant confirmation du statut. Vérification des chemins Windows imbriqués, normalisation du chemin pour Node et annotations par étape sans sortie de la CLI. Les optimisations Mac de 6448ee0 sont incluses. Vérifier le nouveau job avant toute diffusion.

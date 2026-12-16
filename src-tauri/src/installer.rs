@@ -225,11 +225,15 @@ async fn install_into(
         if provider_id == CURSOR {
             check.arg(stage.path().join("cursor/index.js"));
         }
-        clean_environment(&mut check, stage.path(), &system);
+        // APPDATA/Cursor collides with the extracted "cursor" directory on
+        // case-insensitive Windows volumes. Never run a probe in the package tree.
+        let profile =
+            tempfile::tempdir_in(stage.path()).map_err(|_| "Profil temporaire indisponible.")?;
+        clean_environment(&mut check, profile.path(), &system);
         let output = tokio::time::timeout(
             std::time::Duration::from_secs(30),
             check
-                .current_dir(stage.path())
+                .current_dir(profile.path())
                 .stdin(std::process::Stdio::null())
                 .arg("--version")
                 .creation_flags(0x08000000)
@@ -368,6 +372,33 @@ async fn windows_packages_without_accounts() {
     if !failures.contains(&CURSOR) {
         let path = dir.path().join("cursor/node.exe").canonicalize().unwrap();
         println!("::notice::Cursor checking installed bundle");
+        let parent = path.parent().unwrap();
+        let names = include_str!("providers/cursor-files.txt")
+            .lines()
+            .collect::<std::collections::BTreeSet<_>>();
+        let mut files = std::collections::BTreeSet::new();
+        for entry in walkdir::WalkDir::new(parent) {
+            let item = entry.unwrap();
+            if item.file_type().is_file() {
+                files.insert(
+                    item.path()
+                        .strip_prefix(parent)
+                        .unwrap()
+                        .to_string_lossy()
+                        .replace('\\', "/"),
+                );
+            }
+        }
+        let actual = files
+            .iter()
+            .map(String::as_str)
+            .collect::<std::collections::BTreeSet<_>>();
+        println!(
+            "::notice::Cursor distribution extra {} missing {}",
+            actual.difference(&names).count(),
+            names.difference(&actual).count()
+        );
+        assert!(names == actual);
         let (provider, _) =
             crate::providers::terminal::init(CURSOR, path, dir.path().to_owned(), None)
                 .await
