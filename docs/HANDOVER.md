@@ -1,3 +1,7 @@
+## v1/cursor · vérification native
+
+Le job Windows 153294221430 a confirmé la version et les archives, puis échoué avant confirmation du statut. Vérification des chemins Windows imbriqués, normalisation du chemin pour Node et annotations par étape sans sortie de la CLI. Les optimisations Mac de 6448ee0 sont incluses. Vérifier le nouveau job avant toute diffusion.
+
 ## v1/mac-performance · fluidité des discussions
 
 Base Cursor 9b27022. En automatique sur Mac, profil minimal jusqu’à quatre processeurs logiques, équilibré au-delà. Réduction des effets lourds, conservation des préférences explicites. Historique mémorisé et affichage groupé du flux. 103 tests web réussis. Mesures Chromium de développement dans docs/performance.md. Vérifier la CI et le ressenti sur MacBook Intel et Apple Silicon avant livraison. Pas de publication.

@@ -204,10 +204,16 @@ impl Native {
         }
         if self.cursor() {
             let entry = PathBuf::from(&self.tool.path).with_file_name("index.js");
-            cmd.arg(entry)
+            cmd.arg(dunce::simplified(&entry))
+                .env("NO_COLOR", "1")
                 .env("CURSOR_INVOKED_AS", "cursor-agent.cmd")
                 .env("CURSOR_CONFIG_DIR", home.join("profile"))
                 .env("NO_OPEN_BROWSER", "1");
+            for name in ["ComSpec", "PATHEXT"] {
+                if let Some(value) = std::env::var_os(name) {
+                    cmd.env(name, value);
+                }
+            }
             for key in [
                 "HOME",
                 "USERPROFILE",
@@ -265,6 +271,10 @@ impl Native {
                     cmd.stdout(Stdio::piped());
                 }
                 let mut child = cmd.spawn().map_err(|_| BAD)?;
+                #[cfg(test)]
+                if self.cursor() {
+                    println!("::notice::Cursor process launched");
+                }
                 #[cfg(windows)]
                 let _job = crate::conversation::contain(&child).map_err(|_| BAD)?;
                 #[cfg(windows)]
@@ -282,6 +292,11 @@ impl Native {
                     if data.len() > 16384 || !child.wait().await.map_err(|_| BAD)?.success() {
                         return Err(BAD);
                     }
+                    #[cfg(test)]
+                    println!(
+                        "::notice::Cursor status JSON received, {} bytes",
+                        data.len()
+                    );
                     return cursor_status(&data);
                 }
                 let code = child.wait().await.map_err(|_| BAD)?.code();
@@ -496,19 +511,30 @@ fn verify_cursor_tree(dir: &std::path::Path) -> Result<()> {
                 .replace('\\', "/"),
         );
     }
+    #[cfg(test)]
+    println!("::notice::Cursor files enumerated");
     let names = include_str!("cursor-files.txt").lines();
     if !files.iter().map(String::as_str).eq(names.clone()) {
+        #[cfg(test)]
+        println!("::notice::Cursor manifest mismatch ({} files)", files.len());
         return Err(BAD);
     }
     for name in names {
-        let p = dir.join(name);
+        // Verbatim Windows paths require native separators in nested module names.
+        let p = name
+            .split('/')
+            .fold(dir.to_owned(), |path, segment| path.join(segment));
         if p.canonicalize().map_err(|_| BAD)? != p {
+            #[cfg(test)]
+            println!("::notice::Cursor path mismatch");
             return Err(BAD);
         }
         hash.update(name.as_bytes());
         hash.update([0]);
         hash.update(super::codex::locked_fingerprint(&p)?.1);
     }
+    #[cfg(test)]
+    println!("::notice::Cursor files hashed");
     if format!("{:x}", hash.finalize())
         != "4747ea07202c3928b8bb58d341f25bac00d5c3a4d5f2ba6a2b6823122edc3fce"
     {

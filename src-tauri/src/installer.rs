@@ -367,10 +367,12 @@ async fn windows_packages_without_accounts() {
     }
     if !failures.contains(&CURSOR) {
         let path = dir.path().join("cursor/node.exe").canonicalize().unwrap();
+        println!("::notice::Cursor checking installed bundle");
         let (provider, _) =
             crate::providers::terminal::init(CURSOR, path, dir.path().to_owned(), None)
                 .await
                 .expect("cursor package");
+        println!("::notice::Cursor bundle accepted");
         let account = uuid::Uuid::new_v4().to_string();
         assert!(matches!(
             provider.status(&account).await,
