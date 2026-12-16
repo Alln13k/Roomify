@@ -1,3 +1,7 @@
+## Interface 1.5 · mesures séparées
+
+Captures avec données de test hors du bundle, échantillonnage contrôlé à 16 ms et mesure en temps réel sur un passage distinct. Préserver les contrats natifs. Avant toute nouvelle Room multi-compte, traiter la contradiction entre routage automatique existant et confirmation obligatoire décrite dans [l’audit](ui-v1.5/00-audit.md).
+
 ## v1/provider-tools · séparation des capacités
 
 La présence d’une CLI indépendante ne vaut ni authentification ni accès aux fichiers. Un agent tiers passe par un moteur Codex approuvé, une destination fixe et une activation explicite. Le fournisseur doit confirmer la route et les permissions attendues avant le premier message. Les fichiers d’environnement sont bloqués au transfert même quand ils ont déjà un ticket local. L’interface embarque les logos sans accepter d’URL de fournisseur.

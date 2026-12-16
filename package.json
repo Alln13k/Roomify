@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "ui:verify": "npm run build && node scripts/bundle-size.mjs --check && node scripts/ui-verify.mjs && node scripts/room-motion.mjs",
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
     "lint": "eslint frontend/src",

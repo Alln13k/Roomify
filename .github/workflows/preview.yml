@@ -64,7 +64,9 @@ jobs:
 
   # Isolated validation build. Never expose the updater signing key to a V1 branch.
   validation:
-    if: github.ref == 'refs/heads/v1/hardening' && inputs.verify_run == ''
+    if: (github.ref == 'refs/heads/v1/hardening' || github.ref == 'refs/heads/feat/ui-v1.5') && inputs.verify_run == ''
+    env:
+      TEST_VERSION: ${{ github.ref == 'refs/heads/feat/ui-v1.5' && '1.5.0-validation.1' || '1.0.0-validation.1' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -79,7 +81,7 @@ jobs:
       - name: Mark disposable build and package NSIS without publishing
         shell: pwsh
         run: |
-          npm run version:sync -- 1.0.0-validation.1
+          npm run version:sync -- $env:TEST_VERSION
           if ($LASTEXITCODE) { throw 'Version sync failed' }
           '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content "$env:RUNNER_TEMP/validation.json"
           npm run tauri -- build --ci --bundles nsis --config "$env:RUNNER_TEMP/validation.json"
@@ -89,11 +91,11 @@ jobs:
           $bin = [IO.File]::ReadAllBytes((Resolve-Path 'src-tauri/target/release/roomify.exe').Path)
           $pe = [BitConverter]::ToInt32($bin, 60)
           if ([BitConverter]::ToUInt16($bin, $pe + 92) -ne 2) { throw 'Expected GUI subsystem' }
-          $exe = Get-Item 'src-tauri/target/release/bundle/nsis/Roomify_1.0.0-validation.1_x64-setup.exe' -ErrorAction Stop
+          $exe = Get-Item "src-tauri/target/release/bundle/nsis/Roomify_${env:TEST_VERSION}_x64-setup.exe" -ErrorAction Stop
           $p = Start-Process -FilePath $exe.FullName -ArgumentList '/S' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'NSIS install failure' }
           $entry = Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*' | Where-Object DisplayName -eq 'Roomify'
-          if ($entry.DisplayVersion -ne '1.0.0-validation.1') { throw 'Unexpected installed version' }
+          if ($entry.DisplayVersion -ne $env:TEST_VERSION) { throw 'Unexpected installed version' }
           $digest = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash
           "$digest  $($exe.Name)" | Set-Content "$($exe.DirectoryName)/SHA256SUMS.txt"
           "Validation only · $digest" >> $env:GITHUB_STEP_SUMMARY

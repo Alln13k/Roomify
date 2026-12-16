@@ -66,3 +66,17 @@ jobs:
             Roomify-Linux-amd64.AppImage
             SHA256.txt
           if-no-files-found: error
+      - name: Verify Chromium interface on the migration branch
+        if: github.ref == 'refs/heads/feat/ui-v1.5'
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+        run: npm run ui:verify
+      - uses: actions/upload-artifact@v4
+        if: always() && github.ref == 'refs/heads/feat/ui-v1.5'
+        with:
+          name: ui-reference
+          retention-days: 7
+          path: |
+            ui-results/
+            docs/ui-v1.5/motion/
+            docs/ui-v1.5/verification.md

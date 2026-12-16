@@ -1,3 +1,9 @@
+## 1.5 · point de sauvegarde avant construction
+
+Stable 1.0.0, main c8c2fef. Branche feat/ui-v1.5. [Audit](ui-v1.5/00-audit.md), [défauts à traiter](ui-v1.5/design-review.md) et [protocole](ui-v1.5/mesures.md). Aucun changement de présentation, de données ni du moteur. Référence Chromium Linux sur données simulées, 195 captures Studio et 120 Room. Comptes 13/34 intervalles au-dessus de 16,7 ms. Room Élevée 8/9, 14,6 images/s sur environ 617 ms. Échantillon court, budget non atteint. Les deux séquences ont été inspectées. Les contrôles statiques et la séquence Room ont été exécutés séparément. Tester la commande regroupée npm run ui:verify en CI. Aucun test utilisateur, build Windows 1.5 ou tag à ce stade.
+
+Prochaine étape : tokens isolés, thèmes AA, Select/Menu et tests avant branchement de la coque. Conserver les préférences. Suivre les scores inférieurs à 7 du rapport. Compléter le banc pour démarrage, menus, défilement, flou et endurance, ajouter les seuils bloquants manquants. Vérifier le routage manuel avant toute migration de la Room. Workflow manuel de validation ouvert à cette branche sans clés. Ne publier aucune candidate à ce stade.
+
 ## v1/cursor · profil de vérification
 
 Le job 153300725762 voit 364 fichiers après la sonde au lieu des 363 attendus. Le profil temporaire Windows est désormais séparé du dossier des binaires pour ne pas mélanger configuration et installation. Vérifier la liste exacte des fichiers puis le statut sans identifiants. Aucun assouplissement du contrôle de distribution.
