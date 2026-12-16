@@ -174,6 +174,7 @@ Promotion de la 0.5.0-rc.1 après le retour global d’Allan sous Windows. Même
 ## Après 0.8.0-rc.2 · artefacts de test
 
 - Portage initial de Codex sur macOS Intel et Linux amd64. Vérification du démarrage, des DMG et DEB et des empreintes SHA-256. [Résultats de la CI](docs/PLATFORMS.md).
+
 # 1.0.0 · première release V1
 
 - Logo Roomify intégré dans la barre supérieure.
