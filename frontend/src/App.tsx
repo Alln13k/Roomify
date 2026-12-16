@@ -1,4 +1,5 @@
 import { ProviderLogo } from "./ProviderLogo";
+import roomifyLogo from "./logos/roomify.svg";
 
 import { mac, unixDesktop } from "./platform";
 import { Choice } from "./Choice";
@@ -602,7 +603,12 @@ export function App() {
               title={uiText("reduire_ou_etendre_le_rail")}
               onClick={() => fold(!mini)}
             >
-              {uiText("r")}
+              <img
+                className="roomifyMark"
+                src={roomifyLogo}
+                alt=""
+                aria-hidden="true"
+              />
             </Button>
             <strong>{uiText("roomify")}</strong>
             <span className="drag grow" data-tauri-drag-region="">

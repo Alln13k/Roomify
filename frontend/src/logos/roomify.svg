@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="roomify-a" x2=".95" y2=".6"><stop stop-color="#fff"/><stop offset=".24" stop-color="#ededed"/><stop offset=".56" stop-color="#929292"/><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#d1d1d1"/></linearGradient>
+    <linearGradient id="roomify-b" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".34" stop-color="#bdbdbd"/><stop offset=".55" stop-color="#535353"/><stop offset="1" stop-color="#eee"/></linearGradient>
+  </defs>
+  <path fill="url(#roomify-b)" d="M37 67Q67 44 87 73l27 40H95q-11 0-17-10L61 78Q51 64 37 78Z"/>
+  <path fill="url(#roomify-a)" fill-rule="evenodd" d="M16 114V42Q16 14 45 14h33c49 0 44 68-3 68H47q5-18 22-20c22 0 27-28 5-28H50Q38 34 38 47v43q0 18-22 24Z"/>
+  <path fill="none" stroke="#fff" opacity=".7" stroke-width="2" d="M18 96V42Q18 16 45 16h33q27 0 31 24"/>
+</svg>

@@ -313,6 +313,12 @@ dialog {
   flex: none;
   border-radius: 14px;
 }
+.roomifyMark {
+  width: 24px;
+  height: 24px;
+  display: block;
+  object-fit: contain;
+}
 .drag {
   font-size: 0.9286rem;
   height: 40px;
