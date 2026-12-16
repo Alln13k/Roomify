@@ -253,7 +253,7 @@ async fn install_into(
     verify(status.code(), &version, p.version)?;
     if entry != p.file {
         // Keep the entire distribution, in particular Codex sandbox helpers.
-        std::fs::rename(stage.path().join(entry), &target)
+        copy_tree(&stage.path().join(entry), &target)
             .map_err(|_| "Impossible de déplacer le dossier de l’outil.")?;
     } else {
         std::fs::hard_link(path,&target).map_err(|_| {
@@ -268,6 +268,29 @@ async fn install_into(
         p.version,
         root.join(p.file).display()
     ))
+}
+
+#[cfg(windows)]
+fn copy_tree(source: &std::path::Path, target: &std::path::Path) -> std::io::Result<()> {
+    for item in walkdir::WalkDir::new(source).follow_root_links(false) {
+        let item = item.map_err(std::io::Error::other)?;
+        let relative = item
+            .path()
+            .strip_prefix(source)
+            .map_err(std::io::Error::other)?;
+        let destination = target.join(relative);
+        if item.file_type().is_dir() {
+            std::fs::create_dir_all(destination)?;
+        } else if item.file_type().is_file() {
+            if let Some(parent) = destination.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::copy(item.path(), destination)?;
+        } else {
+            return Err(std::io::Error::other("lien ou type de fichier refusé"));
+        }
+    }
+    Ok(())
 }
 #[cfg(windows)]
 fn clean_environment(
